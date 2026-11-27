@@ -328,6 +328,8 @@ static void clean_plw_pointers(PLW* plw) {
 }
 
 static void clean_state_pointers(State* state) {
+    SDL_zeroa(state->gs.Demo_Ptr);
+
     for (int i = 0; i < 2; i++) {
         clean_plw_pointers(&state->gs.plw[i]);
 
@@ -447,6 +449,10 @@ void NetplayBase_DumpDesyncPair(int frame) {
     SDL_memcpy(dst, src, sizeof(src))
 
 static void gather_state(State* dst) {
+    // GekkoNet treats State as opaque bytes. Clear structure padding so traces
+    // from separate processes only differ when captured game state differs.
+    SDL_memset(dst, 0, sizeof(*dst));
+
     // GameState
     GameState* gs = &dst->gs;
     GameState_Save(gs);
@@ -460,6 +466,19 @@ static void gather_state(State* dst) {
     SDL_copya(es->tail_ix, tail_ix);
     es->frwctr = frwctr;
     es->frwctr_min = frwctr_min;
+}
+
+void Netplay_RecordStressBootState() {
+#if DEBUG
+    if (!Stress_IsRequested() || Stress_IsRunning()) {
+        return;
+    }
+
+    State state;
+    gather_state(&state);
+    clean_state_pointers(&state);
+    Stress_RecordBootState(calculate_checksum(&state));
+#endif
 }
 
 static void save_state(GekkoGameEvent* event) {
@@ -501,6 +520,15 @@ static void load_state(const State* src) {
     frwctr = es->frwctr;
     frwctr_min = es->frwctr_min;
 }
+
+#if DEBUG
+static void record_stress_state(int frame) {
+    State state;
+    gather_state(&state);
+    clean_state_pointers(&state);
+    Stress_RecordState(frame, calculate_checksum(&state));
+}
+#endif
 
 static void load_state_from_event(GekkoGameEvent* event) {
     const State* src = (State*)event->data.load.state;
@@ -661,6 +689,9 @@ static void process_events(bool drawing_allowed) {
             frames_rolled_back += rolling_back ? 1 : 0;
 
             if (Stress_IsRunning() && !rolling_back) {
+#if DEBUG
+                record_stress_state(event->data.adv.frame);
+#endif
                 Stress_OnFrameAdvanced();
             }
             break;
