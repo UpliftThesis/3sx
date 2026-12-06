@@ -43,6 +43,18 @@ void get_cancel_timer(PLW* wk);
 void check_ja_nmj_dummy_RTNM(PLW* wk);
 u8 get_cjdR(PLW*);
 
+static void attack_0xxx_init_case0(PLW* wk, s16 data_ix) {
+    wk->wu.routine_no[3]++;
+    hoken_muriyari_chakuchi(wk);
+    wk->wu.rl_flag = wk->wu.rl_waza;
+    setup_lvdir_after_autodir(wk);
+    get_cancel_timer(wk);
+    set_char_move_init(&wk->wu, 4, wk->as->char_ix);
+    if (data_ix >= 0) {
+        setup_mvxy_data(&wk->wu, data_ix);
+    }
+}
+
 void (*const plpat_lv_00[16])(PLW* wk);
 void (*const plxx_extra_attack_table[])();
 
@@ -115,12 +127,7 @@ void Attack_00000(PLW* wk) { // 🟢
 
     switch (wk->wu.routine_no[3]) {
     case 0:
-        wk->wu.routine_no[3]++;
-        hoken_muriyari_chakuchi(wk);
-        wk->wu.rl_flag = wk->wu.rl_waza;
-        setup_lvdir_after_autodir(wk);
-        get_cancel_timer(wk);
-        set_char_move_init(&wk->wu, 4, wk->as->char_ix);
+        attack_0xxx_init_case0(wk, -1);
         break;
 
     case 1:
@@ -139,13 +146,7 @@ void Attack_00000(PLW* wk) { // 🟢
 void Attack_01000(PLW* wk) { // 🟢
     switch (wk->wu.routine_no[3]) {
     case 0:
-        wk->wu.routine_no[3]++;
-        hoken_muriyari_chakuchi(wk);
-        wk->wu.rl_flag = wk->wu.rl_waza;
-        setup_lvdir_after_autodir(wk);
-        get_cancel_timer(wk);
-        set_char_move_init(&wk->wu, 4, wk->as->char_ix);
-        setup_mvxy_data(&wk->wu, wk->as->data_ix);
+        attack_0xxx_init_case0(wk, wk->as->data_ix);
         break;
 
     case 1:
@@ -173,13 +174,7 @@ void Attack_01000(PLW* wk) { // 🟢
 void Attack_02000(PLW* wk) { // 🟢
     switch (wk->wu.routine_no[3]) {
     case 0:
-        wk->wu.routine_no[3]++;
-        hoken_muriyari_chakuchi(wk);
-        wk->wu.rl_flag = wk->wu.rl_waza;
-        setup_lvdir_after_autodir(wk);
-        get_cancel_timer(wk);
-        set_char_move_init(&wk->wu, 4, wk->as->char_ix);
-        setup_mvxy_data(&wk->wu, wk->as->data_ix);
+        attack_0xxx_init_case0(wk, wk->as->data_ix);
         break;
 
     case 1:
@@ -397,12 +392,7 @@ case3:
 void Attack_04000(PLW* wk) { // 🟢
     switch (wk->wu.routine_no[3]) {
     case 0:
-        wk->wu.routine_no[3]++;
-        hoken_muriyari_chakuchi(wk);
-        wk->wu.rl_flag = wk->wu.rl_waza;
-        setup_lvdir_after_autodir(wk);
-        get_cancel_timer(wk);
-        set_char_move_init(&wk->wu, 4, wk->as->char_ix);
+        attack_0xxx_init_case0(wk, -1);
         break;
 
     case 1:
