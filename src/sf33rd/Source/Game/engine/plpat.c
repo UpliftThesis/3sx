@@ -340,10 +340,6 @@ static s32 is_atix_caix_both_zero_and_no_hit(const PLW *wk) {
     return ((wk->wu.cg_ja.atix == 0) && (wk->wu.cg_ja.caix == 0)) || !wk->wu.att_hit_ok;
 }
 
-static s32 can_reset_to_1_on_active_with_hit(const PLW *wk) {
-    return ((wk->wu.cg_ja.atix != 0) || (wk->wu.cg_ja.caix != 0)) && wk->wu.att_hit_ok;
-}
-
 static void handle_ja_nmj_case1(PLW *wk) {
     if (is_atix_caix_both_zero_and_no_hit(wk)) {
         wk->ja_nmj_cnt = get_cjdR(wk);
@@ -355,6 +351,16 @@ static void advance_rno_and_decide_next(PLW *wk) {
     if (!--wk->ja_nmj_cnt) {
         wk->ja_nmj_rno = 3;
     }
+}
+
+static void update_rno_for_case0(PLW *wk) {
+    if (is_atix_or_caix_set(wk)) {
+        wk->ja_nmj_rno = 1;
+    }
+}
+
+static s32 can_reset_to_1_on_active_with_hit(const PLW *wk) {
+    return ((wk->wu.cg_ja.atix != 0) || (wk->wu.cg_ja.caix != 0)) && wk->wu.att_hit_ok;
 }
 
 static s32 needs_default_update(PLW *wk) {
@@ -378,9 +384,7 @@ void check_ja_nmj_dummy_RTNM(PLW *wk) {
 
     switch (wk->ja_nmj_rno) {
     case 0:
-        if (is_atix_or_caix_set(wk)) {
-            wk->ja_nmj_rno = 1;
-        }
+        update_rno_for_case0(wk);
 
         break;
 
