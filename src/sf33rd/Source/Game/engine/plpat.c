@@ -332,7 +332,38 @@ s16 ja_nmj_rno_change(WORK* wk) { // 🟢
     return rnum;
 }
 
-void check_ja_nmj_dummy_RTNM(PLW* wk) { // 🟢
+static s32 is_atix_or_caix_set(const PLW *wk) {
+    return (wk->wu.cg_ja.atix != 0) || (wk->wu.cg_ja.caix != 0);
+}
+
+static s32 is_atix_caix_both_zero_and_no_hit(const PLW *wk) {
+    return ((wk->wu.cg_ja.atix == 0) && (wk->wu.cg_ja.caix == 0)) || !wk->wu.att_hit_ok;
+}
+
+static s32 can_reset_to_1_on_active_with_hit(const PLW *wk) {
+    return ((wk->wu.cg_ja.atix != 0) || (wk->wu.cg_ja.caix != 0)) && wk->wu.att_hit_ok;
+}
+
+static void advance_rno_and_decide_next(PLW *wk) {
+    if (!--wk->ja_nmj_cnt) {
+        wk->ja_nmj_rno = 3;
+    }
+}
+
+static s32 needs_default_update(PLW *wk) {
+    if (is_atix_or_caix_set(wk)) {
+        if (wk->wu.att_hit_ok) {
+            wk->ja_nmj_rno = 1;
+            return 1;
+        }
+    } else if (wk->wu.cg_type == 0) {
+        wk->wu.cg_type = 64;
+    }
+
+    return 0;
+}
+
+void check_ja_nmj_dummy_RTNM(PLW *wk) {
     if (wk->wu.xyz[1].disp.pos <= 0) {
         wk->ja_nmj_rno = 0;
         return;
@@ -340,14 +371,14 @@ void check_ja_nmj_dummy_RTNM(PLW* wk) { // 🟢
 
     switch (wk->ja_nmj_rno) {
     case 0:
-        if ((wk->wu.cg_ja.atix != 0) || (wk->wu.cg_ja.caix != 0)) {
+        if (is_atix_or_caix_set(wk)) {
             wk->ja_nmj_rno = 1;
         }
 
         break;
 
     case 1:
-        if (((wk->wu.cg_ja.atix == 0) && (wk->wu.cg_ja.caix == 0)) || !wk->wu.att_hit_ok) {
+        if (is_atix_caix_both_zero_and_no_hit(wk)) {
             wk->ja_nmj_cnt = get_cjdR(wk);
             wk->ja_nmj_rno = 2;
         }
@@ -355,25 +386,18 @@ void check_ja_nmj_dummy_RTNM(PLW* wk) { // 🟢
         break;
 
     case 2:
-        if (((wk->wu.cg_ja.atix != 0) || (wk->wu.cg_ja.caix != 0)) && wk->wu.att_hit_ok) {
+        if (can_reset_to_1_on_active_with_hit(wk)) {
             wk->ja_nmj_rno = 1;
             break;
         }
 
-        if (!--wk->ja_nmj_cnt) {
-            wk->ja_nmj_rno = 3;
-        }
+        advance_rno_and_decide_next(wk);
 
         break;
 
     default:
-        if ((wk->wu.cg_ja.atix != 0) || (wk->wu.cg_ja.caix != 0)) {
-            if (wk->wu.att_hit_ok) {
-                wk->ja_nmj_rno = 1;
-                break;
-            }
-        } else if (wk->wu.cg_type == 0) {
-            wk->wu.cg_type = 64;
+        if (needs_default_update(wk)) {
+            break;
         }
 
         break;
