@@ -171,6 +171,25 @@ s16 check_rl_on_car(PLW* wk) { // 🟢
     return rnum;
 }
 
+static void check_bs2_over_car2(PLW* wk) {
+    if (wk->wu.xyz[1].disp.pos + wk->wu.cg_jphos > bs2_floor[2]) {
+        wk->bs2_over_car2 = 1;
+    }
+}
+
+static bool is_in_bs2_area(PLW* wk) {
+    return wk->wu.xyz[0].disp.pos >= bs2_floor[0] && wk->wu.xyz[0].disp.pos <= bs2_floor[1];
+}
+
+static bool has_bs2_speed_exit(PLW* wk) {
+    if (!ArcadeBalance_IsEnabled()) {
+        if (wk->wu.mvxy.a[1].sp >= 2) {
+            return true;
+        }
+    }
+    return false;
+}
+
 s32 saishin_bs2_area_car(PLW* wk) { // 🟡
     wk->bs2_area_car2 = 0;
     wk->bs2_over_car2 = 0;
@@ -179,13 +198,11 @@ s32 saishin_bs2_area_car(PLW* wk) { // 🟡
         return 1;
     }
 
-    if (wk->wu.xyz[0].disp.pos >= bs2_floor[0] && wk->wu.xyz[0].disp.pos <= bs2_floor[1]) {
+    if (is_in_bs2_area(wk)) {
         wk->bs2_area_car2 = 1;
     }
 
-    if (wk->wu.xyz[1].disp.pos + wk->wu.cg_jphos > bs2_floor[2]) {
-        wk->bs2_over_car2 = 1;
-    }
+    check_bs2_over_car2(wk);
 
     if (ArcadeBalance_IsEnabled()) {
         if (!wk->bs2_over_car) {
@@ -201,10 +218,8 @@ s32 saishin_bs2_area_car(PLW* wk) { // 🟡
         return 1;
     }
 
-    if (!ArcadeBalance_IsEnabled()) {
-        if (wk->wu.mvxy.a[1].sp >= 2) {
-            return 1;
-        }
+    if (has_bs2_speed_exit(wk)) {
+        return 1;
     }
 
     return 0;
