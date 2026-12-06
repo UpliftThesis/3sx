@@ -640,75 +640,105 @@ void Attack_09000(PLW* wk) { // 🟢
     }
 }
 
+static void attack_10000_case0(PLW *wk) {
+    wk->wu.routine_no[3]++;
+    hoken_muriyari_chakuchi(wk);
+    wk->wu.rl_flag = wk->wu.rl_waza;
+    set_char_move_init(&wk->wu, 5, wk->as->char_ix);
+    setup_mvxy_data(&wk->wu, wk->as->data_ix);
+    wk->cancel_timer = 0;
+    wk->wu.dir_timer = 3;
+
+    if (wk->wu.cg_type == 20) {
+        wk->wu.routine_no[3] = 2;
+    }
+
+    grade_add_leap_attack(wk->wu.id);
+}
+
+static bool attack_10000_case1(PLW *wk) {
+    char_move(&wk->wu);
+
+    if (wk->wu.cg_type != 20) {
+        return false;
+    }
+
+    wk->wu.routine_no[3]++;
+    return true;
+}
+
+static void attack_10000_case2(PLW *wk) {
+    jumping_union_process(&wk->wu, 4);
+
+    if ((wk->wu.routine_no[3] != 4) && wk->wu.hf.hit.player) {
+        if ((wk->wu.hf.hit.player & 3) != 0) {
+            wk->wu.mvxy.a[0].sp /= 4;
+            wk->wu.routine_no[3] = 4;
+            return;
+        }
+
+        if ((wk->wu.hf.hit.player & 0x30) != 0) {
+            wk->wu.mvxy.a[0].sp /= 4;
+            wk->wu.mvxy.a[1].sp = 0;
+            wk->wu.routine_no[3] = 3;
+            return;
+        }
+
+        if ((wk->wu.hf.hit.player & 0xC0) != 0) {
+            wk->wu.mvxy.a[0].sp /= 2;
+            wk->wu.mvxy.a[0].sp = -wk->wu.mvxy.a[0].sp;
+            wk->wu.mvxy.a[1].sp = 0;
+            wk->wu.routine_no[3] = 4;
+        }
+    }
+}
+
+static bool attack_10000_case3(PLW *wk) {
+    if (--wk->wu.dir_timer > 0) {
+        return false;
+    }
+
+    wk->wu.routine_no[3] = 4;
+    return true;
+}
+
+static void attack_10000_case4(PLW *wk) {
+    jumping_union_process(&wk->wu, 5);
+}
+
+static void attack_10000_case5(PLW *wk) {
+    char_move(&wk->wu);
+}
+
 void Attack_10000(PLW* wk) { // 🟢
     switch (wk->wu.routine_no[3]) {
     case 0:
-        wk->wu.routine_no[3]++;
-        hoken_muriyari_chakuchi(wk);
-        wk->wu.rl_flag = wk->wu.rl_waza;
-        set_char_move_init(&wk->wu, 5, wk->as->char_ix);
-        setup_mvxy_data(&wk->wu, wk->as->data_ix);
-        wk->cancel_timer = 0;
-        wk->wu.dir_timer = 3;
-
-        if (wk->wu.cg_type == 20) {
-            wk->wu.routine_no[3] = 2;
-        }
-
-        grade_add_leap_attack(wk->wu.id);
+        attack_10000_case0(wk);
         break;
 
     case 1:
-        char_move(&wk->wu);
-
-        if (wk->wu.cg_type != 20) {
+        if (!attack_10000_case1(wk)) {
             break;
         }
-
-        wk->wu.routine_no[3]++;
         /* fallthrough */
 
     case 2:
-        jumping_union_process(&wk->wu, 4);
-
-        if ((wk->wu.routine_no[3] != 4) && wk->wu.hf.hit.player) {
-            if ((wk->wu.hf.hit.player & 3) != 0) {
-                wk->wu.mvxy.a[0].sp /= 4;
-                wk->wu.routine_no[3] = 4;
-                break;
-            }
-
-            if ((wk->wu.hf.hit.player & 0x30) != 0) {
-                wk->wu.mvxy.a[0].sp /= 4;
-                wk->wu.mvxy.a[1].sp = 0;
-                wk->wu.routine_no[3] = 3;
-                break;
-            }
-
-            if ((wk->wu.hf.hit.player & 0xC0) != 0) {
-                wk->wu.mvxy.a[0].sp /= 2;
-                wk->wu.mvxy.a[0].sp = -wk->wu.mvxy.a[0].sp;
-                wk->wu.mvxy.a[1].sp = 0;
-                wk->wu.routine_no[3] = 4;
-            }
-        }
-
+        attack_10000_case2(wk);
         break;
 
     case 3:
-        if (--wk->wu.dir_timer > 0) {
-            break;
+        if (attack_10000_case3(wk)) {
+            /* fallthrough */
+            attack_10000_case4(wk);
         }
-
-        wk->wu.routine_no[3] = 4;
-        /* fallthrough */
+        break;
 
     case 4:
-        jumping_union_process(&wk->wu, 5);
+        attack_10000_case4(wk);
         break;
 
     case 5:
-        char_move(&wk->wu);
+        attack_10000_case5(wk);
         break;
     }
 }
