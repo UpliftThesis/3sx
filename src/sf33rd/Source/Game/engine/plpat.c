@@ -641,6 +641,10 @@ void Attack_09000(PLW* wk) { // 🟢
     }
 }
 
+static void attack_10000_body(PLW* wk);
+static void attack_10000_case1_action(PLW* wk);
+static void attack_10000_case3_action(PLW* wk);
+
 static void attack_10000_case0(PLW *wk) {
     wk->wu.routine_no[3]++;
     hoken_muriyari_chakuchi(wk);
@@ -711,27 +715,34 @@ static void attack_10000_case5(PLW *wk) {
     char_move(&wk->wu);
 }
 
-void Attack_10000(PLW* wk) { // 🟢
+static void attack_10000_case1_action(PLW* wk) {
+    if (attack_10000_case1(wk)) {
+        attack_10000_case2(wk);
+    }
+}
+
+static void attack_10000_case3_action(PLW* wk) {
+    if (attack_10000_case3(wk)) {
+        attack_10000_case4(wk);
+    }
+}
+
+static void attack_10000_body(PLW* wk) {
     switch (wk->wu.routine_no[3]) {
     case 0:
         attack_10000_case0(wk);
         break;
 
     case 1:
-        if (!attack_10000_case1(wk)) {
-            break;
-        }
-        /* fallthrough */
+        attack_10000_case1_action(wk);
+        break;
 
     case 2:
         attack_10000_case2(wk);
         break;
 
     case 3:
-        if (attack_10000_case3(wk)) {
-            /* fallthrough */
-            attack_10000_case4(wk);
-        }
+        attack_10000_case3_action(wk);
         break;
 
     case 4:
@@ -742,6 +753,10 @@ void Attack_10000(PLW* wk) { // 🟢
         attack_10000_case5(wk);
         break;
     }
+}
+
+void Attack_10000(PLW* wk) { // 🟢
+    attack_10000_body(wk);
 }
 
 static void set_cat_break_reserve(bool enable_flag, PLW* wk) {
