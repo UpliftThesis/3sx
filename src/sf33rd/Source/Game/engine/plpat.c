@@ -412,37 +412,24 @@ void check_ja_nmj_dummy_RTNM(PLW *wk) {
     }
 }
 
+static bool _cjdR_check_hit_ok_or_no_target(PLW* wk) {
+    return wk->wu.att_hit_ok || (wk->wu.hf.hit.player == 0);
+}
+
 u8 get_cjdR(PLW* wk) { // 🟢
     s16 w_ix = (wk->wu.kind_of_waza & 6);
     w_ix += ((wk->wu.hf.hit.player & 0xA2) != 0);
 
-    if (wk->wu.att_hit_ok || (wk->wu.hf.hit.player == 0)) {
-        goto case0;
+    if (_cjdR_check_hit_ok_or_no_target(wk)) {
+        return cjdr_karaburi_table[wk->player_number][w_ix];
+    } else if (wk->wu.hf.hit.player & 3) {
+        return cjdr_hits_table[wk->player_number][w_ix];
+    } else if (wk->wu.hf.hit.player & 0xC0) {
+        return cjdr_blocking_table[wk->player_number][w_ix];
+    } else if (wk->wu.hf.hit.player & 0x30) {
+        return cjdr_defense_table[wk->player_number][w_ix];
     }
-
-    if (wk->wu.hf.hit.player & 3) {
-        goto case1;
-    }
-
-    if (wk->wu.hf.hit.player & 0xC0) {
-        goto case2;
-    }
-
-    if (wk->wu.hf.hit.player & 0x30) {
-        goto case3;
-    }
-
-case0:
-    return cjdr_karaburi_table[wk->player_number][w_ix];
-
-case1:
-    return cjdr_hits_table[wk->player_number][w_ix];
-
-case2:
-    return cjdr_blocking_table[wk->player_number][w_ix];
-
-case3:
-    return cjdr_defense_table[wk->player_number][w_ix];
+    return 0;
 }
 
 void Attack_04000(PLW* wk) { // 🟢
