@@ -743,6 +743,12 @@ void Attack_10000(PLW* wk) { // 🟢
     }
 }
 
+static void set_cat_break_reserve(bool enable_flag, PLW* wk) {
+    if (enable_flag && wk->cat_break_ok_timer) {
+        wk->cat_break_reserve = 1;
+    }
+}
+
 void Attack_14000(PLW* wk) { // 🟡
     wk->scr_pos_set_flag = 0;
 
@@ -760,18 +766,14 @@ void Attack_14000(PLW* wk) { // 🟡
         char_move(&wk->wu);
 
         if (ArcadeBalance_IsEnabled()) {
-            if (wk->cat_break_ok_timer) {
-                wk->cat_break_reserve = 1;
-            }
+            set_cat_break_reserve(true, wk);
         }
 
         break;
     }
 
     if (!ArcadeBalance_IsEnabled()) {
-        if (wk->cat_break_ok_timer) {
-            wk->cat_break_reserve = 1;
-        }
+        set_cat_break_reserve(true, wk);
     }
 }
 
