@@ -537,29 +537,47 @@ void Attack_07000(PLW* wk) { // 🟢
     }
 }
 
-void Attack_08000(PLW* wk) { // 🟢
+static void attack_08000_case0(PLW* wk) {
     s16 ixx;
 
-    switch (wk->wu.routine_no[3]) {
-    case 0:
-        wk->wu.routine_no[3]++;
+    wk->wu.routine_no[3]++;
 
-        if (wk->wu.xyz[1].disp.pos <= 0) {
-            wk->wu.rl_flag = wk->wu.rl_waza;
-            wk->wu.xyz[1].disp.pos = 0;
+    if (wk->wu.xyz[1].disp.pos <= 0) {
+        wk->wu.rl_flag = wk->wu.rl_waza;
+        wk->wu.xyz[1].disp.pos = 0;
 
-            ixx = ((wk->wu.pat_status - 20) / 2 & 3) + 9;
+        ixx = ((wk->wu.pat_status - 20) / 2 & 3) + 9;
 
-            if (ixx > 11) {
-                ixx = 10;
-            }
-
-            setup_mvxy_data(&wk->wu, ixx);
+        if (ixx > 11) {
+            ixx = 10;
         }
 
-        get_cancel_timer(wk);
-        set_char_move_init(&wk->wu, 4, (s16)((wk->as->char_ix)));
-        wk->wu.mvxy.index = wk->as->data_ix;
+        setup_mvxy_data(&wk->wu, ixx);
+    }
+
+    get_cancel_timer(wk);
+    set_char_move_init(&wk->wu, 4, (s16)((wk->as->char_ix)));
+    wk->wu.mvxy.index = wk->as->data_ix;
+}
+
+static bool attack_08000_needs_reset(PLW* wk) {
+    return wk->wu.cg_type == 20;
+}
+
+static void attack_08000_case2(PLW* wk) {
+    jumping_union_process(&wk->wu, 3);
+
+    if ((wk->wu.routine_no[3] != 3) && attack_08000_needs_reset(wk)) {
+        add_to_mvxy_data(&wk->wu, wk->wu.mvxy.index);
+        wk->wu.cg_type = 0;
+        wk->wu.mvxy.index++;
+    }
+}
+
+void Attack_08000(PLW* wk) { // 🟢
+    switch (wk->wu.routine_no[3]) {
+    case 0:
+        attack_08000_case0(wk);
         break;
 
     case 1:
@@ -569,7 +587,7 @@ void Attack_08000(PLW* wk) { // 🟢
             wk->wu.routine_no[3]++;
         }
 
-        if (wk->wu.cg_type == 20) {
+        if (attack_08000_needs_reset(wk)) {
             setup_mvxy_data(&wk->wu, wk->wu.mvxy.index);
             wk->wu.cg_type = 0;
             wk->wu.mvxy.index++;
@@ -579,15 +597,7 @@ void Attack_08000(PLW* wk) { // 🟢
         break;
 
     case 2:
-        jumping_union_process(&wk->wu, 3);
-
-        if ((wk->wu.routine_no[3] != 3) && (wk->wu.cg_type == 20)) {
-            add_to_mvxy_data(&wk->wu, wk->wu.mvxy.index);
-            wk->wu.cg_type = 0;
-            wk->wu.mvxy.index++;
-            break;
-        }
-
+        attack_08000_case2(wk);
         break;
 
     case 3:
