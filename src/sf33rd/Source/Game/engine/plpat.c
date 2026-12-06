@@ -279,52 +279,56 @@ void Attack_03000(PLW* wk) { // 🟢
     }
 }
 
+static void rno_change_set_routine_2(WORK* wk, s16 value) {
+    wk->routine_no[2] = value;
+}
+
 s16 ja_nmj_rno_change(WORK* wk) { // 🟢
     s16 rnum = 0;
 
     switch (wk->pat_status) {
     case 20:
-        wk->routine_no[2] = 21;
+        rno_change_set_routine_2(wk, 21);
         rnum = 1;
         break;
 
     case 14:
-        wk->routine_no[2] = 18;
+        rno_change_set_routine_2(wk, 18);
         rnum = 1;
         break;
 
     case 26:
-        wk->routine_no[2] = 24;
+        rno_change_set_routine_2(wk, 24);
         rnum = 1;
         break;
 
     case 22:
-        wk->routine_no[2] = 22;
+        rno_change_set_routine_2(wk, 22);
         rnum = 1;
         break;
 
     case 16:
-        wk->routine_no[2] = 19;
+        rno_change_set_routine_2(wk, 19);
         rnum = 1;
         break;
 
     case 28:
-        wk->routine_no[2] = 25;
+        rno_change_set_routine_2(wk, 25);
         rnum = 1;
         break;
 
     case 24:
-        wk->routine_no[2] = 23;
+        rno_change_set_routine_2(wk, 23);
         rnum = 1;
         break;
 
     case 18:
-        wk->routine_no[2] = 20;
+        rno_change_set_routine_2(wk, 20);
         rnum = 1;
         break;
 
     case 30:
-        wk->routine_no[2] = 26;
+        rno_change_set_routine_2(wk, 26);
         rnum = 1;
         break;
     }
