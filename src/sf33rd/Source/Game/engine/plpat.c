@@ -344,6 +344,13 @@ static s32 can_reset_to_1_on_active_with_hit(const PLW *wk) {
     return ((wk->wu.cg_ja.atix != 0) || (wk->wu.cg_ja.caix != 0)) && wk->wu.att_hit_ok;
 }
 
+static void handle_ja_nmj_case1(PLW *wk) {
+    if (is_atix_caix_both_zero_and_no_hit(wk)) {
+        wk->ja_nmj_cnt = get_cjdR(wk);
+        wk->ja_nmj_rno = 2;
+    }
+}
+
 static void advance_rno_and_decide_next(PLW *wk) {
     if (!--wk->ja_nmj_cnt) {
         wk->ja_nmj_rno = 3;
@@ -378,10 +385,7 @@ void check_ja_nmj_dummy_RTNM(PLW *wk) {
         break;
 
     case 1:
-        if (is_atix_caix_both_zero_and_no_hit(wk)) {
-            wk->ja_nmj_cnt = get_cjdR(wk);
-            wk->ja_nmj_rno = 2;
-        }
+        handle_ja_nmj_case1(wk);
 
         break;
 
