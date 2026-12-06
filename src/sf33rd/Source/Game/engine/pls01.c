@@ -616,28 +616,32 @@ s32 check_hurimuki(WORK* wk) { // 🟢
     return 1;
 }
 
-s16 check_walking_lv_dir(PLW* wk) { // 🟢
+static s16 get_lver_dir_flag(s16 routine_no_2, s16 lever_dir) {
     s16 rnum = 0;
 
-    switch (wk->cp->lever_dir) {
+    switch (lever_dir) {
     case 1:
-        if (wk->wu.routine_no[2] != 3) {
+        if (routine_no_2 != 3) {
             rnum = 1;
         }
-
         break;
 
     case 2:
-        if (wk->wu.routine_no[2] != 4) {
+        if (routine_no_2 != 4) {
             rnum = 1;
         }
-
         break;
 
     default:
         rnum = 1;
         break;
     }
+
+    return rnum;
+}
+
+s16 check_walking_lv_dir(PLW* wk) { // 🟢
+    s16 rnum = get_lver_dir_flag(wk->wu.routine_no[2], wk->cp->lever_dir);
 
     if (rnum) {
         if (wk->wu.pat_status < 32) {
