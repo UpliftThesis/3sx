@@ -810,15 +810,9 @@ s16 cal_move_quantity2(s16 x1, s16 x2, s16 y1, s16 y2) {
     x2 = y2;
 
     if (y1 > y2) {
-        while (y1 >= 0x80) {
-            y1 >>= 1;
-            y2 >>= 1;
-        }
+        do_normalize_y1_large(&y1, &y2);
     } else {
-        while (y2 >= 0x80) {
-            y1 >>= 1;
-            y2 >>= 1;
-        }
+        do_normalize_y2_large(&y1, &y2);
     }
 
     kakudo = dir_sel_table[y1][y2];
