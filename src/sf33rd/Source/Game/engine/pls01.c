@@ -274,6 +274,30 @@ s32 check_air_jump(PLW* wk) { // 🟢
     return 1;
 }
 
+/* ── sankaku-tobi predicates ─────────────────────────────────────────── */
+
+static s32 is_pat_ne_20_and_ne_24(PLW* wk) {
+    return (wk->wu.pat_status != 20) && (wk->wu.pat_status != 24);
+}
+
+static s32 is_pat_ne_26_and_ne_30(PLW* wk) {
+    return (wk->wu.pat_status != 26) && (wk->wu.pat_status != 30);
+}
+
+static s32 is_invalid_sankaku_pattern(PLW* wk) {
+    return is_pat_ne_20_and_ne_24(wk) && is_pat_ne_26_and_ne_30(wk);
+}
+
+static s32 is_blocked_wall_time(PLW* wk) {
+    return (wk->micchaku_wall_time == 8) || (wk->micchaku_wall_time == 0);
+}
+
+static s32 has_wall_jump_bit(PLW* wk) {
+    return wk->micchaku_flag & wk->cp->sw_lvbt >> 2;
+}
+
+/* ── sankaku toubi jump entry ────────────────────────────────────────── */
+
 s32 check_sankaku_tobi(PLW* wk) { // 🟢
     if (wk->spmv_ng_flag & DIP_WALL_JUMP_DISABLED) {
         return 0;
@@ -283,16 +307,15 @@ s32 check_sankaku_tobi(PLW* wk) { // 🟢
         return 0;
     }
 
-    if ((wk->wu.pat_status != 20) && (wk->wu.pat_status != 24) && (wk->wu.pat_status != 26) &&
-        (wk->wu.pat_status != 30)) {
+    if (is_invalid_sankaku_pattern(wk)) {
         return 0;
     }
 
-    if (wk->micchaku_wall_time == 8 || wk->micchaku_wall_time == 0) {
+    if (is_blocked_wall_time(wk)) {
         return 0;
     }
 
-    if (!(wk->micchaku_flag & wk->cp->sw_lvbt >> 2)) {
+    if (!has_wall_jump_bit(wk)) {
         return 0;
     }
 
