@@ -218,12 +218,44 @@ void Attack_02000(PLW* wk) { // 🟢
     }
 }
 
+static bool is_hoken_mode_condition(PLW* wk) {
+    return (Bonus_Game_Flag == 20 && wk->bs2_on_car) || (wk->wu.xyz[1].disp.pos <= 0);
+}
+
+static bool attack_0xxx_case1_will_fallthrough_to_case2(PLW* wk) {
+    if ((wk->wu.mvxy.a[1].sp > 0) && (wk->wu.xyz[1].disp.pos < 16)) {
+        add_mvxy_speed(&wk->wu);
+        cal_mvxy_speed(&wk->wu);
+        return false;
+    }
+    wk->wu.routine_no[3]++;
+    return true;
+}
+
+static void attack_0xxx_case2(PLW* wk) {
+    jumping_union_process(&wk->wu, 3);
+
+    if (wk->wu.routine_no[3] != 3) {
+        check_ja_nmj_dummy_RTNM(wk);
+
+        if (wk->wu.cg_type == 0x40) {
+            if (!(wk->spmv_ng_flag & 0x100000) && ja_nmj_rno_change(&wk->wu)) {
+                wk->wu.routine_no[1] = 0;
+                wk->wu.routine_no[3] = 1;
+            }
+
+            wk->wu.cg_type = 0;
+            return;
+        }
+    }
+}
+
 void Attack_03000(PLW* wk) { // 🟢
     switch (wk->wu.routine_no[3]) {
     case 0:
         wk->wu.routine_no[3]++;
         get_cancel_timer(wk);
-        if ((Bonus_Game_Flag == 20 && wk->bs2_on_car) || (wk->wu.xyz[1].disp.pos <= 0)) {
+        if (is_hoken_mode_condition(wk)) {
             hoken_muriyari_chakuchi(wk);
             wk->wu.rl_flag = wk->wu.rl_waza;
             setup_lvdir_after_autodir(wk);
@@ -234,30 +266,10 @@ void Attack_03000(PLW* wk) { // 🟢
         break;
 
     case 1:
-        if ((wk->wu.mvxy.a[1].sp > 0) && (wk->wu.xyz[1].disp.pos < 16)) {
-            add_mvxy_speed(&wk->wu);
-            cal_mvxy_speed(&wk->wu);
-            break;
-        }
-
-        wk->wu.routine_no[3]++;
+        if (!attack_0xxx_case1_will_fallthrough_to_case2(wk)) break;
 
     case 2:
-        jumping_union_process(&wk->wu, 3);
-
-        if (wk->wu.routine_no[3] != 3) {
-            check_ja_nmj_dummy_RTNM(wk);
-
-            if (wk->wu.cg_type == 0x40) {
-                if (!(wk->spmv_ng_flag & 0x100000) && ja_nmj_rno_change(&wk->wu)) {
-                    wk->wu.routine_no[1] = 0;
-                    wk->wu.routine_no[3] = 1;
-                }
-
-                wk->wu.cg_type = 0;
-                break;
-            }
-        }
+        attack_0xxx_case2(wk);
 
         break;
 
