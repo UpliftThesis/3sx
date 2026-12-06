@@ -366,9 +366,49 @@ void remake_sankaku_tobi_mvxy(WORK* wk, u8 kabe) { // 🟡
     }
 }
 
-s16 check_F_R_dash(PLW* wk) { // 🟢
+static void apply_dash(PLW* wk, u8 dir, s16 rnum) {
+    s16 routine;
+
+    routine = (dir == 0) ? 5 : 6;
+    wk->wu.routine_no[1] = 0;
+    wk->wu.routine_no[2] = routine;
+    wk->wu.routine_no[3] = 0;
+
+    if (rnum) {
+        grade_add_command_waza(wk->wu.id);
+    }
+}
+
+static s16 calc_num_for_dash(PLW* wk) {
     s16 num;
-    s16 rnum;
+
+    num = (wk->cp->waza_flag[0] != 0) + (wk->cp->waza_flag[1] != 0) * 2;
+
+    if (num == 3) {
+        if (wk->cp->lever_dir < 2) {
+            num = 1;
+        } else {
+            num = 2;
+        }
+    }
+
+    return num;
+}
+
+static bool is_valid_dash(PLW* wk, s16 num) {
+    if (num == 1) {
+        return !(wk->spmv_ng_flag & DIP_FORWARD_DASH_DISABLED);
+    }
+
+    if (num == 2) {
+        return !(wk->spmv_ng_flag & DIP_BACK_DASH_DISABLED);
+    }
+
+    return 0;
+}
+
+static bool try_set_dash(PLW* wk) {
+    s16 num;
 
     if (Bonus_Game_Flag != 20 || !wk->bs2_on_car) {
         if (wk->wu.xyz[1].disp.pos > 0) {
@@ -376,49 +416,20 @@ s16 check_F_R_dash(PLW* wk) { // 🟢
         }
     }
 
-    num = (wk->cp->waza_flag[0] != 0) + (wk->cp->waza_flag[1] != 0) * 2;
-    rnum = 0;
+    num = calc_num_for_dash(wk);
 
-    while (1) {
-        switch (num) {
-        case 1:
-            if (!(wk->spmv_ng_flag & DIP_FORWARD_DASH_DISABLED)) {
-                wk->wu.routine_no[1] = 0;
-                wk->wu.routine_no[2] = 5;
-                wk->wu.routine_no[3] = 0;
-                rnum = 1;
-            }
-
-            break;
-
-        case 2:
-            if (!(wk->spmv_ng_flag & DIP_BACK_DASH_DISABLED)) {
-                wk->wu.routine_no[1] = 0;
-                wk->wu.routine_no[2] = 6;
-                wk->wu.routine_no[3] = 0;
-                rnum = 1;
-            }
-
-            break;
-
-        case 3:
-            if (wk->cp->lever_dir < 2) {
-                num = 1;
-                continue;
-            } else {
-                num = 2;
-                continue;
-            }
-
-            break;
-        }
-
-        break;
+    if (is_valid_dash(wk, num)) {
+        apply_dash(wk, num == 1 ? 0 : 1, 1);
+        return 1;
     }
 
-    if (rnum) {
-        grade_add_command_waza(wk->wu.id);
-    }
+    return 0;
+}
+
+s16 check_F_R_dash(PLW* wk) { // 🟢
+    s16 rnum;
+
+    rnum = try_set_dash(wk);
 
     return rnum;
 }
