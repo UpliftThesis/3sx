@@ -857,12 +857,20 @@ u16 check_defense_kind(PLW* wk) { // 🟢
     return rnum;
 }
 
+static s32 is_bonus_operator_active(WORK* wk) {
+    return (Bonus_Game_Flag == 20) && (wk->operator != 0);
+}
+
+static s32 is_union_car_condition_met(WORK* wk) {
+    return is_bonus_operator_active(wk) && (saishin_bs2_area_car((PLW*)wk) == 0);
+}
+
 void jumping_union_process(WORK* wk, s16 num) { // 🟢
     add_mvxy_speed(wk);
     cal_mvxy_speed(wk);
     char_move(wk);
 
-    if ((Bonus_Game_Flag == 20) && (wk->operator != 0) && (saishin_bs2_area_car((PLW*)wk) == 0)) {
+    if (is_union_car_condition_met(wk)) {
         if (wk->xyz[1].disp.pos + wk->cg_jphos <= bs2_floor[2]) {
             wk->position_y = wk->xyz[1].disp.pos = bs2_floor[2];
             wk->mvxy.a[1].sp = 0;
