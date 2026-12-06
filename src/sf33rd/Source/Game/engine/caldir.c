@@ -889,12 +889,28 @@ void cmsd_y_initial_speed(MotionState* cc) {
     cc->amy %= cc->timer;
 }
 
+typedef struct {
+    s32 *speed;
+    s32 *adj;
+    s32 *delta;
+    s32 *pos;
+} _DeltaCtx;
+
+static void _calc_delta_speed(_DeltaCtx *ctx, s32 timer, s32 timer2) {
+    s32 accel = *ctx->pos - (timer * (*ctx->speed));
+    *ctx->adj = accel % timer2;
+    *ctx->delta = accel / timer2;
+    *ctx->speed += *ctx->delta;
+}
+
 void cmsd_x_delta_speed(MotionState* cc) {
     if (cc->spx != 0) {
-        cc->amx = cc->x.pl - (cc->timer * cc->spx);
-        cc->dlx = cc->amx / cc->timer2;
-        cc->amx %= cc->timer2;
-        cc->spx += cc->dlx;
+        _DeltaCtx dctx;
+        dctx.speed = &cc->spx;
+        dctx.adj = &cc->amx;
+        dctx.delta = &cc->dlx;
+        dctx.pos = &cc->x.pl;
+        _calc_delta_speed(&dctx, cc->timer, cc->timer2);
         return;
     }
 
@@ -903,10 +919,12 @@ void cmsd_x_delta_speed(MotionState* cc) {
 
 void cmsd_y_delta_speed(MotionState* cc) {
     if (cc->spy != 0) {
-        cc->amy = cc->y.pl - (cc->timer * cc->spy);
-        cc->dly = cc->amy / cc->timer2;
-        cc->amy %= cc->timer2;
-        cc->spy += cc->dly;
+        _DeltaCtx dctx;
+        dctx.speed = &cc->spy;
+        dctx.adj = &cc->amy;
+        dctx.delta = &cc->dly;
+        dctx.pos = &cc->y.pl;
+        _calc_delta_speed(&dctx, cc->timer, cc->timer2);
         return;
     }
 
