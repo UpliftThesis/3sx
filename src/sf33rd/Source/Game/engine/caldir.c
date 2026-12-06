@@ -814,36 +814,31 @@ s16 cal_move_quantity3(WORK* wk, s16 tm) {
     return ps.ry.h;
 }
 
-void cmsd_all_x_speed_data(MotionState* cc) {
-    switch (cc->swx) {
+static void cmsd_all_speed_data(MotionState* cc, s8 sw_field,
+                                void (*func0)(MotionState*),
+                                void (*func1)(MotionState*),
+                                void (*func2)(MotionState*)) {
+    switch (sw_field) {
     case 1:
-        cmsd_swx_1(cc);
+        func1(cc);
         break;
 
     case 2:
-        cmsd_swx_2(cc);
+        func2(cc);
         break;
 
     default:
-        cmsd_swx_0(cc);
+        func0(cc);
         break;
     }
 }
 
+void cmsd_all_x_speed_data(MotionState* cc) {
+    cmsd_all_speed_data(cc, cc->swx, cmsd_swx_0, cmsd_swx_1, cmsd_swx_2);
+}
+
 void cmsd_all_y_speed_data(MotionState* cc) {
-    switch (cc->swy) {
-    case 1:
-        cmsd_swy_1(cc);
-        break;
-
-    case 2:
-        cmsd_swy_2(cc);
-        break;
-
-    default:
-        cmsd_swy_0(cc);
-        break;
-    }
+    cmsd_all_speed_data(cc, cc->swy, cmsd_swy_0, cmsd_swy_1, cmsd_swy_2);
 }
 
 void cmsd_swx_0(MotionState* cc) {
