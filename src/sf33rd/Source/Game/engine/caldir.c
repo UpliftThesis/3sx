@@ -903,14 +903,26 @@ static void _calc_delta_speed(_DeltaCtx *ctx, s32 timer, s32 timer2) {
     *ctx->speed += *ctx->delta;
 }
 
+typedef struct {
+    s32* speed;
+    s32* adj;
+    s32* delta;
+    s32* pos;
+} CMSDDeltaFields;
+
+static void cmsd_apply_delta_fields(const CMSDDeltaFields* f, s32 timer, s32 timer2) {
+    _DeltaCtx dctx;
+    dctx.speed = f->speed;
+    dctx.adj = f->adj;
+    dctx.delta = f->delta;
+    dctx.pos = f->pos;
+    _calc_delta_speed(&dctx, timer, timer2);
+}
+
 void cmsd_x_delta_speed(MotionState* cc) {
     if (cc->spx != 0) {
-        _DeltaCtx dctx;
-        dctx.speed = &cc->spx;
-        dctx.adj = &cc->amx;
-        dctx.delta = &cc->dlx;
-        dctx.pos = &cc->x.pl;
-        _calc_delta_speed(&dctx, cc->timer, cc->timer2);
+        const CMSDDeltaFields f = { &cc->spx, &cc->amx, &cc->dlx, &cc->x.pl };
+        cmsd_apply_delta_fields(&f, cc->timer, cc->timer2);
         return;
     }
 
@@ -919,12 +931,8 @@ void cmsd_x_delta_speed(MotionState* cc) {
 
 void cmsd_y_delta_speed(MotionState* cc) {
     if (cc->spy != 0) {
-        _DeltaCtx dctx;
-        dctx.speed = &cc->spy;
-        dctx.adj = &cc->amy;
-        dctx.delta = &cc->dly;
-        dctx.pos = &cc->y.pl;
-        _calc_delta_speed(&dctx, cc->timer, cc->timer2);
+        const CMSDDeltaFields f = { &cc->spy, &cc->amy, &cc->dly, &cc->y.pl };
+        cmsd_apply_delta_fields(&f, cc->timer, cc->timer2);
         return;
     }
 
