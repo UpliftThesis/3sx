@@ -16,6 +16,7 @@
 #include "sf33rd/Source/Game/engine/workuser.h"
 #include "sf33rd/Source/Game/stage/bg_sub.h"
 #include "sf33rd/Source/Game/system/sysdir.h"
+#include <stdbool.h>
 
 const u8 about_rno[6] = { 0, 1, 2, 1, 2, 0 };
 
@@ -137,18 +138,26 @@ void set_rl_waza(PLW* wk) { // 🟢
     calc_rl_waza_base(wk, em, result);
 }
 
-s16 check_rl_on_car(PLW* wk) { // 🟢
-    s16 rnum;
-
+static bool has_car_check_prerequisites(PLW* wk) {
     if (Bonus_Game_Flag != 20) {
-        return 0;
+        return false;
     }
 
     if (wk->wu.operator == 0) {
-        return 0;
+        return false;
     }
 
     if (bs2_floor[2] == 0) {
+        return false;
+    }
+
+    return true;
+}
+
+s16 check_rl_on_car(PLW* wk) { // 🟢
+    s16 rnum;
+
+    if (!has_car_check_prerequisites(wk)) {
         return 0;
     }
 
