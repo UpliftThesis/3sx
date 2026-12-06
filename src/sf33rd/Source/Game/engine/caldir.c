@@ -939,15 +939,30 @@ void cmsd_y_delta_speed(MotionState* cc) {
     cmsd_all_y_speed_data(cc);
 }
 
+static void cal_init_timer(MotionState* bb, s16 tm) {
+    bb->timer = tm;
+    bb->timer2 = bb->timer + bb->timer * (bb->timer - 1) / 2;
+}
+
+static void cal_init_position(MotionState* bb, WORK* wk, s16 x1, s16 y1) {
+    bb->x.ps.h = x1 - wk->xyz[0].disp.pos;
+    bb->y.ps.h = y1 - wk->xyz[1].disp.pos;
+    bb->x.ps.l = bb->y.ps.l = 0;
+}
+
+static void cal_write_base_speed(WORK* wk, const MotionState* bb) {
+    wk->mvxy.a[0].sp = bb->spx;
+    wk->mvxy.a[1].sp = bb->spy;
+    wk->xyz[0].cal += bb->amx;
+    wk->xyz[1].cal += bb->amy;
+}
+
 void cal_all_speed_data(WORK* wk, s16 tm, s16 x1, s16 y1, s8 xsw, s8 ysw) {
     MotionState bb;
 
     wk->xyz[0].disp.low = wk->xyz[1].disp.low = -0x8000;
-    bb.timer = tm;
-    bb.timer2 = bb.timer + (bb.timer * (bb.timer - 1) / 2);
-    bb.x.ps.h = x1 - wk->xyz[0].disp.pos;
-    bb.y.ps.h = y1 - wk->xyz[1].disp.pos;
-    bb.x.ps.l = bb.y.ps.l = 0;
+    cal_init_timer(&bb, tm);
+    cal_init_position(&bb, wk, x1, y1);
     bb.swx = xsw;
     bb.swy = ysw;
 
@@ -976,11 +991,8 @@ void cal_initial_speed(WORK* wk, s16 tm, s16 x1, s16 y1) {
     MotionState bb;
 
     wk->xyz[0].disp.low = wk->xyz[1].disp.low = 0;
-    bb.timer = tm;
-    bb.timer2 = bb.timer + bb.timer * (bb.timer - 1) / 2;
-    bb.x.ps.h = x1 - wk->xyz[0].disp.pos;
-    bb.y.ps.h = y1 - wk->xyz[1].disp.pos;
-    bb.x.ps.l = bb.y.ps.l = 0;
+    cal_init_timer(&bb, tm);
+    cal_init_position(&bb, wk, x1, y1);
     bb.dlx = wk->mvxy.d[0].sp;
     bb.dly = wk->mvxy.d[1].sp;
 
@@ -994,10 +1006,7 @@ void cal_initial_speed(WORK* wk, s16 tm, s16 x1, s16 y1) {
         cmsd_y_initial_speed(&bb);
     }
 
-    wk->mvxy.a[0].sp = bb.spx;
-    wk->mvxy.a[1].sp = bb.spy;
-    wk->xyz[0].cal += bb.amx;
-    wk->xyz[1].cal += bb.amy;
+    cal_write_base_speed(wk, &bb);
 }
 
 void cal_initial_speed_y(WORK* wk, s16 tm, s16 y1) {
@@ -1025,11 +1034,8 @@ void cal_delta_speed(WORK* wk, s16 tm, s16 x1, s16 y1, s8 xsw, s8 ysw) {
     MotionState bb;
 
     wk->xyz[0].disp.low = wk->xyz[1].disp.low = 0;
-    bb.timer = tm + 0;
-    bb.timer2 = bb.timer + bb.timer * (bb.timer - 1) / 2;
-    bb.x.ps.h = x1 - wk->xyz[0].disp.pos;
-    bb.y.ps.h = y1 - wk->xyz[1].disp.pos;
-    bb.x.ps.l = bb.y.ps.l = 0;
+    cal_init_timer(&bb, tm);
+    cal_init_position(&bb, wk, x1, y1);
     bb.swx = xsw;
     bb.swy = ysw;
     bb.spx = wk->mvxy.a[0].sp;
@@ -1045,12 +1051,9 @@ void cal_delta_speed(WORK* wk, s16 tm, s16 x1, s16 y1, s8 xsw, s8 ysw) {
         cmsd_y_delta_speed(&bb);
     }
 
-    wk->mvxy.a[0].sp = bb.spx;
+    cal_write_base_speed(wk, &bb);
     wk->mvxy.d[0].sp = bb.dlx;
-    wk->mvxy.a[1].sp = bb.spy;
     wk->mvxy.d[1].sp = bb.dly;
-    wk->xyz[0].cal += bb.amx;
-    wk->xyz[1].cal += bb.amy;
 }
 
 s16 cal_top_of_position_y(WORK* wk) {
