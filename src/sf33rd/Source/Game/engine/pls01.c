@@ -349,28 +349,14 @@ void check_extra_jump_timer(PLW* wk) { // 🟡
     }
 }
 
-void remake_sankaku_tobi_mvxy(WORK* wk, u8 kabe) { // 🟡
-    if (kabe == 1) {
-        wk->rl_flag = 0;
-    }
-
-    if (kabe == 2) {
-        wk->rl_flag = 1;
-    }
-
-    if (kabe == 0) {
-        if (wk->position_x > get_center_position()) {
-            wk->rl_flag = 0;
-        } else {
-            wk->rl_flag = 1;
-        }
-    }
-
+static void apply_sign_flip(WORK* wk) {
     if (wk->mvxy.a[0].sp < 0) {
         wk->mvxy.a[0].sp = -wk->mvxy.a[0].sp;
         wk->mvxy.d[0].sp = -wk->mvxy.d[0].sp;
     }
+}
 
+static void calculate_acceleration(WORK* wk) {
     if (wk->mvxy.a[1].real.h <= 0) {
         wk->mvxy.a[1].real.h = 4;
         wk->mvxy.a[0].real.h = wk->mvxy.a[0].real.h * 5 / 4;
@@ -383,6 +369,32 @@ void remake_sankaku_tobi_mvxy(WORK* wk, u8 kabe) { // 🟡
     if (wk->mvxy.a[1].real.h < 4) {
         wk->mvxy.a[1].real.h = 4;
     }
+}
+
+static s32 get_rl_flag_for_kabe(WORK* wk, u8 kabe) {
+    if (kabe == 1) {
+        return 0;
+    }
+
+    if (kabe == 2) {
+        return 1;
+    }
+
+    if (kabe == 0) {
+        if (wk->position_x > get_center_position()) {
+            return 0;
+        } else {
+            return 1;
+        }
+    }
+
+    return 0;
+}
+
+void remake_sankaku_tobi_mvxy(WORK* wk, u8 kabe) { // 🟢
+    wk->rl_flag = get_rl_flag_for_kabe(wk, kabe);
+    apply_sign_flip(wk);
+    calculate_acceleration(wk);
 
     if (!ArcadeBalance_IsEnabled()) {
         wk->mvxy.d[1].sp = -0x8800;
