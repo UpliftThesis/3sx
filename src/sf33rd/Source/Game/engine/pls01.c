@@ -206,12 +206,20 @@ s8 saishin_bs2_on_car(PLW* wk) { // 🟢
     return wk->bs2_on_car;
 }
 
-s32 check_air_jump(PLW* wk) { // 🟢
-    if (wk->spmv_ng_flag & DIP_AIR_JUMP_DISABLED) {
+static s32 do_common_jump_check(PLW* wk, u32 disabled_mask) {
+    if (wk->spmv_ng_flag & disabled_mask) {
         return 0;
     }
 
     if (wk->extra_jump) {
+        return 0;
+    }
+
+    return 1;
+}
+
+s32 check_air_jump(PLW* wk) { // 🟢
+    if (do_common_jump_check(wk, DIP_AIR_JUMP_DISABLED) == 0) {
         return 0;
     }
 
