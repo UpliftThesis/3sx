@@ -63,7 +63,45 @@ const u8* cjdr_hits_table[20];
 const u8* cjdr_blocking_table[20];
 const u8* cjdr_defense_table[20];
 
-void Player_attack(PLW* wk) { // 🟡
+static void setup_attack_init_state(PLW* wk) {
+    if (wk->wu.routine_no[3] == 0) {
+        wk->caution_flag = 1;
+        wk->dm_vital_backup = 0;
+        wk->dm_vital_use = 0;
+        wk->total_att_hit_ok = 0;
+        wk->hsjp_ok = 0;
+
+        if (!ArcadeBalance_IsEnabled() && wk->wu.routine_no[2] < 16) {
+            // Chain EX bookkeeping is port-only and absent from CPS3.
+            clear_chainex_check(wk->wu.id);
+        }
+    } else {
+        // Port-only controller feedback; it does not affect attack behavior.
+        pp_pulpara_remake_at(wk);
+    }
+}
+
+static void setup_attack_dispatch(PLW* wk) {
+    if (wk->wu.routine_no[2] > 15) {
+        plxx_extra_attack_table[wk->player_number](wk);
+    } else {
+        wk->sa->saeff_ok = 0;
+        wk->sa->saeff_mp = 0;
+        plpat_lv_00[wk->wu.routine_no[2]](wk);
+    }
+}
+
+static void adjust_priority_offset(PLW* wk) {
+    if (wk->wu.cg_prio) {
+        if (wk->wu.cg_prio == 1) {
+            wk->wu.next_z += 4;
+        } else {
+            wk->wu.next_z -= 4;
+        }
+    }
+}
+
+void Player_attack(PLW* wk) {
     wk->wu.next_z = wk->wu.my_priority;
     wk->running_f = 0;
     wk->py->flag = 0;
@@ -85,41 +123,15 @@ void Player_attack(PLW* wk) { // 🟡
     wk->wu.swallow_no_effect = 0; // Port-only visual suppression; CPS3 does not reset this effect flag here.
     check_em_tk_power_off(wk, (PLW*)wk->wu.target_adrs);
 
-    if (wk->wu.routine_no[3] == 0) {
-        wk->caution_flag = 1;
-        wk->dm_vital_backup = 0;
-        wk->dm_vital_use = 0;
-        wk->total_att_hit_ok = 0;
-        wk->hsjp_ok = 0;
-
-        if (!ArcadeBalance_IsEnabled() && wk->wu.routine_no[2] < 16) {
-            // Chain EX bookkeeping is port-only and absent from CPS3.
-            clear_chainex_check(wk->wu.id);
-        }
-    } else {
-        // Port-only controller feedback; it does not affect attack behavior.
-        pp_pulpara_remake_at(wk);
-    }
+    setup_attack_init_state(wk);
 
     jumping_guard_type_check(wk);
 
-    if (wk->wu.routine_no[2] > 15) {
-        plxx_extra_attack_table[wk->player_number](wk);
-    } else {
-        wk->sa->saeff_ok = 0;
-        wk->sa->saeff_mp = 0;
-        plpat_lv_00[wk->wu.routine_no[2]](wk);
-    }
+    setup_attack_dispatch(wk);
 
     wk->wu.next_z = ((PLW*)wk->wu.target_adrs)->wu.my_priority - 3;
 
-    if (wk->wu.cg_prio) {
-        if (wk->wu.cg_prio == 1) {
-            wk->wu.next_z += 4;
-        } else {
-            wk->wu.next_z -= 4;
-        }
-    }
+    adjust_priority_offset(wk);
 }
 
 void Attack_00000(PLW* wk) { // 🟢
