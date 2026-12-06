@@ -777,49 +777,59 @@ void Attack_14000(PLW* wk) { // 🟡
     }
 }
 
+static void attack_15000_case_0(PLW* wk) {
+    wk->wu.routine_no[3]++;
+
+    if (wk->wu.xyz[1].disp.pos <= 0) {
+        wk->wu.rl_flag = wk->wu.rl_waza;
+        setup_lvdir_after_autodir(wk);
+        wk->wu.xyz[1].disp.pos = 0;
+        Normal_18000_init_unit(wk, wk->wu.pat_status);
+    }
+
+    wk->cat_break_ok_timer = 6;
+    set_char_move_init(&wk->wu, 4, wk->as->char_ix);
+
+    if (!ArcadeBalance_IsEnabled() && wk->cat_break_ok_timer) {
+        // The port reserves cat-break on the initialization frame; CPS3 starts checking next frame.
+        wk->cat_break_reserve = 1;
+    }
+}
+
+static bool attack_15000_should_break_from_case_1(PLW* wk) {
+    if (wk->cat_break_ok_timer) {
+        wk->cat_break_reserve = 1;
+    }
+
+    if ((wk->wu.mvxy.a[1].sp > 0) && (wk->wu.xyz[1].disp.pos < 0)) {
+        add_mvxy_speed(&wk->wu);
+        cal_mvxy_speed(&wk->wu);
+        return true;
+    }
+
+    wk->wu.routine_no[3]++;
+    return false;
+}
+
+static void attack_15000_case_2(PLW* wk) {
+    jumping_union_process(&wk->wu, 3);
+
+    if ((wk->wu.routine_no[3] != 3) && wk->cat_break_ok_timer) {
+        wk->cat_break_reserve = 1;
+    }
+}
+
 void Attack_15000(PLW* wk) { // 🟡
     switch (wk->wu.routine_no[3]) {
     case 0:
-        wk->wu.routine_no[3]++;
-
-        if (wk->wu.xyz[1].disp.pos <= 0) {
-            wk->wu.rl_flag = wk->wu.rl_waza;
-            setup_lvdir_after_autodir(wk);
-            wk->wu.xyz[1].disp.pos = 0;
-            Normal_18000_init_unit(wk, wk->wu.pat_status);
-        }
-
-        wk->cat_break_ok_timer = 6;
-        set_char_move_init(&wk->wu, 4, wk->as->char_ix);
-
-        if (!ArcadeBalance_IsEnabled() && wk->cat_break_ok_timer) {
-            // The port reserves cat-break on the initialization frame; CPS3 starts checking next frame.
-            wk->cat_break_reserve = 1;
-        }
-
+        attack_15000_case_0(wk);
         break;
 
     case 1:
-        if (wk->cat_break_ok_timer) {
-            wk->cat_break_reserve = 1;
-        }
-
-        if ((wk->wu.mvxy.a[1].sp > 0) && (wk->wu.xyz[1].disp.pos < 0)) {
-            add_mvxy_speed(&wk->wu);
-            cal_mvxy_speed(&wk->wu);
-            break;
-        }
-
-        wk->wu.routine_no[3]++;
+        if (attack_15000_should_break_from_case_1(wk)) break;
 
     case 2:
-        jumping_union_process(&wk->wu, 3);
-
-        if ((wk->wu.routine_no[3] != 3) && wk->cat_break_ok_timer) {
-            wk->cat_break_reserve = 1;
-            break;
-        }
-
+        attack_15000_case_2(wk);
         break;
 
     case 3:
