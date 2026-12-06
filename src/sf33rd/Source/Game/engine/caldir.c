@@ -713,49 +713,76 @@ const u8
           31, 30, 30, 30, 30, 30, 29, 29, 29, 29, 29, 28, 28, 28, 28, 28, 28, 27, 27, 27, 27, 27, 27, 27 }
     };
 
-s16 caldir_pos_256(s16 x1, s16 x2, s16 y1, s16 y2) {
+typedef struct _DirAdjustCtx {
+    s16 x1;
+    s16 x2;
+    s16 y1;
+    s16 y2;
+    s16 tent;
     s16 yhan;
-    s16 tent = yhan = 0;
+} DirAdjustCtx;
 
-    switch (((y1 -= x1) < 0) + (((y2 -= x2) < 0) << 1)) {
+static void do_switch_adjustments(DirAdjustCtx *c) {
+    switch (((c->y1 -= c->x1) < 0) + (((c->y2 -= c->x2) < 0) << 1)) {
     case 1:
-        y1 = -y1;
-        yhan = 1;
+        c->y1 = -c->y1;
+        c->yhan = 1;
         break;
 
     case 2:
-        y2 = -y2;
-        yhan = 1;
-        tent = 0x80;
+        c->y2 = -c->y2;
+        c->yhan = 1;
+        c->tent = 0x80;
         break;
 
     case 3:
-        y1 = -y1;
-        y2 = -y2;
-        tent = 0x80;
+        c->y1 = -c->y1;
+        c->y2 = -c->y2;
+        c->tent = 0x80;
         break;
     }
+}
 
-    if (y1 > y2) {
-        while (y1 >= 0x80) {
-            y1 >>= 1;
-            y2 >>= 1;
-        }
+static void do_normalize_y1_large(s16 *y1, s16 *y2) {
+    while (*y1 >= 0x80) {
+        *y1 >>= 1;
+        *y2 >>= 1;
+    }
+}
+
+static void do_normalize_y2_large(s16 *y1, s16 *y2) {
+    while (*y2 >= 0x80) {
+        *y1 >>= 1;
+        *y2 >>= 1;
+    }
+}
+
+s16 caldir_pos_256(s16 x1, s16 x2, s16 y1, s16 y2) {
+    DirAdjustCtx c;
+
+    c.x1 = x1;
+    c.x2 = x2;
+    c.y1 = y1;
+    c.y2 = y2;
+    c.tent = 0;
+    c.yhan = 0;
+
+    do_switch_adjustments(&c);
+
+    if (c.y1 > c.y2) {
+        do_normalize_y1_large(&c.y1, &c.y2);
     } else {
-        while (y2 >= 0x80) {
-            y1 >>= 1;
-            y2 >>= 1;
-        }
+        do_normalize_y2_large(&c.y1, &c.y2);
     }
 
-    tent += dir_sel_table[y1][y2];
+    c.tent += dir_sel_table[c.y1][c.y2];
 
-    if (yhan) {
-        tent = -tent;
-        tent &= 0xFF;
+    if (c.yhan) {
+        c.tent = -c.tent;
+        c.tent &= 0xFF;
     }
 
-    return tent;
+    return c.tent;
 }
 
 s16 caldir_pos_032(s16 x1, s16 x2, s16 y1, s16 y2) {
