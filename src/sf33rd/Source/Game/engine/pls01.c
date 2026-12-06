@@ -90,30 +90,29 @@ s32 check_rl_flag(WORK* wk) { // 🟢
     return wk->rl_flag == wk->rl_waza;
 }
 
-void set_rl_waza(PLW* wk) { // 🟢
-    WORK* em;
+static bool calc_rl_waza_bonus(PLW* wk) {
     s16 result;
 
     if (Bonus_Game_Flag == 20) {
         if (wk->wu.operator != 0) {
             if (wk->wu.xyz[0].disp.pos < bs2_hosei[0] || wk->wu.xyz[0].disp.pos > bs2_hosei[1]) {
-                goto end;
+                return false;
             }
 
             if (((result = wk->cp->sw_lvbt & 0xF) != 0) && !(result & 3)) {
                 wk->wu.rl_waza = (result & 8) != 0;
-                return;
+                return true;
             }
         }
 
         wk->wu.rl_waza = wk->wu.rl_flag;
-        return;
+        return true;
     }
 
-end:
-    em = (WORK*)wk->wu.target_adrs;
-    result = wk->wu.xyz[0].disp.pos - em->xyz[0].disp.pos;
+    return false;
+}
 
+static void calc_rl_waza_base(PLW* wk, WORK* em, s16 result) {
     if (result) {
         if (result > 0) {
             wk->wu.rl_waza = 0;
@@ -123,6 +122,19 @@ end:
     } else {
         wk->wu.rl_waza = (em->rl_waza + 1) & 1;
     }
+}
+
+void set_rl_waza(PLW* wk) { // 🟢
+    WORK* em;
+    s16 result;
+
+    if (calc_rl_waza_bonus(wk)) {
+        return;
+    }
+
+    em = (WORK*)wk->wu.target_adrs;
+    result = wk->wu.xyz[0].disp.pos - em->xyz[0].disp.pos;
+    calc_rl_waza_base(wk, em, result);
 }
 
 s16 check_rl_on_car(PLW* wk) { // 🟢
