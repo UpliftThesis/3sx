@@ -1244,6 +1244,10 @@ s16 check_buttobi_type2(PLW* wk) { // 🟢
     return rn;
 }
 
+static u8 saishin_lvdir_from_source(const PLW* ds, u16 src) {
+    return convert_saishin_lvdir[ds->wu.rl_flag != 0][src & 0xC];
+}
+
 static void lookup_saishin_lvdir_impl(PLW* ds) {
     if (ds->sa_stop_flag == 1) {
         if (ds->wu.rl_flag) {
@@ -1252,11 +1256,7 @@ static void lookup_saishin_lvdir_impl(PLW* ds) {
             ds->saishin_lvdir = convert_saishin_lvdir[0][ds->sa_stop_lvdir & 0xC];
         }
     } else {
-        if (ds->wu.rl_flag) {
-            ds->saishin_lvdir = convert_saishin_lvdir[1][ds->cp->sw_lvbt & 0xC];
-        } else {
-            ds->saishin_lvdir = convert_saishin_lvdir[0][ds->cp->sw_lvbt & 0xC];
-        }
+        ds->saishin_lvdir = saishin_lvdir_from_source(ds, ds->cp->sw_lvbt);
     }
 }
 
