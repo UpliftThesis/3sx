@@ -692,44 +692,59 @@ s32 random_16_bg() {
     return random_tbl_16_bg[Random_ix16_bg];
 }
 
+static s8 get_guard_workid1(WORK* as, WORK* ds) {
+    s16 result = as->xyz[0].disp.pos - ds->xyz[0].disp.pos;
+
+    if (result) {
+        if (result < 0) {
+            if (ds->rl_flag) {
+                return 1; // forward
+            } else {
+                return 2; // backward
+            }
+        } else {
+            if (ds->rl_flag) {
+                return 2;
+            } else {
+                return 1;
+            }
+        }
+    } else {
+        return 3; // any
+    }
+}
+
+static s8 get_guard_spmvng_flag(WORK* as, WORK* ds) {
+    if ((as->rl_flag + ds->rl_flag) & 1) {
+        if (ds->work_id != 1) {
+            return 2;
+        } else if (ds->rl_flag == ds->rl_waza) {
+            return 2;
+        } else {
+            return 3;
+        }
+    } else {
+        return 3;
+    }
+}
+
+static s8 get_guard_rl_flag(WORK* as, WORK* ds) {
+    if ((as->rl_flag + ds->rl_flag) & 1) {
+        return 2;
+    } else {
+        return 3;
+    }
+}
+
 s8 get_guard_direction(WORK* as, WORK* ds) { // 🟢 Differs only in the new guard judgment branch
-    s16 result;
     s8 num;
 
     if (as->work_id == 1) {
-        result = as->xyz[0].disp.pos - ds->xyz[0].disp.pos;
-
-        if (result) {
-            if (result < 0) {
-                if (ds->rl_flag) {
-                    num = 1; // forward
-                } else {
-                    num = 2; // backward
-                }
-            } else {
-                if (ds->rl_flag) {
-                    num = 2;
-                } else {
-                    num = 1;
-                }
-            }
-        } else {
-            num = 3; // any
-        }
+        num = get_guard_workid1(as, ds);
     } else if (((PLW*)ds)->spmv_ng_flag & DIP_NEW_GUARD_JUDGMENT_ENABLED) {
-        if ((as->rl_flag + ds->rl_flag) & 1) {
-            if (ds->work_id != 1) {
-                num = 2;
-            } else if (ds->rl_flag == ds->rl_waza) {
-                num = 2;
-            } else {
-                num = 3;
-            }
-        } else {
-            num = 3;
-        }
+        num = get_guard_spmvng_flag(as, ds);
     } else if ((as->rl_flag + ds->rl_flag) & 1) {
-        num = 2;
+        num = get_guard_rl_flag(as, ds);
     } else {
         num = 3;
     }
