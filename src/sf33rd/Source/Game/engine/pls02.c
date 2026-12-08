@@ -22,6 +22,8 @@
 #include "structs.h"
 
 static void store_comp0(s16* src, s16 kop, WORK* wk);
+static void process_vertical_sp(WORK* wk);
+static void process_horizontal_sp(WORK* wk);
 void read_adrs_store_mvxy(WORK* wk, s16* adrs);
 void remake_mvxy_PoGR(WORK* wk);
 s16 meri_case_switch(s16 meri);
@@ -297,7 +299,7 @@ void remake_mvxy_PoSB(WORK* wk) { // 🟢
     }
 }
 
-void remake_mvxy_PoGR(WORK* wk) { // 🟢
+static void process_vertical_sp(WORK* wk) {
     if (wk->mvxy.d[1].sp) {
         switch ((wk->mvxy.a[1].sp > 0) + ((wk->mvxy.a[1].sp < 0) * 2)) {
         case 1:
@@ -309,7 +311,9 @@ void remake_mvxy_PoGR(WORK* wk) { // 🟢
             break;
         }
     }
+}
 
+static void process_horizontal_sp(WORK* wk) {
     switch ((wk->mvxy.a[0].sp > 0) + ((wk->mvxy.a[0].sp < 0) * 2)) {
     case 2:
         wk->mvxy.a[0].sp = (wk->mvxy.a[0].sp * 30) / 100;
@@ -326,6 +330,11 @@ void remake_mvxy_PoGR(WORK* wk) { // 🟢
         wk->mvxy.a[0].sp = -wk->mvxy.a[0].sp;
         break;
     }
+}
+
+void remake_mvxy_PoGR(WORK* wk) { // 🟢
+    process_vertical_sp(wk);
+    process_horizontal_sp(wk);
 }
 
 /// Check player push box collision and push them if needed
