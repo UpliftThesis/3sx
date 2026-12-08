@@ -22,6 +22,8 @@ void (*scr_x_mv_jp[35])() = { scr_10_20,   scr_10_21,   scr_10_22,   scr_x_dummy
 // Forward decls
 static s16 remake_x_mvstep(s16 mvstep);
 static s32 suzi_offset_set_sub(WORK_Other* ewk);
+static void scr_11_21_common(int less_than, s16 op_satse, s16 op_bgoff,
+                             s16 off_const, void (*const check_fn)(s16));
 
 void check_cg_zoom() {
     s16 i;
@@ -437,6 +439,22 @@ void x_left_check(s16 d0) {
 
 void scr_x_dummy() {}
 
+static void scr_11_21_common(int less_than, s16 op_satse, s16 op_bgoff,
+                             s16 off_const, void (*const check_fn)(s16)) {
+    s16 meri;
+
+    if (less_than ? plw[0].wu.scr_mv_x < plw[1].wu.scr_mv_x
+                  : plw[0].wu.scr_mv_x > plw[1].wu.scr_mv_x) {
+        meri = plw[0].wu.scr_mv_x + op_satse * satse[plw[0].player_number];
+    } else {
+        meri = plw[1].wu.scr_mv_x + op_satse * satse[plw[1].player_number];
+    }
+
+    meri = meri - (ideal_w.iw[0].disp.pos + op_bgoff * bg_w.pos_offset + off_const);
+
+    check_fn(meri);
+}
+
 void scr_10_20() {}
 
 void scr_10_21() {
@@ -464,17 +482,7 @@ void scr_11_20() {
 }
 
 void scr_11_21() {
-    s16 meri;
-
-    if (plw[0].wu.scr_mv_x < plw[1].wu.scr_mv_x) {
-        meri = plw[0].wu.scr_mv_x - satse[plw[0].player_number];
-    } else {
-        meri = plw[1].wu.scr_mv_x - satse[plw[1].player_number];
-    }
-
-    meri = meri - (ideal_w.iw[0].disp.pos - bg_w.pos_offset + 0x40);
-
-    x_left_check(meri);
+    scr_11_21_common(1, -1, -1, 0x40, x_left_check);
 }
 
 void scr_11_22() {
@@ -526,17 +534,7 @@ void scr_12_21() {
 }
 
 void scr_12_22() {
-    s16 meri;
-
-    if (plw[0].wu.scr_mv_x > plw[1].wu.scr_mv_x) {
-        meri = plw[0].wu.scr_mv_x + satse[plw[0].player_number];
-    } else {
-        meri = plw[1].wu.scr_mv_x + satse[plw[1].player_number];
-    }
-
-    meri = meri - (ideal_w.iw[0].disp.pos + bg_w.pos_offset - 0x3F);
-
-    x_right_check(meri);
+    scr_11_21_common(0, 1, 1, -0x3F, x_right_check);
 }
 
 void bg_base_x_move_sub() {
