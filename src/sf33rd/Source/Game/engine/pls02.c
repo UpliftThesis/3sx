@@ -578,20 +578,18 @@ static s16 get_num_for_rl_flag(s8 p1_rl, s8 p2_rl) {
     }
 }
 
-static s16 get_num_case2(bool arcade_enabled, s8 p2_rl) {
-    if (arcade_enabled) {
-        if (p2_rl) {
-            return 0;
-        } else {
-            return 1;
-        }
-    } else {
-        if (p2_rl) {
-            return 1;
-        } else {
-            return 0;
-        }
+static s16 get_num_case2_inner(s8 p2_rl, bool invert) {
+    if (p2_rl && !invert) {
+        return 1;
     }
+    if (!p2_rl && invert) {
+        return 1;
+    }
+    return 0;
+}
+
+static s16 get_num_case2(bool arcade_enabled, s8 p2_rl) {
+    return get_num_case2_inner(p2_rl, arcade_enabled);
 }
 
 s32 set_field_hosei_flag(PLW* pl, s16 pos, s16 ix) { // 🟢
