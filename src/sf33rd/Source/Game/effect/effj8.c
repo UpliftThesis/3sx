@@ -24,6 +24,38 @@ static void dragonfly_stop_action(WORK_Other* ewk, int do_init) {
     }
 }
 
+typedef enum { RIGHT_CMP_GT, RIGHT_CMP_GE } right_cmp_t;
+
+static bool execute_left_boundary_check(WORK_Other* ewk, bool do_init) {
+    add_x_sub(&ewk->wu);
+    add_y_sub(&ewk->wu);
+
+    if (ewk->wu.xyz[0].disp.pos <= bg_w.bgw[1].l_limit2 - bg_w.pos_offset - 24) {
+        dragonfly_stop_action(ewk, do_init ? 1 : 0);
+        return true;
+    }
+
+    return false;
+}
+
+static bool execute_right_boundary_check(WORK_Other* ewk, right_cmp_t cmp, bool do_init) {
+    add_x_sub(&ewk->wu);
+    add_y_sub(&ewk->wu);
+
+    if (ewk->wu.xyz[0].disp.pos > bg_w.bgw[1].r_limit2 + bg_w.pos_offset + 24) {
+        dragonfly_stop_action(ewk, do_init ? 1 : 0);
+        return true;
+    }
+
+    if (cmp != RIGHT_CMP_GT &&
+        ewk->wu.xyz[0].disp.pos >= bg_w.bgw[1].r_limit2 + bg_w.pos_offset + 24) {
+        dragonfly_stop_action(ewk, do_init ? 1 : 0);
+        return true;
+    }
+
+    return false;
+}
+
 void effect_J8_move(WORK_Other* ewk) {
     if (obr_no_disp_check()) {
         return;
@@ -82,11 +114,8 @@ void dragonfly_l_move_1(WORK_Other* ewk) {
 
 s16 dragonfly_l_move_2(WORK_Other* ewk) {
     char_move(&ewk->wu);
-    add_x_sub(&ewk->wu);
-    add_y_sub(&ewk->wu);
 
-    if (ewk->wu.xyz[0].disp.pos <= bg_w.bgw[1].l_limit2 - bg_w.pos_offset - 24) {
-        dragonfly_stop_action(ewk, 0);
+    if (execute_left_boundary_check(ewk, false)) {
         return 99;
     }
 
@@ -98,11 +127,7 @@ s16 dragonfly_l_move_2(WORK_Other* ewk) {
 }
 
 s16 dragonfly_l_move_3(WORK_Other* ewk) {
-    add_x_sub(&ewk->wu);
-    add_y_sub(&ewk->wu);
-
-    if (ewk->wu.xyz[0].disp.pos <= bg_w.bgw[1].l_limit2 - bg_w.pos_offset - 24) {
-        dragonfly_stop_action(ewk, 1);
+    if (execute_left_boundary_check(ewk, true)) {
         return 99;
     }
 
@@ -186,11 +211,8 @@ void dragonfly_r_move_1(WORK_Other* ewk) {
 
 s16 dragonfly_r_move_2(WORK_Other* ewk) {
     char_move(&ewk->wu);
-    add_x_sub(&ewk->wu);
-    add_y_sub(&ewk->wu);
 
-    if (ewk->wu.xyz[0].disp.pos > bg_w.bgw[1].r_limit2 + bg_w.pos_offset + 24) {
-        dragonfly_stop_action(ewk, 0);
+    if (execute_right_boundary_check(ewk, RIGHT_CMP_GT, false)) {
         return 99;
     }
 
@@ -202,11 +224,7 @@ s16 dragonfly_r_move_2(WORK_Other* ewk) {
 }
 
 s16 dragonfly_r_move_3(WORK_Other* ewk) {
-    add_x_sub(&ewk->wu);
-    add_y_sub(&ewk->wu);
-
-    if (ewk->wu.xyz[0].disp.pos >= bg_w.bgw[1].r_limit2 + bg_w.pos_offset + 24) {
-        dragonfly_stop_action(ewk, 1);
+    if (execute_right_boundary_check(ewk, RIGHT_CMP_GE, true)) {
         return 99;
     }
 
