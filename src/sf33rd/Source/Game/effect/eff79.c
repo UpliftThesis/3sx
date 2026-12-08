@@ -47,6 +47,8 @@ static void move_79_case_0(WORK_Other* ewk);
 static void move_79_case_1(WORK_Other* ewk, s16 arrived[]);
 static void move_79_case_2(WORK_Other* ewk);
 static void move_79_case_3(WORK_Other* ewk);
+static bool select_end_sub_79_hit_quake_0(WORK_Other* ewk);
+static bool select_end_sub_79_extra_counter(WORK_Other* ewk);
 
 typedef struct {
     int ax;
@@ -680,21 +682,33 @@ s32 Select_End_Sub_79(WORK_Other* ewk) {
     }
 
     if (ewk->wu.hit_quake == 0) {
-        ewk->wu.routine_no[0] = 7;
-        ewk->wu.routine_no[1] = 0;
-        ewk->wu.dir_timer = 5;
-        Extra_Counter[ewk->master_id] = 2;
-        Plate_X[ewk->master_id][0] = ewk->wu.xyz[0].disp.pos;
-        Plate_Y[ewk->master_id][0] = ewk->wu.xyz[1].disp.pos;
-    } else if (Extra_Counter[ewk->master_id]) {
-        ewk->wu.routine_no[0] = 6;
-        ewk->wu.routine_no[1] = 0;
-        ewk->wu.dir_timer = 1;
+        select_end_sub_79_hit_quake_0(ewk);
+    } else if (select_end_sub_79_extra_counter(ewk)) {
     } else {
         return 0;
     }
 
     return 1;
+}
+
+static bool select_end_sub_79_hit_quake_0(WORK_Other* ewk) {
+    ewk->wu.routine_no[0] = 7;
+    ewk->wu.routine_no[1] = 0;
+    ewk->wu.dir_timer = 5;
+    Extra_Counter[ewk->master_id] = 2;
+    Plate_X[ewk->master_id][0] = ewk->wu.xyz[0].disp.pos;
+    Plate_Y[ewk->master_id][0] = ewk->wu.xyz[1].disp.pos;
+    return true;
+}
+
+static bool select_end_sub_79_extra_counter(WORK_Other* ewk) {
+    if (!Extra_Counter[ewk->master_id]) {
+        return false;
+    }
+    ewk->wu.routine_no[0] = 6;
+    ewk->wu.routine_no[1] = 0;
+    ewk->wu.dir_timer = 1;
+    return true;
 }
 
 s32 effect_79_init(s16 pl_id, s16 plate_id, s16 pos_id, s16 time, s16 Target_BG) {
