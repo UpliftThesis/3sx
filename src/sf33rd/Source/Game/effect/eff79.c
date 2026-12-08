@@ -50,6 +50,7 @@ static void move_79_case_3(WORK_Other* ewk);
 static bool eff79_move_case_6(WORK_Other* ewk, s16 arrived[]);
 static void eff79_move_case_7(WORK_Other* ewk, s16 arrived[]);
 static void eff79_move_case_3(WORK_Other* ewk, s16 arrived[]);
+static void eff79_move_case_5(WORK_Other* ewk);
 static bool select_end_sub_79_hit_quake_0(WORK_Other* ewk);
 static bool select_end_sub_79_extra_counter(WORK_Other* ewk);
 
@@ -111,20 +112,7 @@ void effect_79_move(WORK_Other* ewk) {
         break;
 
     case 5:
-        switch (ewk->wu.routine_no[1]) {
-        case 0:
-            case5_sub0(ewk);
-            break;
-
-        case 1:
-            Move_79(ewk);
-            break;
-
-        case 2:
-            Move_Move_79(ewk);
-            break;
-        }
-
+        eff79_move_case_5(ewk);
         break;
 
     case 6:
@@ -307,6 +295,22 @@ static void eff79_move_case_3(WORK_Other* ewk, s16 arrived[]) {
         ewk->wu.routine_no[5] = 0;
         ewk->wu.routine_no[6] = 0;
         ewk->wu.dir_timer = 1;
+        break;
+    }
+}
+
+static void eff79_move_case_5(WORK_Other* ewk) {
+    switch (ewk->wu.routine_no[1]) {
+    case 0:
+        case5_sub0(ewk);
+        break;
+
+    case 1:
+        Move_79(ewk);
+        break;
+
+    case 2:
+        Move_Move_79(ewk);
         break;
     }
 }
