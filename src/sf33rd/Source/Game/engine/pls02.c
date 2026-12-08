@@ -35,6 +35,7 @@ s16 cal_sa_gauge_waribiki(PLW* wk, s16 asag);
 void setup_saishin_lvdir(PLW* ds, s8 gddir);
 void dead_voice_request();
 void dead_voice_request2(PLW* wk);
+static s32 sa_gauge_prereq_common_check(SA_WORK* wk, s16 ix, s16 asag);
 static s32 check_sa_gauge_prereq(SA_WORK* wk, s16 ix, s16 asag, u8 mf);
 static s16 adjust_gauge_non_ab(SA_WORK* wk, s16 asag, s16 ix);
 static void update_store_overflow(SA_WORK* wk, s16 ix);
@@ -1076,6 +1077,14 @@ static s32 check_sa_gauge_prereq(SA_WORK* wk, s16 ix, s16 asag, u8 mf) {
         return 0;
     }
 
+    if (!sa_gauge_prereq_common_check(wk, ix, asag)) {
+        return 0;
+    }
+
+    return 1;
+}
+
+static s32 sa_gauge_prereq_common_check(SA_WORK* wk, s16 ix, s16 asag) {
     if (ArcadeBalance_IsEnabled()) {
         if (wk->ok == -1) {
             return 0;
