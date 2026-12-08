@@ -21,6 +21,9 @@
 #include "sf33rd/Source/Game/system/work_sys.h"
 #include "structs.h"
 
+static bool is_hosei_outer_condition(WORK* wk);
+static bool hosei_case12_opposes(const WORK* wk);
+static bool hosei_default_same_dir(const WORK* wk);
 static void store_comp0(s16* src, s16 kop, WORK* wk);
 static void process_vertical_sp(WORK* wk);
 static void process_horizontal_sp(WORK* wk);
@@ -501,27 +504,45 @@ s32 check_be_car_object() {
     return ((PLW*)com->wu.my_effadrs)->wu.be_flag != 0;
 }
 
+static bool is_hosei_outer_condition(WORK* wk) {
+    return wk->cg_jphos + cal_top_of_position_y(wk) > bs2_floor[2] || wk->mvxy.a[1].real.h < 0;
+}
+
+static bool hosei_case12_opposes(const WORK* wk) {
+    s16 hv = wk->mvxy.a[1].real.h;
+    s16 hh = wk->mvxy.a[0].real.h;
+
+    if (hv > 0 && hh < 0) {
+        return true;
+    }
+
+    if (hv < 0 && hh > 0) {
+        return true;
+    }
+
+    return false;
+}
+
+static bool hosei_default_same_dir(const WORK* wk) {
+    return wk->mvxy.a[1].real.h > 0 && wk->mvxy.a[0].real.h > 0;
+}
+
 s16 hoseishitemo_eenka(WORK* wk, s16 tx) {
     s16 rnum = 0;
 
-    if (wk->cg_jphos + cal_top_of_position_y(wk) > bs2_floor[2] || wk->mvxy.a[1].real.h < 0) {
-        switch ((wk->xyz[0].disp.pos < tx) + (wk->rl_flag != 0) * 2) {
-        case 1:
-        case 2:
-            if (wk->mvxy.a[1].real.h > 0 && wk->mvxy.a[0].real.h < 0) {
-                rnum = 1;
-            }
+    if (!is_hosei_outer_condition(wk)) {
+        return 0;
+    }
 
-            if (wk->mvxy.a[1].real.h < 0 && wk->mvxy.a[0].real.h > 0) {
-                rnum = 1;
-            }
+    switch ((wk->xyz[0].disp.pos < tx) + (wk->rl_flag != 0) * 2) {
+    case 1:
+    case 2:
+        rnum = hosei_case12_opposes(wk);
+        break;
 
-            break;
-
-        default:
-            if (wk->mvxy.a[1].real.h > 0 && wk->mvxy.a[0].real.h > 0) {
-                rnum = 1;
-            }
+    default:
+        if (hosei_default_same_dir(wk)) {
+            rnum = 1;
         }
     }
 
