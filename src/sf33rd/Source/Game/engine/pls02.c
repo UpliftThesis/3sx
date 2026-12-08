@@ -35,6 +35,10 @@ s16 cal_sa_gauge_waribiki(PLW* wk, s16 asag);
 void setup_saishin_lvdir(PLW* ds, s8 gddir);
 void dead_voice_request();
 void dead_voice_request2(PLW* wk);
+static s32 check_sa_gauge_prereq(SA_WORK* wk, s16 ix, s16 asag, u8 mf);
+static s16 adjust_gauge_non_ab(SA_WORK* wk, s16 asag, s16 ix);
+static void update_store_overflow(SA_WORK* wk, s16 ix);
+static void apply_gauge_assignment(SA_WORK* wk, s16 asag);
 
 const s16 asagh_zuru[8] = { -2, -1, 0, 0, 1, 2, 3, 4 };
 
@@ -1040,47 +1044,57 @@ void add_sp_arts_gauge_maxbit(PLW* wk) { // 🔴
 }
 #endif
 
-void add_super_arts_gauge(SA_WORK* wk, s16 ix, s16 asag, u8 mf) { // 🟡
+static s32 check_sa_gauge_prereq(SA_WORK* wk, s16 ix, s16 asag, u8 mf) {
     if (test_flag) {
-        return;
+        return 0;
     }
 
     if (mf) {
-        return;
+        return 0;
     }
 
     if (ArcadeBalance_IsEnabled()) {
         if (wk->ok == -1) {
-            return;
+            return 0;
         }
     } else {
-        if ((wk->mp == -1) || (wk->ok == -1) || (wk->ex == -1)) {
-            return;
+        if (wk->mp == -1) {
+            return 0;
+        }
+        if (wk->ok == -1) {
+            return 0;
+        }
+        if (wk->ex == -1) {
+            return 0;
         }
     }
 
     if (pcon_dp_flag) {
-        return;
+        return 0;
     }
 
     if (Bonus_Game_Flag) {
-        return;
+        return 0;
     }
 
     if (sa_gauge_omake[omop_sa_gauge_ix[ix]] == 0) {
-        return;
+        return 0;
     }
 
     if (!ArcadeBalance_IsEnabled()) {
         if (asag <= 0) {
-            return;
+            return 0;
         }
     }
 
     if (wk->store == wk->store_max) {
-        return;
+        return 0;
     }
 
+    return 1;
+}
+
+static s16 adjust_gauge_non_ab(SA_WORK* wk, s16 asag, s16 ix) {
     asag = asag * 120 / 100;
 
     if (save_w[Present_Mode].Battle_Number[Play_Type] == 0) {
@@ -1095,13 +1109,10 @@ void add_super_arts_gauge(SA_WORK* wk, s16 ix, s16 asag, u8 mf) { // 🟡
         }
     }
 
-    wk->gauge.s.h += asag;
-    wk->gauge.s.l = -1;
+    return asag;
+}
 
-    if (wk->gauge.s.h <= wk->gauge_len) {
-        return;
-    }
-
+static void update_store_overflow(SA_WORK* wk, s16 ix) {
     wk->store += 1;
 
     if (wk->store < wk->store_max) {
@@ -1121,6 +1132,27 @@ void add_super_arts_gauge(SA_WORK* wk, s16 ix, s16 asag, u8 mf) { // 🟡
     }
 
     sa_gauge_flash[ix] |= 1;
+}
+
+static void apply_gauge_assignment(SA_WORK* wk, s16 asag) {
+    wk->gauge.s.h += asag;
+    wk->gauge.s.l = -1;
+}
+
+void add_super_arts_gauge(SA_WORK* wk, s16 ix, s16 asag, u8 mf) {
+    if (!check_sa_gauge_prereq(wk, ix, asag, mf)) {
+        return;
+    }
+
+    asag = adjust_gauge_non_ab(wk, asag, ix);
+
+    apply_gauge_assignment(wk, asag);
+
+    if (wk->gauge.s.h <= wk->gauge_len) {
+        return;
+    }
+
+    update_store_overflow(wk, ix);
 }
 
 s16 check_buttobi_type(PLW* wk) { // 🟢
