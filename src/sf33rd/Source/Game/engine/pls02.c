@@ -196,21 +196,29 @@ static void apply_case0(WORK* wk, s16 i) {
     wk->mvxy.a[i].sp += wk->mvxy.d[i].sp;
 }
 
+static void apply_case1_pos(WORK* wk, s16 i) {
+    wk->mvxy.a[i].sp += wk->mvxy.d[i].sp;
+
+    if (wk->mvxy.a[i].sp < 0) {
+        wk->mvxy.d[i].sp = 0;
+        wk->mvxy.a[i].sp = 0;
+    }
+}
+
+static void apply_case1_neg(WORK* wk, s16 i) {
+    wk->mvxy.a[i].sp += wk->mvxy.d[i].sp;
+
+    if (wk->mvxy.a[i].sp >= 0) {
+        wk->mvxy.d[i].sp = 0;
+        wk->mvxy.a[i].sp = 0;
+    }
+}
+
 static void apply_case1(WORK* wk, s16 i) {
     if (wk->mvxy.a[i].sp >= 0) {
-        wk->mvxy.a[i].sp += wk->mvxy.d[i].sp;
-
-        if (wk->mvxy.a[i].sp < 0) {
-            wk->mvxy.d[i].sp = 0;
-            wk->mvxy.a[i].sp = 0;
-        }
+        apply_case1_pos(wk, i);
     } else {
-        wk->mvxy.a[i].sp += wk->mvxy.d[i].sp;
-
-        if (wk->mvxy.a[i].sp >= 0) {
-            wk->mvxy.d[i].sp = 0;
-            wk->mvxy.a[i].sp = 0;
-        }
+        apply_case1_neg(wk, i);
     }
 }
 
