@@ -192,31 +192,39 @@ s8 get_weight_point(WORK* wk) { // 🟢
     return wk->dm_weight - wk->weight_level + 3;
 }
 
+static void apply_case0(WORK* wk, s16 i) {
+    wk->mvxy.a[i].sp += wk->mvxy.d[i].sp;
+}
+
+static void apply_case1(WORK* wk, s16 i) {
+    if (wk->mvxy.a[i].sp >= 0) {
+        wk->mvxy.a[i].sp += wk->mvxy.d[i].sp;
+
+        if (wk->mvxy.a[i].sp < 0) {
+            wk->mvxy.d[i].sp = 0;
+            wk->mvxy.a[i].sp = 0;
+        }
+    } else {
+        wk->mvxy.a[i].sp += wk->mvxy.d[i].sp;
+
+        if (wk->mvxy.a[i].sp >= 0) {
+            wk->mvxy.d[i].sp = 0;
+            wk->mvxy.a[i].sp = 0;
+        }
+    }
+}
+
 void cal_mvxy_speed(WORK* wk) { // 🟢
     s16 i;
 
     for (i = 0; i < 2; i++) {
         switch (wk->mvxy.kop[i]) {
         case 0:
-            wk->mvxy.a[i].sp += wk->mvxy.d[i].sp;
+            apply_case0(wk, i);
             break;
 
         case 1:
-            if (wk->mvxy.a[i].sp >= 0) {
-                wk->mvxy.a[i].sp += wk->mvxy.d[i].sp;
-
-                if (wk->mvxy.a[i].sp < 0) {
-                    wk->mvxy.d[i].sp = 0;
-                    wk->mvxy.a[i].sp = 0;
-                }
-            } else {
-                wk->mvxy.a[i].sp += wk->mvxy.d[i].sp;
-
-                if (wk->mvxy.a[i].sp >= 0) {
-                    wk->mvxy.d[i].sp = 0;
-                    wk->mvxy.a[i].sp = 0;
-                }
-            }
+            apply_case1(wk, i);
             break;
         }
     }
