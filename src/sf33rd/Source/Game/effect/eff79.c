@@ -39,6 +39,10 @@ static void case5_sub0(WORK_Other* ewk);
 static void apply_hit_quake_1(WORK_Other* ewk);
 static void apply_hit_quake_2(WORK_Other* ewk);
 static bool bounce_y_set(WORK_Other* ewk);
+static void move_move_case_0(WORK_Other* ewk);
+static int move_move_case_1(WORK_Other* ewk, s16 arrived[]);
+static void move_move_case_2(WORK_Other* ewk);
+static void move_move_case_3(WORK_Other* ewk);
 
 void effect_79_move(WORK_Other* ewk) {
     s16 xx;
@@ -375,22 +379,41 @@ s32 Check_Play_Status_79(WORK_Other* ewk) {
     return 0;
 }
 
+static void move_move_case_0(WORK_Other* ewk) {
+    if (--ewk->wu.dir_timer == 0) {
+        ewk->wu.routine_no[2]++;
+    }
+}
+
+static int move_move_case_1(WORK_Other* ewk, s16 arrived[]) {
+    arrived[0] = EFF79_Move_X(ewk);
+    arrived[1] = EFF79_Move_Y(ewk);
+
+    return arrived[0] != 0 && arrived[1] != 0;
+}
+
+static void move_move_case_2(WORK_Other* ewk) {
+    if (OK_Moving_SA_Plate[ewk->master_id] == 0) {
+        ewk->wu.routine_no[2]++;
+    }
+}
+
+static void move_move_case_3(WORK_Other* ewk) {
+    ewk->wu.routine_no[1] = 0;
+    ewk->wu.routine_no[2] = 0;
+    Moving_Plate[ewk->master_id] = 0;
+}
+
 void Move_Move_79(WORK_Other* ewk) {
     s16 arrived[2];
 
     switch (ewk->wu.routine_no[2]) {
     case 0:
-        if (--ewk->wu.dir_timer == 0) {
-            ewk->wu.routine_no[2]++;
-        }
-
+        move_move_case_0(ewk);
         break;
 
     case 1:
-        arrived[0] = EFF79_Move_X(ewk);
-        arrived[1] = EFF79_Move_Y(ewk);
-
-        if (arrived[0] != 0 && arrived[1] != 0) {
+        if (move_move_case_1(ewk, arrived)) {
             ewk->wu.routine_no[2]++;
             OK_Moving_SA_Plate[ewk->master_id]--;
         }
@@ -398,16 +421,11 @@ void Move_Move_79(WORK_Other* ewk) {
         break;
 
     case 2:
-        if (OK_Moving_SA_Plate[ewk->master_id] == 0) {
-            ewk->wu.routine_no[2]++;
-        }
-
+        move_move_case_2(ewk);
         break;
 
     case 3:
-        ewk->wu.routine_no[1] = 0;
-        ewk->wu.routine_no[2] = 0;
-        Moving_Plate[ewk->master_id] = 0;
+        move_move_case_3(ewk);
         break;
     }
 
