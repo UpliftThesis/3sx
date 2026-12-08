@@ -723,29 +723,33 @@ void Check_Speed_79(WORK_Other* ewk) {
     }
 }
 
-s32 Move_X_Sub(WORK_Other* ewk, s16 Target_X, s16 cut) {
-    ewk->wu.xyz[0].cal += ewk->wu.mvxy.a[0].sp * cut;
-    ewk->wu.mvxy.a[0].sp += ewk->wu.mvxy.d[0].sp;
+static s32 Move_Axis_Sub_Common(WORK_Other* ewk, int ax, s16 target, s16 cut, bool do_check) {
+    ewk->wu.xyz[ax].cal += ewk->wu.mvxy.a[ax].sp * cut;
+    ewk->wu.mvxy.a[ax].sp += ewk->wu.mvxy.d[ax].sp;
 
-    if (Check_Depth_to_Before(ewk)) {
+    if (do_check && Check_Depth_to_Before(ewk)) {
         return 0;
     }
 
-    if (0 > ewk->wu.mvxy.a[0].sp) {
-        if (Target_X >= ewk->wu.xyz[0].disp.pos) {
-            ewk->wu.xyz[0].disp.pos = Target_X;
-            ewk->wu.mvxy.a[0].sp = 0;
-            ewk->wu.mvxy.d[0].sp = 0;
+    if (0 > ewk->wu.mvxy.a[ax].sp) {
+        if (target >= ewk->wu.xyz[ax].disp.pos) {
+            ewk->wu.xyz[ax].disp.pos = target;
+            ewk->wu.mvxy.a[ax].sp = 0;
+            ewk->wu.mvxy.d[ax].sp = 0;
             return 1;
         }
-    } else if (Target_X <= ewk->wu.xyz[0].disp.pos) {
-        ewk->wu.xyz[0].disp.pos = Target_X;
-        ewk->wu.mvxy.a[0].sp = 0;
-        ewk->wu.mvxy.d[0].sp = 0;
+    } else if (target <= ewk->wu.xyz[ax].disp.pos) {
+        ewk->wu.xyz[ax].disp.pos = target;
+        ewk->wu.mvxy.a[ax].sp = 0;
+        ewk->wu.mvxy.d[ax].sp = 0;
         return 1;
     }
 
     return 0;
+}
+
+s32 Move_X_Sub(WORK_Other* ewk, s16 Target_X, s16 cut) {
+    return Move_Axis_Sub_Common(ewk, 0, Target_X, cut, true);
 }
 
 s32 Check_Depth_to_Before(WORK_Other* ewk) {
@@ -761,22 +765,5 @@ s32 Check_Depth_to_Before(WORK_Other* ewk) {
 }
 
 s32 Move_Y_Sub(WORK_Other* ewk, s16 Target_Y, u16 cut) {
-    ewk->wu.xyz[1].cal += ewk->wu.mvxy.a[1].sp * cut;
-    ewk->wu.mvxy.a[1].sp += ewk->wu.mvxy.d[1].sp;
-
-    if (0 > ewk->wu.mvxy.a[1].sp) {
-        if (Target_Y >= ewk->wu.xyz[1].disp.pos) {
-            ewk->wu.xyz[1].disp.pos = Target_Y;
-            ewk->wu.mvxy.a[1].sp = 0;
-            ewk->wu.mvxy.d[1].sp = 0;
-            return 1;
-        }
-    } else if (Target_Y <= ewk->wu.xyz[1].disp.pos) {
-        ewk->wu.xyz[1].disp.pos = Target_Y;
-        ewk->wu.mvxy.a[1].sp = 0;
-        ewk->wu.mvxy.d[1].sp = 0;
-        return 1;
-    }
-
-    return 0;
+    return Move_Axis_Sub_Common(ewk, 1, Target_Y, (s16)cut, false);
 }
