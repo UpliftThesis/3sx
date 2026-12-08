@@ -437,6 +437,20 @@ void dragonfly_move_0004(WORK_Other* ewk) {
     }
 }
 
+static void handle_case1_direction(WORK_Other* ewk) {
+    if (dir_timer_expired(ewk)) {
+        ewk->wu.routine_no[2]++;
+    }
+}
+
+static void handle_case5_attack(WORK_Other* ewk) {
+    char_move(&ewk->wu);
+
+    if (dragonfly_r_move_4(ewk)) {
+        ewk->wu.routine_no[2] = 2;
+    }
+}
+
 void dragonfly_move_0005(WORK_Other* ewk) {
     char_move(&ewk->wu);
 
@@ -446,10 +460,7 @@ void dragonfly_move_0005(WORK_Other* ewk) {
         break;
 
     case 1:
-        if (dir_timer_expired(ewk)) {
-            ewk->wu.routine_no[2]++;
-            break;
-        }
+        handle_case1_direction(ewk);
         break;
 
     case 2:
@@ -466,13 +477,7 @@ void dragonfly_move_0005(WORK_Other* ewk) {
         break;
 
     case 5:
-        char_move(&ewk->wu);
-
-        if (dragonfly_r_move_4(ewk)) {
-            ewk->wu.routine_no[2] = 2;
-            break;
-        }
-
+        handle_case5_attack(ewk);
         break;
 
     default:
