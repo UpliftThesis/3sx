@@ -574,45 +574,33 @@ static s16 get_num_case2(bool arcade_enabled, s8 p2_rl) {
 }
 
 s32 set_field_hosei_flag(PLW* pl, s16 pos, s16 ix) { // 🟢
-    s16 hami;
-
     while (1) {
+        s16 base = pl->wu.xyz[0].disp.pos - pos;
+        s16 result_flag;
+
         if (ix) {
-            hami = pl->wu.xyz[0].disp.pos + satse[pl->player_number] - pos;
-
-            if (hami) {
-                if (hami >= 0) {
-                    pl->wu.xyz[0].disp.pos -= hami;
-                    pl->micchaku_flag = 1;
-                    pl->hos_fi_flag = 1;
-                    pl->hosei_amari = -hami;
-                } else {
-                    break;
-                }
-            } else {
-                pl->micchaku_flag = 1;
-                pl->hos_fi_flag = 0;
-                pl->hosei_amari = 0;
-            }
+            base += satse[pl->player_number];
+            result_flag = 1;
         } else {
-            hami = pl->wu.xyz[0].disp.pos - satse[pl->player_number] - pos;
-
-            if (hami) {
-                if (hami <= 0) {
-                    pl->wu.xyz[0].disp.pos -= hami;
-                    pl->micchaku_flag = 2;
-                    pl->hos_fi_flag = 2;
-                    pl->hosei_amari = -hami;
-                } else {
-                    break;
-                }
-            } else {
-                pl->micchaku_flag = 2;
-                pl->hos_fi_flag = 0;
-                pl->hosei_amari = 0;
-            }
+            base -= satse[pl->player_number];
+            result_flag = 2;
         }
 
+        if (base == 0) {
+            pl->micchaku_flag = result_flag;
+            pl->hos_fi_flag = 0;
+            pl->hosei_amari = 0;
+            return 0;
+        }
+
+        if ((base > 0) == !ix) {
+            break;
+        }
+
+        pl->wu.xyz[0].disp.pos -= base;
+        pl->micchaku_flag = result_flag;
+        pl->hos_fi_flag = result_flag;
+        pl->hosei_amari = -base;
         return 0;
     }
 
