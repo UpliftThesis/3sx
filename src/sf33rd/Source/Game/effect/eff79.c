@@ -35,6 +35,10 @@ u8 Extra_Counter[2];
 
 const s32 Pos_Z_Data_79[3] = { 0, 5, 10 };
 
+static void case5_sub0(WORK_Other* ewk);
+static void apply_hit_quake_1(WORK_Other* ewk);
+static void apply_hit_quake_2(WORK_Other* ewk);
+
 void effect_79_move(WORK_Other* ewk) {
     s16 xx;
     s16 arrived[2];
@@ -115,64 +119,7 @@ void effect_79_move(WORK_Other* ewk) {
     case 5:
         switch (ewk->wu.routine_no[1]) {
         case 0:
-            Plate_Disposal_No[ewk->master_id][ewk->master_player] = 0;
-
-            if (Check_Play_Status_79(ewk)) {
-                break;
-            }
-
-            switch (Moving_Plate[ewk->master_id]) {
-            case 1:
-                switch (ewk->wu.hit_quake) {
-                case 0:
-                    ewk->wu.dmcal_m = 1;
-                    ewk->wu.dm_vital = 3;
-                    Setup_Move_79(ewk, 2, 0x60000, -0x20000, 0);
-                    break;
-
-                case 1:
-                    ewk->wu.dmcal_m = 2;
-                    ewk->wu.dm_vital = 1;
-                    Setup_Move_79(ewk, 2, 0x60000, -0x20000, 0);
-                    break;
-
-                default:
-                    ewk->wu.dmcal_m = 0;
-                    ewk->wu.dm_vital = 2;
-                    Setup_Move_79(ewk, 2, 0x20000, -0x80000, 2);
-                    break;
-                }
-
-                break;
-
-            case 2:
-                switch (ewk->wu.hit_quake) {
-                case 0:
-                    ewk->wu.dmcal_m = 2;
-                    ewk->wu.dm_vital = 3;
-                    Setup_Move_79(ewk, 2, 0x60000, -0x80000, 1);
-                    break;
-
-                case 1:
-                    ewk->wu.dmcal_m = 0;
-                    ewk->wu.dm_vital = 1;
-                    Setup_Move_79(ewk, 1, -0x60000, 0x20000, 0);
-                    break;
-
-                default:
-                    ewk->wu.dmcal_m = 1;
-                    ewk->wu.dm_vital = 2;
-                    Setup_Move_79(ewk, 1, -0x60000, 0x20000, 0);
-                    break;
-                }
-
-                break;
-
-            default:
-                Select_End_Sub_79(ewk);
-                break;
-            }
-
+            case5_sub0(ewk);
             break;
 
         case 1:
@@ -326,6 +273,72 @@ void effect_79_move(WORK_Other* ewk) {
     ewk->wu.position_z = ewk->wu.xyz[2].disp.pos;
     PP_Priority[ewk->master_id][ewk->master_player] = ewk->wu.dmcal_m;
     sort_push_request4(&ewk->wu);
+}
+
+static void case5_sub0(WORK_Other* ewk) {
+    Plate_Disposal_No[ewk->master_id][ewk->master_player] = 0;
+
+    if (Check_Play_Status_79(ewk)) {
+        return;
+    }
+
+    switch (Moving_Plate[ewk->master_id]) {
+    case 1:
+        apply_hit_quake_1(ewk);
+        break;
+
+    case 2:
+        apply_hit_quake_2(ewk);
+        break;
+
+    default:
+        Select_End_Sub_79(ewk);
+        break;
+    }
+}
+
+static void apply_hit_quake_1(WORK_Other* ewk) {
+    switch (ewk->wu.hit_quake) {
+    case 0:
+        ewk->wu.dmcal_m = 1;
+        ewk->wu.dm_vital = 3;
+        Setup_Move_79(ewk, 2, 0x60000, -0x20000, 0);
+        break;
+
+    case 1:
+        ewk->wu.dmcal_m = 2;
+        ewk->wu.dm_vital = 1;
+        Setup_Move_79(ewk, 2, 0x60000, -0x20000, 0);
+        break;
+
+    default:
+        ewk->wu.dmcal_m = 0;
+        ewk->wu.dm_vital = 2;
+        Setup_Move_79(ewk, 2, 0x20000, -0x80000, 2);
+        break;
+    }
+}
+
+static void apply_hit_quake_2(WORK_Other* ewk) {
+    switch (ewk->wu.hit_quake) {
+    case 0:
+        ewk->wu.dmcal_m = 2;
+        ewk->wu.dm_vital = 3;
+        Setup_Move_79(ewk, 2, 0x60000, -0x80000, 1);
+        break;
+
+    case 1:
+        ewk->wu.dmcal_m = 0;
+        ewk->wu.dm_vital = 1;
+        Setup_Move_79(ewk, 1, -0x60000, 0x20000, 0);
+        break;
+
+    default:
+        ewk->wu.dmcal_m = 1;
+        ewk->wu.dm_vital = 2;
+        Setup_Move_79(ewk, 1, -0x60000, 0x20000, 0);
+        break;
+    }
 }
 
 s32 Check_Play_Status_79(WORK_Other* ewk) {
