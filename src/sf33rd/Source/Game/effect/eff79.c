@@ -38,6 +38,7 @@ const s32 Pos_Z_Data_79[3] = { 0, 5, 10 };
 static void case5_sub0(WORK_Other* ewk);
 static void apply_hit_quake_1(WORK_Other* ewk);
 static void apply_hit_quake_2(WORK_Other* ewk);
+static bool bounce_y_set(WORK_Other* ewk);
 
 void effect_79_move(WORK_Other* ewk) {
     s16 xx;
@@ -543,40 +544,9 @@ s32 EFF79_Move_Y(WORK_Other* ewk) {
         ewk->wu.xyz[1].cal += ewk->wu.mvxy.a[1].sp;
         ewk->wu.mvxy.a[1].sp += ewk->wu.mvxy.d[1].sp;
 
-        if (0 > ewk->wu.mvxy.a[1].sp) {
-            if (ewk->wu.vital_old >= ewk->wu.xyz[1].disp.pos) {
-                OK_Priority[ewk->master_id] = 1;
-                ewk->wu.routine_no[5] = 2;
-                ewk->wu.routine_no[6]++;
-                ewk->wu.routine_no[7] = 99;
-                ewk->wu.mvxy.a[1].sp = -ewk->wu.mvxy.a[1].sp;
-                ewk->wu.mvxy.d[1].sp = -ewk->wu.mvxy.d[1].sp;
-
-                if (ewk->wu.dmcal_m == 0) {
-                    ewk->wu.mvxy.a[0].sp = -0x60000;
-                    ewk->wu.mvxy.d[0].sp = -ewk->wu.mvxy.d[0].sp;
-                }
-
-                ewk->wu.xyz[2].disp.pos = Pos_Z_Data_79[ewk->wu.dmcal_m] + 35;
-                Setup_Command_Name(ewk);
-            }
-        } else if (ewk->wu.vital_old <= ewk->wu.xyz[1].disp.pos) {
-            OK_Priority[ewk->master_id] = 1;
-            ewk->wu.routine_no[5] = 2;
-            ewk->wu.routine_no[6]++;
-            ewk->wu.routine_no[7] = 99;
-            ewk->wu.mvxy.a[1].sp = -ewk->wu.mvxy.a[1].sp;
-            ewk->wu.mvxy.d[1].sp = -ewk->wu.mvxy.d[1].sp;
-
-            if (ewk->wu.dmcal_m == 0) {
-                ewk->wu.mvxy.a[0].sp = -ewk->wu.mvxy.a[0].sp;
-                ewk->wu.mvxy.d[0].sp = -ewk->wu.mvxy.d[0].sp;
-            }
-
-            ewk->wu.xyz[2].disp.pos = Pos_Z_Data_79[ewk->wu.dmcal_m] + 35;
-            Setup_Command_Name(ewk);
+        if (!bounce_y_set(ewk)) {
+            break;
         }
-
         break;
 
     case 1:
@@ -592,6 +562,46 @@ s32 EFF79_Move_Y(WORK_Other* ewk) {
     }
 
     return 0;
+}
+
+static bool bounce_y_set(WORK_Other* ewk) {
+    if (0 > ewk->wu.mvxy.a[1].sp) {
+        if (ewk->wu.vital_old >= ewk->wu.xyz[1].disp.pos) {
+            OK_Priority[ewk->master_id] = 1;
+            ewk->wu.routine_no[5] = 2;
+            ewk->wu.routine_no[6]++;
+            ewk->wu.routine_no[7] = 99;
+            ewk->wu.mvxy.a[1].sp = -ewk->wu.mvxy.a[1].sp;
+            ewk->wu.mvxy.d[1].sp = -ewk->wu.mvxy.d[1].sp;
+
+            if (ewk->wu.dmcal_m == 0) {
+                ewk->wu.mvxy.a[0].sp = -0x60000;
+                ewk->wu.mvxy.d[0].sp = -ewk->wu.mvxy.d[0].sp;
+            }
+
+            ewk->wu.xyz[2].disp.pos = Pos_Z_Data_79[ewk->wu.dmcal_m] + 35;
+            Setup_Command_Name(ewk);
+            return true;
+        }
+    } else if (ewk->wu.vital_old <= ewk->wu.xyz[1].disp.pos) {
+        OK_Priority[ewk->master_id] = 1;
+        ewk->wu.routine_no[5] = 2;
+        ewk->wu.routine_no[6]++;
+        ewk->wu.routine_no[7] = 99;
+        ewk->wu.mvxy.a[1].sp = -ewk->wu.mvxy.a[1].sp;
+        ewk->wu.mvxy.d[1].sp = -ewk->wu.mvxy.d[1].sp;
+
+        if (ewk->wu.dmcal_m == 0) {
+            ewk->wu.mvxy.a[0].sp = -ewk->wu.mvxy.a[0].sp;
+            ewk->wu.mvxy.d[0].sp = -ewk->wu.mvxy.d[0].sp;
+        }
+
+        ewk->wu.xyz[2].disp.pos = Pos_Z_Data_79[ewk->wu.dmcal_m] + 35;
+        Setup_Command_Name(ewk);
+        return true;
+    }
+
+    return false;
 }
 
 void Setup_Command_Name(WORK_Other* ewk) {
