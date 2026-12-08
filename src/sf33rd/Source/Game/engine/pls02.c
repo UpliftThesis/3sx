@@ -517,6 +517,30 @@ s16 check_work_position_bonus(WORK* hm, s16 tx) { // 🟢
     return num;
 }
 
+static s16 get_num_for_rl_flag(s8 p1_rl, s8 p2_rl) {
+    if (p1_rl) {
+        return 0;
+    } else {
+        return 1;
+    }
+}
+
+static s16 get_num_case2(bool arcade_enabled, s8 p2_rl) {
+    if (arcade_enabled) {
+        if (p2_rl) {
+            return 0;
+        } else {
+            return 1;
+        }
+    } else {
+        if (p2_rl) {
+            return 1;
+        } else {
+            return 0;
+        }
+    }
+}
+
 s32 set_field_hosei_flag(PLW* pl, s16 pos, s16 ix) { // 🟢
     s16 hami;
 
@@ -571,41 +595,17 @@ s16 check_work_position(WORK* p1, WORK* p2) { // 🟡
     s16 num;
 
     if (result) {
-        if (result > 0) {
-            num = 1;
-        } else {
-            num = 0;
-        }
+        num = result > 0;
     } else if (p1->rl_flag + p2->rl_flag & 1) {
-        if (p1->rl_flag) {
-            num = 0;
-        } else {
-            num = 1;
-        }
+        num = get_num_for_rl_flag(p1->rl_flag, p2->rl_flag);
     } else {
         switch ((p1->xyz[1].disp.pos == 0) + (p2->xyz[1].disp.pos == 0) * 2) {
         case 1:
-            if (p1->rl_flag) {
-                num = 0;
-            } else {
-                num = 1;
-            }
+            num = get_num_for_rl_flag(p1->rl_flag, p2->rl_flag);
             break;
 
         case 2:
-            if (ArcadeBalance_IsEnabled()) {
-                if (p2->rl_flag) {
-                    num = 0;
-                } else {
-                    num = 1;
-                }
-            } else {
-                if (p2->rl_flag) {
-                    num = 1;
-                } else {
-                    num = 0;
-                }
-            }
+            num = get_num_case2(ArcadeBalance_IsEnabled(), p2->rl_flag);
 
             break;
 
