@@ -800,26 +800,34 @@ static void set_zoom_center_position(s16 calc_work) {
     }
 }
 
+static bool handle_active_zoom(void) {
+    if (bg_w.bg_f_x > bg_w.frame_deff) {
+        Frame_Up((u16)bg_w.center_x, (u16)bg_w.center_y, 1);
+        bg_w.bg_f_x--;
+        bg_w.bg_f_y--;
+        return true;
+    }
+
+    if (bg_w.bg_f_x < bg_w.frame_deff) {
+        Frame_Down((u16)bg_w.center_x, (u16)bg_w.center_y, 1);
+        bg_w.bg_f_x++;
+        bg_w.bg_f_y++;
+
+        if (bg_w.bg_f_x == 64) {
+            bg_w.frame_flag = 0;
+            Zoomf_Init();
+        }
+    }
+
+    return false;
+}
+
 static bool adjust_zoom_frame(s16 calc_work) {
     if (calc_work) {
-        if (bg_w.bg_f_x > bg_w.frame_deff) {
-            Frame_Up((u16)bg_w.center_x, (u16)bg_w.center_y, 1);
-            bg_w.bg_f_x--;
-            bg_w.bg_f_y--;
-            return true;
-        }
+        return handle_active_zoom();
+    }
 
-        if (bg_w.bg_f_x < bg_w.frame_deff) {
-            Frame_Down((u16)bg_w.center_x, (u16)bg_w.center_y, 1);
-            bg_w.bg_f_x++;
-            bg_w.bg_f_y++;
-
-            if (bg_w.bg_f_x == 64) {
-                bg_w.frame_flag = 0;
-                Zoomf_Init();
-            }
-        }
-    } else if (bg_w.bg_f_x < 64) {
+    if (bg_w.bg_f_x < 64) {
         Frame_Down((u16)bg_w.center_x, (u16)bg_w.center_y, 1);
         bg_w.bg_f_x++;
         bg_w.bg_f_y++;
