@@ -47,6 +47,7 @@ static void move_79_case_0(WORK_Other* ewk);
 static void move_79_case_1(WORK_Other* ewk, s16 arrived[]);
 static void move_79_case_2(WORK_Other* ewk);
 static void move_79_case_3(WORK_Other* ewk);
+static bool eff79_move_case_6(WORK_Other* ewk, s16 arrived[]);
 static bool select_end_sub_79_hit_quake_0(WORK_Other* ewk);
 static bool select_end_sub_79_extra_counter(WORK_Other* ewk);
 
@@ -152,48 +153,9 @@ void effect_79_move(WORK_Other* ewk) {
         break;
 
     case 6:
-        switch (ewk->wu.routine_no[1]) {
-        case 0:
-            if (--ewk->wu.dir_timer != 0) {
-                break;
-            }
-
-            ewk->wu.routine_no[1]++;
-            ewk->wu.routine_no[5] = 0;
-            ewk->wu.routine_no[6] = 1;
-            ewk->wu.vital_new = Plate_X[ewk->master_id][0];
-            ewk->wu.direction = Plate_Y[ewk->master_id][0];
-            ewk->wu.mvxy.a[1].sp = 0x20000;
-            ewk->wu.mvxy.d[1].sp = 0x2000;
-
-            if (ewk->wu.xyz[0].disp.pos < ewk->wu.vital_new) {
-                ewk->wu.mvxy.a[0].sp = 0x18000;
-                ewk->wu.mvxy.d[0].sp = 0x6000;
-            } else {
-                ewk->wu.mvxy.a[0].sp = -0x18000;
-                ewk->wu.mvxy.d[0].sp = -0x6000;
-            }
-
-            Check_Speed_79(ewk);
-            break;
-
-        case 1:
-            arrived[0] = EFF79_Move_X(ewk);
-            arrived[1] = EFF79_Move_Y(ewk);
-
-            if (arrived[0] == 0 || arrived[1] == 0) {
-                break;
-            }
-
-            ewk->wu.routine_no[0] = 10;
-            ewk->wu.disp_flag = 0;
-            Extra_Counter[ewk->master_id]--;
+        if (eff79_move_case_6(ewk, arrived)) {
             return;
-
-        default:
-            break;
         }
-
         break;
 
     case 7:
@@ -291,6 +253,52 @@ void effect_79_move(WORK_Other* ewk) {
     ewk->wu.position_z = ewk->wu.xyz[2].disp.pos;
     PP_Priority[ewk->master_id][ewk->master_player] = ewk->wu.dmcal_m;
     sort_push_request4(&ewk->wu);
+}
+
+static bool eff79_move_case_6(WORK_Other* ewk, s16 arrived[]) {
+    switch (ewk->wu.routine_no[1]) {
+    case 0:
+        if (--ewk->wu.dir_timer != 0) {
+            break;
+        }
+
+        ewk->wu.routine_no[1]++;
+        ewk->wu.routine_no[5] = 0;
+        ewk->wu.routine_no[6] = 1;
+        ewk->wu.vital_new = Plate_X[ewk->master_id][0];
+        ewk->wu.direction = Plate_Y[ewk->master_id][0];
+        ewk->wu.mvxy.a[1].sp = 0x20000;
+        ewk->wu.mvxy.d[1].sp = 0x2000;
+
+        if (ewk->wu.xyz[0].disp.pos < ewk->wu.vital_new) {
+            ewk->wu.mvxy.a[0].sp = 0x18000;
+            ewk->wu.mvxy.d[0].sp = 0x6000;
+        } else {
+            ewk->wu.mvxy.a[0].sp = -0x18000;
+            ewk->wu.mvxy.d[0].sp = -0x6000;
+        }
+
+        Check_Speed_79(ewk);
+        break;
+
+    case 1:
+        arrived[0] = EFF79_Move_X(ewk);
+        arrived[1] = EFF79_Move_Y(ewk);
+
+        if (arrived[0] == 0 || arrived[1] == 0) {
+            break;
+        }
+
+        ewk->wu.routine_no[0] = 10;
+        ewk->wu.disp_flag = 0;
+        Extra_Counter[ewk->master_id]--;
+        return true;
+
+    default:
+        break;
+    }
+
+    return false;
 }
 
 static void case5_sub0(WORK_Other* ewk) {
