@@ -763,9 +763,22 @@ static bool zoom_ud_early_exit(void) {
     return false;
 }
 
-static void set_zoom_center_position(s16 calc_work) {
+static void apply_center_x_bound(void) {
     s16 pos_w;
 
+    if (bg_w.bgw[1].zuubun != 0) {
+        bg_w.center_x = scr_req_x + 512;
+        pos_w = bg_w.bgw[1].wxy[0].disp.pos + 512;
+    } else {
+        bg_w.center_x = scr_req_x;
+        pos_w = bg_w.bgw[1].wxy[0].disp.pos;
+    }
+
+    pos_w -= bg_w.pos_offset;
+    bg_w.center_x -= pos_w;
+}
+
+static void set_zoom_center_position(s16 calc_work) {
     bg_w.frame_flag = 1;
     bg_w.old_frame_flag = 1;
     bg_w.center_y = 224 - scr_req_y;
@@ -774,28 +787,8 @@ static void set_zoom_center_position(s16 calc_work) {
         bg_w.center_y = 0;
     }
 
-    if (scr_req_x < bg_w.bgw[1].l_limit2) {
-        if (bg_w.bgw[1].zuubun != 0) {
-            bg_w.center_x = scr_req_x + 512;
-            pos_w = bg_w.bgw[1].wxy[0].disp.pos + 512;
-        } else {
-            bg_w.center_x = scr_req_x;
-            pos_w = bg_w.bgw[1].wxy[0].disp.pos;
-        }
-
-        pos_w -= bg_w.pos_offset;
-        bg_w.center_x -= pos_w;
-    } else if (bg_w.bgw[1].r_limit2 < scr_req_x) {
-        if (bg_w.bgw[1].zuubun != 0) {
-            bg_w.center_x = scr_req_x + 512;
-            pos_w = bg_w.bgw[1].wxy[0].disp.pos + 512;
-        } else {
-            bg_w.center_x = scr_req_x;
-            pos_w = bg_w.bgw[1].wxy[0].disp.pos;
-        }
-
-        pos_w -= bg_w.pos_offset;
-        bg_w.center_x -= pos_w;
+    if (scr_req_x < bg_w.bgw[1].l_limit2 || bg_w.bgw[1].r_limit2 < scr_req_x) {
+        apply_center_x_bound();
     } else {
         bg_w.center_x = 192;
         bg_w.center_y = 224;
