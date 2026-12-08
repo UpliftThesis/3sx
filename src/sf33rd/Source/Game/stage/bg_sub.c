@@ -24,6 +24,7 @@ static s16 remake_x_mvstep(s16 mvstep);
 static s32 suzi_offset_set_sub(WORK_Other* ewk);
 static void scr_11_21_common(int less_than, s16 op_satse, s16 op_bgoff,
                              s16 off_const, void (*const check_fn)(s16));
+static void scr_11_22_common(int index, s16 meri);
 
 void check_cg_zoom() {
     s16 i;
@@ -455,6 +456,24 @@ static void scr_11_21_common(int less_than, s16 op_satse, s16 op_bgoff,
     check_fn(meri);
 }
 
+static void scr_11_22_common(int index, s16 meri) {
+    s16 meri2;
+
+    meri >>= 1;
+    meri2 = plw[0].wu.scr_mv_x + plw[1].wu.scr_mv_x;
+    meri2 >>= 1;
+    meri2 += meri;
+    meri2 -= ideal_w.iw[0].disp.pos;
+
+    if (meri2 < 0) {
+        if (index ? plw[0].micchaku_flag != 1 : plw[1].micchaku_flag != 1) {
+            x_left_check(meri2);
+        }
+    } else if (index ? plw[1].micchaku_flag != 2 : plw[0].micchaku_flag != 2) {
+        x_right_check(meri2);
+    }
+}
+
 void scr_10_20() {}
 
 void scr_10_21() {
@@ -487,22 +506,9 @@ void scr_11_21() {
 
 void scr_11_22() {
     s16 meri;
-    s16 meri2;
 
     meri = (satse[plw[1].player_number] - satse[plw[0].player_number]);
-    meri >>= 1;
-    meri2 = plw[0].wu.scr_mv_x + plw[1].wu.scr_mv_x;
-    meri2 >>= 1;
-    meri2 += meri;
-    meri2 -= ideal_w.iw[0].disp.pos;
-
-    if (meri2 < 0) {
-        if (plw[1].micchaku_flag != 1) {
-            x_left_check(meri2);
-        }
-    } else if (plw[0].micchaku_flag != 2) {
-        x_right_check(meri2);
-    }
+    scr_11_22_common(0, meri);
 }
 
 void scr_12_20() {
@@ -515,22 +521,9 @@ void scr_12_20() {
 
 void scr_12_21() {
     s16 meri;
-    s16 meri2;
 
     meri = (satse[plw[0].player_number] - satse[plw[1].player_number]);
-    meri >>= 1;
-    meri2 = plw[0].wu.scr_mv_x + plw[1].wu.scr_mv_x;
-    meri2 >>= 1;
-    meri2 += meri;
-    meri2 -= ideal_w.iw[0].disp.pos;
-
-    if (meri2 < 0) {
-        if (plw[0].micchaku_flag != 1) {
-            x_left_check(meri2);
-        }
-    } else if (plw[1].micchaku_flag != 2) {
-        x_right_check(meri2);
-    }
+    scr_11_22_common(1, meri);
 }
 
 void scr_12_22() {
