@@ -746,70 +746,68 @@ void bg_y_move_check() {
     bgw_ptr->wxy[1].cal = bgw_ptr->xy[1].cal;
 }
 
-void zoom_ud_check() {
-    s16 work;
-    s16 work2;
-    s16 pos_w;
-
+static bool zoom_ud_early_exit(void) {
     if (bg_app) {
-        return;
+        return true;
     }
 
     if (Bonus_Game_Flag) {
-        return;
+        return true;
     }
 
     if (bg_app_stop && bg_w.bg_f_x == 64) {
-        return;
+        return true;
     }
 
-    work2 = zoom_request_flag & 0xFF;
-    bg_w.frame_deff = 64 - zoom_request_level;
-    work = (~(zoom_req_flag_old) & (zoom_request_flag) & 0xFF);
+    return false;
+}
 
-    if (work && !bg_w.frame_flag) {
-        bg_w.frame_flag = 1;
-        bg_w.old_frame_flag = 1;
-        bg_w.center_y = 224 - scr_req_y;
+static void set_zoom_center_position(s16 calc_work) {
+    s16 pos_w;
 
-        if (bg_w.center_y < 0) {
-            bg_w.center_y = 0;
-        }
+    bg_w.frame_flag = 1;
+    bg_w.old_frame_flag = 1;
+    bg_w.center_y = 224 - scr_req_y;
 
-        if (scr_req_x < bg_w.bgw[1].l_limit2) {
-            if (bg_w.bgw[1].zuubun != 0) {
-                bg_w.center_x = scr_req_x + 512;
-                pos_w = bg_w.bgw[1].wxy[0].disp.pos + 512;
-            } else {
-                bg_w.center_x = scr_req_x;
-                pos_w = bg_w.bgw[1].wxy[0].disp.pos;
-            }
+    if (bg_w.center_y < 0) {
+        bg_w.center_y = 0;
+    }
 
-            pos_w -= bg_w.pos_offset;
-            bg_w.center_x -= pos_w;
-        } else if (bg_w.bgw[1].r_limit2 < scr_req_x) {
-            if (bg_w.bgw[1].zuubun != 0) {
-                bg_w.center_x = scr_req_x + 512;
-                pos_w = bg_w.bgw[1].wxy[0].disp.pos + 512;
-            } else {
-                bg_w.center_x = scr_req_x;
-                pos_w = bg_w.bgw[1].wxy[0].disp.pos;
-            }
-
-            pos_w -= bg_w.pos_offset;
-            bg_w.center_x -= pos_w;
+    if (scr_req_x < bg_w.bgw[1].l_limit2) {
+        if (bg_w.bgw[1].zuubun != 0) {
+            bg_w.center_x = scr_req_x + 512;
+            pos_w = bg_w.bgw[1].wxy[0].disp.pos + 512;
         } else {
-            bg_w.center_x = 192;
-            bg_w.center_y = 224;
+            bg_w.center_x = scr_req_x;
+            pos_w = bg_w.bgw[1].wxy[0].disp.pos;
         }
-    }
 
-    if (work2) {
+        pos_w -= bg_w.pos_offset;
+        bg_w.center_x -= pos_w;
+    } else if (bg_w.bgw[1].r_limit2 < scr_req_x) {
+        if (bg_w.bgw[1].zuubun != 0) {
+            bg_w.center_x = scr_req_x + 512;
+            pos_w = bg_w.bgw[1].wxy[0].disp.pos + 512;
+        } else {
+            bg_w.center_x = scr_req_x;
+            pos_w = bg_w.bgw[1].wxy[0].disp.pos;
+        }
+
+        pos_w -= bg_w.pos_offset;
+        bg_w.center_x -= pos_w;
+    } else {
+        bg_w.center_x = 192;
+        bg_w.center_y = 224;
+    }
+}
+
+static bool adjust_zoom_frame(s16 calc_work) {
+    if (calc_work) {
         if (bg_w.bg_f_x > bg_w.frame_deff) {
             Frame_Up((u16)bg_w.center_x, (u16)bg_w.center_y, 1);
             bg_w.bg_f_x--;
             bg_w.bg_f_y--;
-            return;
+            return true;
         }
 
         if (bg_w.bg_f_x < bg_w.frame_deff) {
@@ -831,6 +829,28 @@ void zoom_ud_check() {
             bg_w.frame_flag = 0;
             Zoomf_Init();
         }
+    }
+
+    return false;
+}
+
+void zoom_ud_check(void) {
+    s16 work;
+    s16 work2;
+
+    if (zoom_ud_early_exit()) {
+        return;
+    }
+
+    work2 = zoom_request_flag & 0xFF;
+    bg_w.frame_deff = 64 - zoom_request_level;
+    work = (~(zoom_req_flag_old) & (zoom_request_flag) & 0xFF);
+
+    if (work && !bg_w.frame_flag) {
+        set_zoom_center_position(work);
+    }
+
+    if (!adjust_zoom_frame(work2)) {
     }
 }
 
