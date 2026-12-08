@@ -103,6 +103,10 @@ static bool dir_timer_expired(WORK_Other* ewk) {
     return ewk->wu.dir_timer <= 0;
 }
 
+static bool is_in_dragonfly_movement(void) {
+    return !EXE_flag && !Game_pause && !EXE_obroll;
+}
+
 void effect_J8_move(WORK_Other* ewk) {
     if (obr_no_disp_check()) {
         return;
@@ -122,7 +126,7 @@ void effect_J8_move(WORK_Other* ewk) {
             break;
         }
 
-        if (!EXE_flag && !Game_pause && !EXE_obroll) {
+        if (is_in_dragonfly_movement()) {
             dragonfly_move(ewk);
         }
 
