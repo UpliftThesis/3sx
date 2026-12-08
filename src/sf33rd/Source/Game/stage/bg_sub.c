@@ -653,49 +653,51 @@ void Bg_Y_Sitei(u8 on_off, s16 pos) {
     y_sitei_pos = pos;
 }
 
+static int calc_hi_pos(void) {
+    if (y_sitei_flag == 1) {
+        return y_sitei_pos;
+    }
+    if (bg_stop)
+        return 0;
+    if (bg_app_stop)
+        return 0;
+    return plw[0].wu.scr_mv_y > plw[1].wu.scr_mv_y ? plw[0].wu.scr_mv_y : plw[1].wu.scr_mv_y;
+}
+
+static void bg_clamp_and_apply(s16 hi_pos) {
+    s32 pos_w = 0x1C000 * hi_pos;
+
+    bgw_ptr->xy[1].cal = 0;
+    bgw_ptr->wxy[1].cal = 0;
+
+    bgw_ptr->xy[1].cal += pos_w;
+    bgw_ptr->wxy[1].cal += pos_w;
+
+    if (bgw_ptr->xy[1].disp.pos > bgw_ptr->y_limit2) {
+        bgw_ptr->xy[1].disp.pos = bgw_ptr->y_limit2;
+        bgw_ptr->xy[1].disp.low = 0;
+        bgw_ptr->wxy[1].disp.pos = bgw_ptr->y_limit2;
+        bgw_ptr->wxy[1].disp.low = 0;
+        bg_w.scr_stop &= 0x7FFF;
+    }
+}
+
 void bg_base_y_move_check() {
-    s32 pos_w, kake;
     s16 hi_pos;
 
-    if (y_sitei_flag == 1) {
-        hi_pos = y_sitei_pos;
-    } else {
-        if (bg_stop)
-            goto end;
-        if (bg_app_stop)
-            goto end;
-
-        if (plw[0].wu.scr_mv_y > plw[1].wu.scr_mv_y) {
-            hi_pos = plw[0].wu.scr_mv_y;
-        } else {
-            hi_pos = plw[1].wu.scr_mv_y;
-        }
-    }
+    hi_pos = calc_hi_pos();
+    if (hi_pos == 0)
+        return;
 
     hi_pos -= 0x58;
 
-    if (hi_pos <= 0) {
-        bgw_ptr->wxy[1].cal = 0;
-        bgw_ptr->xy[1].cal = 0;
+    if (hi_pos > 0) {
+        bg_clamp_and_apply(hi_pos);
     } else {
-        kake = 0x1C000;
-        pos_w = kake * hi_pos;
-
-        bgw_ptr->xy[1].cal = 0;
         bgw_ptr->wxy[1].cal = 0;
-
-        bgw_ptr->xy[1].cal += pos_w;
-        bgw_ptr->wxy[1].cal += pos_w;
-
-        if (bgw_ptr->xy[1].disp.pos > bgw_ptr->y_limit2) {
-            bgw_ptr->xy[1].disp.pos = bgw_ptr->y_limit2;
-            bgw_ptr->xy[1].disp.low = 0;
-            bgw_ptr->wxy[1].disp.pos = bgw_ptr->y_limit2;
-            bgw_ptr->wxy[1].disp.low = 0;
-            bg_w.scr_stop &= 0x7FFF;
-        }
+        bgw_ptr->xy[1].cal = 0;
     }
-end:
+
     bg_w.bg2_sp_y = bgw_ptr->xy[1].disp.pos - bgw_ptr->pos_y_work;
 }
 
