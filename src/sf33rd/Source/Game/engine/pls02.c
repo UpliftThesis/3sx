@@ -692,22 +692,30 @@ s32 random_16_bg() {
     return random_tbl_16_bg[Random_ix16_bg];
 }
 
+static s8 get_guard_result_neg(s8 rl) {
+    if (rl) {
+        return 1;
+    } else {
+        return 2;
+    }
+}
+
+static s8 get_guard_result_pos(s8 rl) {
+    if (rl) {
+        return 2;
+    } else {
+        return 1;
+    }
+}
+
 static s8 get_guard_workid1(WORK* as, WORK* ds) {
     s16 result = as->xyz[0].disp.pos - ds->xyz[0].disp.pos;
 
     if (result) {
         if (result < 0) {
-            if (ds->rl_flag) {
-                return 1; // forward
-            } else {
-                return 2; // backward
-            }
+            return get_guard_result_neg(ds->rl_flag);
         } else {
-            if (ds->rl_flag) {
-                return 2;
-            } else {
-                return 1;
-            }
+            return get_guard_result_pos(ds->rl_flag);
         }
     } else {
         return 3; // any
