@@ -1088,12 +1088,16 @@ void add_sp_arts_gauge_nagenuke(PLW* wk) { // 🟢 Difficulty handling differs
 }
 
 #if !CPS3
+static s32 is_spv_invalid(PLW* wk) {
+    return (wk->sa->mp == -1 || wk->sa->ok == -1 || wk->sa->ex == -1);
+}
+
 void add_sp_arts_gauge_maxbit(PLW* wk) { // 🔴
     if (pcon_rno[0] != 1) {
         return;
     }
 
-    if (wk->sa->mp == -1 || wk->sa->ok == -1 || wk->sa->ex == -1) {
+    if (is_spv_invalid(wk)) {
         return;
     }
 
