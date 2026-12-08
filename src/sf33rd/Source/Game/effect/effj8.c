@@ -385,41 +385,54 @@ static void dragonfly_case_5_body(WORK_Other* ewk) {
     }
 }
 
+static void helper_case_0(WORK_Other* ewk) {
+    char_move(&ewk->wu);
+    ewk->wu.routine_no[2]++;
+    ewk->wu.rl_flag = 1;
+    dragonfly_stop_timer(ewk);
+}
+
+static void helper_case_1_body(WORK_Other* ewk) {
+    char_move(&ewk->wu);
+    if (dir_timer_expired(ewk)) {
+        ewk->wu.routine_no[2]++;
+    }
+}
+
+static void helper_case_2_body(WORK_Other* ewk) {
+    ewk->wu.routine_no[2]++;
+    dragonfly_l_move_1(ewk);
+}
+
+static void helper_case_3_body(WORK_Other* ewk) {
+    ewk->wu.routine_no[2] += dragonfly_l_move_2(ewk);
+}
+
+static void helper_case_4_body(WORK_Other* ewk) {
+    ewk->wu.routine_no[2] += dragonfly_l_move_3(ewk);
+}
+
 void dragonfly_move_0001(WORK_Other* ewk) {
     switch (ewk->wu.routine_no[2]) {
     case 0:
-        char_move(&ewk->wu);
-        ewk->wu.routine_no[2]++;
-        ewk->wu.rl_flag = 1;
-        dragonfly_stop_timer(ewk);
+        helper_case_0(ewk);
         break;
-
     case 1:
-        char_move(&ewk->wu);
-        if (dir_timer_expired(ewk)) {
-            ewk->wu.routine_no[2]++;
-            break;
-        }
-
+        helper_case_1_body(ewk);
         break;
-
     case 2:
-        ewk->wu.routine_no[2]++;
-        dragonfly_l_move_1(ewk);
-        /* fallthrough */
-
+        helper_case_2_body(ewk);
+        helper_case_3_body(ewk);
+        break;
     case 3:
-        ewk->wu.routine_no[2] += dragonfly_l_move_2(ewk);
+        helper_case_3_body(ewk);
         break;
-
     case 4:
-        ewk->wu.routine_no[2] += dragonfly_l_move_3(ewk);
+        helper_case_4_body(ewk);
         break;
-
     case 5:
         dragonfly_case_5_body(ewk);
         break;
-
     default:
         helper_default_case_body(ewk);
         break;
