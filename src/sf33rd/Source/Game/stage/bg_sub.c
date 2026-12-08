@@ -581,6 +581,15 @@ void bg_base_x_move_sub() {
     scr_x_mv_jp[(st[0] << 4) + st[1]]();
 }
 
+static s16 calc_clamped_x_mvstep(s16 mvstep, s16 max_x_lim) {
+    if (mvstep == 0) return 0;
+    s16 abs_val = mvstep < 0 ? -mvstep : mvstep;
+    if (abs_val > max_x_lim) {
+        abs_val = max_x_lim;
+    }
+    return mvstep < 0 ? -remake_x_mvstep(abs_val) : remake_x_mvstep(abs_val);
+}
+
 void bg_base_x_move_check() {
     s16 mvstep, old_work;
 
@@ -601,19 +610,7 @@ void bg_base_x_move_check() {
         ideal_w.iw[0].cal = 0;
         ideal_w.iw[0].disp.pos = mvstep;
 
-        if (mvstep) {
-            if (mvstep < 0) {
-                if (mvstep < -bg_w.max_x) {
-                    mvstep = -bg_w.max_x;
-                }
-                mvstep = -remake_x_mvstep(-mvstep);
-            } else {
-                if (mvstep > bg_w.max_x) {
-                    mvstep = bg_w.max_x;
-                }
-                mvstep = remake_x_mvstep(mvstep);
-            }
-        }
+        mvstep = calc_clamped_x_mvstep(mvstep, bg_w.max_x);
 
         ideal_w.iw[0].disp.pos = mvstep;
         Bg_mv_tw(ideal_w.iw[0].cal, 0);
