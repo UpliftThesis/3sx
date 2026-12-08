@@ -960,14 +960,15 @@ s16 cal_sa_gauge_waribiki(PLW* wk, s16 asag) { // 🟢
     return asag;
 }
 
+static bool extract_paring_early_exit(void);
+static void extract_apply_paring_asag(PLW* wk, s16 asag);
+
 void add_sp_arts_gauge_paring(PLW* wk) { // 🟡 Difficulty handling differs
     PLW* emwk;
     s16 asag;
 
-    if (!ArcadeBalance_IsEnabled()) {
-        if (sa_stop_check() != 0) {
-            return;
-        }
+    if (extract_paring_early_exit()) {
+        return;
     }
 
     if (wk->wu.work_id != 1) {
@@ -978,18 +979,31 @@ void add_sp_arts_gauge_paring(PLW* wk) { // 🟡 Difficulty handling differs
     asag = _add_arts_gauge[emwk->player_number][wk->wu.dm_arts_point][3];
 
     if (asag != 0) {
-        if (wk->wu.operator == 0) {
-            asag += asagh_zuru[save_w[Present_Mode].Difficulty];
-        }
-
-        if (asag < 1) {
-            asag = 1;
-        }
-
-        add_super_arts_gauge(wk->sa, wk->wu.id, asag, wk->metamorphose);
+        extract_apply_paring_asag(wk, asag);
     }
 
     wk->wu.dm_arts_point = 0;
+}
+
+static bool extract_paring_early_exit(void) {
+    if (!ArcadeBalance_IsEnabled()) {
+        if (sa_stop_check() != 0) {
+            return true;
+        }
+    }
+    return false;
+}
+
+static void extract_apply_paring_asag(PLW* wk, s16 asag) {
+    if (wk->wu.operator == 0) {
+        asag += asagh_zuru[save_w[Present_Mode].Difficulty];
+    }
+
+    if (asag < 1) {
+        asag = 1;
+    }
+
+    add_super_arts_gauge(wk->sa, wk->wu.id, asag, wk->metamorphose);
 }
 
 static void _do_sp_ag_update(PLW* wk, s16 asag, bool apply_difficulty) {
