@@ -948,6 +948,18 @@ void add_sp_arts_gauge_paring(PLW* wk) { // 🟡 Difficulty handling differs
     wk->wu.dm_arts_point = 0;
 }
 
+static void _do_sp_ag_update(PLW* wk, s16 asag, bool apply_difficulty) {
+    if (apply_difficulty && wk->wu.operator == 0) {
+        asag += asagh_zuru[save_w[Present_Mode].Difficulty];
+    }
+
+    if (asag < 1) {
+        asag = 1;
+    }
+
+    add_super_arts_gauge(wk->sa, wk->wu.id, asag, wk->metamorphose);
+}
+
 void add_sp_arts_gauge_tokushu(PLW* wk) { // 🟢 Difficulty handling differs
     s16 asag;
 
@@ -961,15 +973,7 @@ void add_sp_arts_gauge_tokushu(PLW* wk) { // 🟢 Difficulty handling differs
         return;
     }
 
-    if (wk->wu.operator == 0) {
-        asag += asagh_zuru[save_w[Present_Mode].Difficulty];
-    }
-
-    if (asag < 1) {
-        asag = 1;
-    }
-
-    add_super_arts_gauge(wk->sa, wk->wu.id, asag, wk->metamorphose);
+    _do_sp_ag_update(wk, asag, true);
 }
 
 void add_sp_arts_gauge_ukemi(PLW* wk) { // 🟢 Difficulty handling differs
@@ -985,15 +989,7 @@ void add_sp_arts_gauge_ukemi(PLW* wk) { // 🟢 Difficulty handling differs
         return;
     }
 
-    if (wk->wu.operator == 0) {
-        asag += asagh_zuru[save_w[Present_Mode].Difficulty];
-    }
-
-    if (asag < 1) {
-        asag = 1;
-    }
-
-    add_super_arts_gauge(wk->sa, wk->wu.id, asag, wk->metamorphose);
+    _do_sp_ag_update(wk, asag, true);
 }
 
 void add_sp_arts_gauge_nagenuke(PLW* wk) { // 🟢 Difficulty handling differs
@@ -1009,15 +1005,7 @@ void add_sp_arts_gauge_nagenuke(PLW* wk) { // 🟢 Difficulty handling differs
         return;
     }
 
-    if (wk->wu.operator == 0) {
-        asag += asagh_zuru[save_w[Present_Mode].Difficulty];
-    }
-
-    if (asag < 1) {
-        asag = 1;
-    }
-
-    add_super_arts_gauge(wk->sa, wk->wu.id, asag, wk->metamorphose);
+    _do_sp_ag_update(wk, asag, true);
 }
 
 #if !CPS3
