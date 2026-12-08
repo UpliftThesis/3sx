@@ -17,6 +17,13 @@
 #include "sf33rd/Source/Game/stage/bg_sub.h"
 #include "sf33rd/Source/Game/stage/ta_sub.h"
 
+static void dragonfly_stop_action(WORK_Other* ewk, int do_init) {
+    dragonfly_stop_timer(ewk);
+    if (do_init) {
+        set_char_move_init(&ewk->wu, 0, 6);
+    }
+}
+
 void effect_J8_move(WORK_Other* ewk) {
     if (obr_no_disp_check()) {
         return;
@@ -79,7 +86,7 @@ s16 dragonfly_l_move_2(WORK_Other* ewk) {
     add_y_sub(&ewk->wu);
 
     if (ewk->wu.xyz[0].disp.pos <= bg_w.bgw[1].l_limit2 - bg_w.pos_offset - 24) {
-        dragonfly_stop_timer(ewk);
+        dragonfly_stop_action(ewk, 0);
         return 99;
     }
 
@@ -95,14 +102,12 @@ s16 dragonfly_l_move_3(WORK_Other* ewk) {
     add_y_sub(&ewk->wu);
 
     if (ewk->wu.xyz[0].disp.pos <= bg_w.bgw[1].l_limit2 - bg_w.pos_offset - 24) {
-        dragonfly_stop_timer(ewk);
-        set_char_move_init(&ewk->wu, 0, 6);
+        dragonfly_stop_action(ewk, 1);
         return 99;
     }
 
     if (ewk->wu.mvxy.a[0].sp >= 0) {
-        dragonfly_stop_timer(ewk);
-        set_char_move_init(&ewk->wu, 0, 6);
+        dragonfly_stop_action(ewk, 1);
         return 1;
     }
 
@@ -185,7 +190,7 @@ s16 dragonfly_r_move_2(WORK_Other* ewk) {
     add_y_sub(&ewk->wu);
 
     if (ewk->wu.xyz[0].disp.pos > bg_w.bgw[1].r_limit2 + bg_w.pos_offset + 24) {
-        dragonfly_stop_timer(ewk);
+        dragonfly_stop_action(ewk, 0);
         return 99;
     }
 
@@ -201,14 +206,12 @@ s16 dragonfly_r_move_3(WORK_Other* ewk) {
     add_y_sub(&ewk->wu);
 
     if (ewk->wu.xyz[0].disp.pos >= bg_w.bgw[1].r_limit2 + bg_w.pos_offset + 24) {
-        dragonfly_stop_timer(ewk);
-        set_char_move_init(&ewk->wu, 0, 6);
+        dragonfly_stop_action(ewk, 1);
         return 99;
     }
 
     if (ewk->wu.mvxy.a[0].sp <= 0) {
-        dragonfly_stop_timer(ewk);
-        set_char_move_init(&ewk->wu, 0, 6);
+        dragonfly_stop_action(ewk, 1);
         return 1;
     }
 
