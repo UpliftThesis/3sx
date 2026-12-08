@@ -43,6 +43,10 @@ static void move_move_case_0(WORK_Other* ewk);
 static int move_move_case_1(WORK_Other* ewk, s16 arrived[]);
 static void move_move_case_2(WORK_Other* ewk);
 static void move_move_case_3(WORK_Other* ewk);
+static void move_79_case_0(WORK_Other* ewk);
+static void move_79_case_1(WORK_Other* ewk, s16 arrived[]);
+static void move_79_case_2(WORK_Other* ewk);
+static void move_79_case_3(WORK_Other* ewk);
 
 void effect_79_move(WORK_Other* ewk) {
     s16 xx;
@@ -404,6 +408,36 @@ static void move_move_case_3(WORK_Other* ewk) {
     Moving_Plate[ewk->master_id] = 0;
 }
 
+static void move_79_case_0(WORK_Other* ewk) {
+    if (--ewk->wu.dir_timer == 0) {
+        ewk->wu.routine_no[2]++;
+    }
+}
+
+static void move_79_case_1(WORK_Other* ewk, s16 arrived[]) {
+    arrived[0] = EFF79_Move_X(ewk);
+    arrived[1] = EFF79_Move_Y(ewk);
+
+    if (arrived[0] != 0 && arrived[1] != 0) {
+        ewk->wu.routine_no[2]++;
+        ewk->wu.hit_quake = ewk->wu.dmcal_m;
+        Moving_Plate_Counter[ewk->master_id]--;
+        ewk->wu.xyz[2].disp.pos = Pos_Z_Data_79[ewk->wu.hit_quake] + 35;
+    }
+}
+
+static void move_79_case_2(WORK_Other* ewk) {
+    if (Moving_Plate_Counter[ewk->master_id] == 0) {
+        ewk->wu.routine_no[2]++;
+    }
+}
+
+static void move_79_case_3(WORK_Other* ewk) {
+    ewk->wu.routine_no[1] = 0;
+    ewk->wu.routine_no[2] = 0;
+    Moving_Plate[ewk->master_id] = 0;
+}
+
 void Move_Move_79(WORK_Other* ewk) {
     s16 arrived[2];
 
@@ -474,36 +508,19 @@ void Move_79(WORK_Other* ewk) {
 
     switch (ewk->wu.routine_no[2]) {
     case 0:
-        if (--ewk->wu.dir_timer == 0) {
-            ewk->wu.routine_no[2]++;
-        }
-
+        move_79_case_0(ewk);
         break;
 
     case 1:
-        arrived[0] = EFF79_Move_X(ewk);
-        arrived[1] = EFF79_Move_Y(ewk);
-
-        if (arrived[0] != 0 && arrived[1] != 0) {
-            ewk->wu.routine_no[2]++;
-            ewk->wu.hit_quake = ewk->wu.dmcal_m;
-            Moving_Plate_Counter[ewk->master_id]--;
-            ewk->wu.xyz[2].disp.pos = Pos_Z_Data_79[ewk->wu.hit_quake] + 35;
-        }
-
+        move_79_case_1(ewk, arrived);
         break;
 
     case 2:
-        if (Moving_Plate_Counter[ewk->master_id] == 0) {
-            ewk->wu.routine_no[2]++;
-        }
-
+        move_79_case_2(ewk);
         break;
 
     case 3:
-        ewk->wu.routine_no[1] = 0;
-        ewk->wu.routine_no[2] = 0;
-        Moving_Plate[ewk->master_id] = 0;
+        move_79_case_3(ewk);
         break;
     }
 }
