@@ -48,6 +48,13 @@ static void move_79_case_1(WORK_Other* ewk, s16 arrived[]);
 static void move_79_case_2(WORK_Other* ewk);
 static void move_79_case_3(WORK_Other* ewk);
 
+typedef struct {
+    int ax;
+    s16 target;
+    s16 cut;
+    bool do_check;
+} MoveAxisSubCtx;
+
 void effect_79_move(WORK_Other* ewk) {
     s16 xx;
     s16 arrived[2];
@@ -781,25 +788,25 @@ void Check_Speed_79(WORK_Other* ewk) {
     }
 }
 
-static s32 Move_Axis_Sub_Common(WORK_Other* ewk, int ax, s16 target, s16 cut, bool do_check) {
-    ewk->wu.xyz[ax].cal += ewk->wu.mvxy.a[ax].sp * cut;
-    ewk->wu.mvxy.a[ax].sp += ewk->wu.mvxy.d[ax].sp;
+static s32 Move_Axis_Sub_Common(WORK_Other* ewk, const MoveAxisSubCtx* ctx) {
+    ewk->wu.xyz[ctx->ax].cal += ewk->wu.mvxy.a[ctx->ax].sp * ctx->cut;
+    ewk->wu.mvxy.a[ctx->ax].sp += ewk->wu.mvxy.d[ctx->ax].sp;
 
-    if (do_check && Check_Depth_to_Before(ewk)) {
+    if (ctx->do_check && Check_Depth_to_Before(ewk)) {
         return 0;
     }
 
-    if (0 > ewk->wu.mvxy.a[ax].sp) {
-        if (target >= ewk->wu.xyz[ax].disp.pos) {
-            ewk->wu.xyz[ax].disp.pos = target;
-            ewk->wu.mvxy.a[ax].sp = 0;
-            ewk->wu.mvxy.d[ax].sp = 0;
+    if (0 > ewk->wu.mvxy.a[ctx->ax].sp) {
+        if (ctx->target >= ewk->wu.xyz[ctx->ax].disp.pos) {
+            ewk->wu.xyz[ctx->ax].disp.pos = ctx->target;
+            ewk->wu.mvxy.a[ctx->ax].sp = 0;
+            ewk->wu.mvxy.d[ctx->ax].sp = 0;
             return 1;
         }
-    } else if (target <= ewk->wu.xyz[ax].disp.pos) {
-        ewk->wu.xyz[ax].disp.pos = target;
-        ewk->wu.mvxy.a[ax].sp = 0;
-        ewk->wu.mvxy.d[ax].sp = 0;
+    } else if (ctx->target <= ewk->wu.xyz[ctx->ax].disp.pos) {
+        ewk->wu.xyz[ctx->ax].disp.pos = ctx->target;
+        ewk->wu.mvxy.a[ctx->ax].sp = 0;
+        ewk->wu.mvxy.d[ctx->ax].sp = 0;
         return 1;
     }
 
@@ -807,7 +814,7 @@ static s32 Move_Axis_Sub_Common(WORK_Other* ewk, int ax, s16 target, s16 cut, bo
 }
 
 s32 Move_X_Sub(WORK_Other* ewk, s16 Target_X, s16 cut) {
-    return Move_Axis_Sub_Common(ewk, 0, Target_X, cut, true);
+    return Move_Axis_Sub_Common(ewk, &(MoveAxisSubCtx){ .ax = 0, .target = Target_X, .cut = cut, .do_check = true });
 }
 
 s32 Check_Depth_to_Before(WORK_Other* ewk) {
@@ -823,5 +830,5 @@ s32 Check_Depth_to_Before(WORK_Other* ewk) {
 }
 
 s32 Move_Y_Sub(WORK_Other* ewk, s16 Target_Y, u16 cut) {
-    return Move_Axis_Sub_Common(ewk, 1, Target_Y, (s16)cut, false);
+    return Move_Axis_Sub_Common(ewk, &(MoveAxisSubCtx){ .ax = 1, .target = Target_Y, .cut = (s16)cut, .do_check = false });
 }
