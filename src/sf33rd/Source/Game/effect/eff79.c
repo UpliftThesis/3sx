@@ -49,6 +49,7 @@ static void move_79_case_2(WORK_Other* ewk);
 static void move_79_case_3(WORK_Other* ewk);
 static bool eff79_move_case_6(WORK_Other* ewk, s16 arrived[]);
 static void eff79_move_case_7(WORK_Other* ewk, s16 arrived[]);
+static void eff79_move_case_3(WORK_Other* ewk, s16 arrived[]);
 static bool select_end_sub_79_hit_quake_0(WORK_Other* ewk);
 static bool select_end_sub_79_extra_counter(WORK_Other* ewk);
 
@@ -96,34 +97,7 @@ void effect_79_move(WORK_Other* ewk) {
         break;
 
     case 3:
-        switch (ewk->wu.routine_no[1]) {
-        case 0:
-            if (OK_Appear79[ewk->master_id]) {
-                ewk->wu.routine_no[1]++;
-                ewk->wu.routine_no[5] = 0;
-                ewk->wu.routine_no[6] = 1;
-                ewk->wu.disp_flag = 1;
-                set_char_move_init2(&ewk->wu, 0, ewk->wu.char_index, ewk->wu.dir_step + 1, 0);
-            }
-
-            break;
-
-        case 1:
-            arrived[0] = EFF79_Move_X(ewk);
-            arrived[1] = EFF79_Move_Y(ewk);
-
-            if (arrived[0] == 0 || arrived[1] == 0) {
-                break;
-            }
-
-            ewk->wu.routine_no[0]++;
-            ewk->wu.routine_no[1] = 0;
-            ewk->wu.routine_no[5] = 0;
-            ewk->wu.routine_no[6] = 0;
-            ewk->wu.dir_timer = 1;
-            break;
-        }
-
+        eff79_move_case_3(ewk, arrived);
         break;
 
     case 4:
@@ -303,6 +277,36 @@ static void eff79_move_case_7(WORK_Other* ewk, s16 arrived[]) {
             ewk->wu.routine_no[0]++;
         }
 
+        break;
+    }
+}
+
+static void eff79_move_case_3(WORK_Other* ewk, s16 arrived[]) {
+    switch (ewk->wu.routine_no[1]) {
+    case 0:
+        if (OK_Appear79[ewk->master_id]) {
+            ewk->wu.routine_no[1]++;
+            ewk->wu.routine_no[5] = 0;
+            ewk->wu.routine_no[6] = 1;
+            ewk->wu.disp_flag = 1;
+            set_char_move_init2(&ewk->wu, 0, ewk->wu.char_index, ewk->wu.dir_step + 1, 0);
+        }
+
+        break;
+
+    case 1:
+        arrived[0] = EFF79_Move_X(ewk);
+        arrived[1] = EFF79_Move_Y(ewk);
+
+        if (arrived[0] == 0 || arrived[1] == 0) {
+            break;
+        }
+
+        ewk->wu.routine_no[0]++;
+        ewk->wu.routine_no[1] = 0;
+        ewk->wu.routine_no[5] = 0;
+        ewk->wu.routine_no[6] = 0;
+        ewk->wu.dir_timer = 1;
         break;
     }
 }
