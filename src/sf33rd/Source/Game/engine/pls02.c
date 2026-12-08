@@ -1244,7 +1244,7 @@ s16 check_buttobi_type2(PLW* wk) { // 🟢
     return rn;
 }
 
-void setup_saishin_lvdir(PLW* ds, s8 gddir) { // 🟢
+static void lookup_saishin_lvdir_impl(PLW* ds) {
     if (ds->sa_stop_flag == 1) {
         if (ds->wu.rl_flag) {
             ds->saishin_lvdir = convert_saishin_lvdir[1][ds->sa_stop_lvdir & 0xC];
@@ -1258,8 +1258,18 @@ void setup_saishin_lvdir(PLW* ds, s8 gddir) { // 🟢
             ds->saishin_lvdir = convert_saishin_lvdir[0][ds->cp->sw_lvbt & 0xC];
         }
     }
+}
 
-    if (!(ds->spmv_ng_flag & DIP_ABSOLUTE_GUARD_DISABLED) && (ds->guard_chuu != 0) && (ds->guard_chuu < 5)) {
+static bool is_absolute_guard_active(const PLW* ds) {
+    return (ds->spmv_ng_flag & DIP_ABSOLUTE_GUARD_DISABLED) == 0
+        && ds->guard_chuu != 0
+        && ds->guard_chuu < 5;
+}
+
+void setup_saishin_lvdir(PLW* ds, s8 gddir) {
+    lookup_saishin_lvdir_impl(ds);
+
+    if (is_absolute_guard_active(ds)) {
         ds->saishin_lvdir = gddir;
     }
 }
