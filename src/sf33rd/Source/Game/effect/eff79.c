@@ -642,26 +642,23 @@ s32 EFF79_Move_Y(WORK_Other* ewk) {
     return 0;
 }
 
+static void set_bounce_negative_velocity(WORK_Other* ewk);
+static void set_bounce_positive_velocity(WORK_Other* ewk);
+
 static bool bounce_y_set(WORK_Other* ewk) {
     if (0 > ewk->wu.mvxy.a[1].sp) {
-        if (ewk->wu.vital_old >= ewk->wu.xyz[1].disp.pos) {
-            OK_Priority[ewk->master_id] = 1;
-            ewk->wu.routine_no[5] = 2;
-            ewk->wu.routine_no[6]++;
-            ewk->wu.routine_no[7] = 99;
-            ewk->wu.mvxy.a[1].sp = -ewk->wu.mvxy.a[1].sp;
-            ewk->wu.mvxy.d[1].sp = -ewk->wu.mvxy.d[1].sp;
-
-            if (ewk->wu.dmcal_m == 0) {
-                ewk->wu.mvxy.a[0].sp = -0x60000;
-                ewk->wu.mvxy.d[0].sp = -ewk->wu.mvxy.d[0].sp;
-            }
-
-            ewk->wu.xyz[2].disp.pos = Pos_Z_Data_79[ewk->wu.dmcal_m] + 35;
-            Setup_Command_Name(ewk);
-            return true;
-        }
+        set_bounce_negative_velocity(ewk);
+        return true;
     } else if (ewk->wu.vital_old <= ewk->wu.xyz[1].disp.pos) {
+        set_bounce_positive_velocity(ewk);
+        return true;
+    }
+
+    return false;
+}
+
+static void set_bounce_negative_velocity(WORK_Other* ewk) {
+    if (ewk->wu.vital_old >= ewk->wu.xyz[1].disp.pos) {
         OK_Priority[ewk->master_id] = 1;
         ewk->wu.routine_no[5] = 2;
         ewk->wu.routine_no[6]++;
@@ -670,16 +667,30 @@ static bool bounce_y_set(WORK_Other* ewk) {
         ewk->wu.mvxy.d[1].sp = -ewk->wu.mvxy.d[1].sp;
 
         if (ewk->wu.dmcal_m == 0) {
-            ewk->wu.mvxy.a[0].sp = -ewk->wu.mvxy.a[0].sp;
+            ewk->wu.mvxy.a[0].sp = -0x60000;
             ewk->wu.mvxy.d[0].sp = -ewk->wu.mvxy.d[0].sp;
         }
 
         ewk->wu.xyz[2].disp.pos = Pos_Z_Data_79[ewk->wu.dmcal_m] + 35;
         Setup_Command_Name(ewk);
-        return true;
+    }
+}
+
+static void set_bounce_positive_velocity(WORK_Other* ewk) {
+    OK_Priority[ewk->master_id] = 1;
+    ewk->wu.routine_no[5] = 2;
+    ewk->wu.routine_no[6]++;
+    ewk->wu.routine_no[7] = 99;
+    ewk->wu.mvxy.a[1].sp = -ewk->wu.mvxy.a[1].sp;
+    ewk->wu.mvxy.d[1].sp = -ewk->wu.mvxy.d[1].sp;
+
+    if (ewk->wu.dmcal_m == 0) {
+        ewk->wu.mvxy.a[0].sp = -ewk->wu.mvxy.a[0].sp;
+        ewk->wu.mvxy.d[0].sp = -ewk->wu.mvxy.d[0].sp;
     }
 
-    return false;
+    ewk->wu.xyz[2].disp.pos = Pos_Z_Data_79[ewk->wu.dmcal_m] + 35;
+    Setup_Command_Name(ewk);
 }
 
 void Setup_Command_Name(WORK_Other* ewk) {
