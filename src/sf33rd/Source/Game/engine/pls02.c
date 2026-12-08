@@ -21,6 +21,7 @@
 #include "sf33rd/Source/Game/system/work_sys.h"
 #include "structs.h"
 
+static void store_comp0(s16* src, s16 kop, WORK* wk);
 void read_adrs_store_mvxy(WORK* wk, s16* adrs);
 void remake_mvxy_PoGR(WORK* wk);
 s16 meri_case_switch(s16 meri);
@@ -131,6 +132,14 @@ void add_to_mvxy_data(WORK* wk, u16 ix) { // 🟢
     wk->mvxy.kop[1] = adrs[5];
 }
 
+static void store_comp0(s16* src, s16 kop, WORK* wk) {
+    wk->mvxy.a[0].sp = src[0];
+    wk->mvxy.a[0].sp <<= 8;
+    wk->mvxy.d[0].sp = src[1];
+    wk->mvxy.d[0].sp <<= 8;
+    wk->mvxy.kop[0] = kop;
+}
+
 void setup_move_data_easy(WORK* wk, const s16* adrs, s16 prx, s16 pry) { // 🟢
     wk->mvxy.a[0].sp = adrs[0];
     wk->mvxy.a[0].sp <<= 8;
@@ -165,11 +174,7 @@ void setup_butt_own_data(WORK* wk) { // 🟢
 }
 
 void read_adrs_store_mvxy(WORK* wk, s16* adrs) { // 🟢
-    wk->mvxy.a[0].sp = adrs[0];
-    wk->mvxy.a[0].sp <<= 8;
-    wk->mvxy.d[0].sp = adrs[1];
-    wk->mvxy.d[0].sp <<= 8;
-    wk->mvxy.kop[0] = adrs[2];
+    store_comp0(adrs, adrs[2], wk);
     wk->mvxy.a[1].sp = adrs[3];
     wk->mvxy.a[1].sp <<= 8;
     wk->mvxy.d[1].sp = adrs[4];
