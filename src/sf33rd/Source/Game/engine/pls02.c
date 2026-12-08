@@ -880,20 +880,22 @@ void set_hit_stop_hit_quake(WORK* wk) { // 🟢
     }
 }
 
+static void _sp_arts_gauge_update(PLW* wk, PLW* tgt, u8 idx) {
+    s16 asag = _add_arts_gauge[tgt->player_number][wk->wu.add_arts_point][idx];
+    add_super_arts_gauge(tgt->sa, tgt->wu.id, asag, tgt->metamorphose);
+}
+
 void add_sp_arts_gauge_init(PLW* wk) { // 🟢
     PLW* mwk;
-    s16 asag;
 
     if (wk->wu.work_id != 1) {
         mwk = (PLW*)wk->cp;
 
         if ((mwk->wu.work_id == 1) && !(mwk->spmv_ng_flag2 & DIP2_WHIFFED_NORMALS_BUILD_SA_GAUGE_DISABLED)) {
-            asag = _add_arts_gauge[mwk->player_number][wk->wu.add_arts_point][0];
-            add_super_arts_gauge(mwk->sa, mwk->wu.id, asag, mwk->metamorphose);
+            _sp_arts_gauge_update(wk, mwk, 0);
         }
     } else if (!(wk->spmv_ng_flag2 & DIP2_WHIFFED_NORMALS_BUILD_SA_GAUGE_DISABLED)) {
-        asag = _add_arts_gauge[wk->player_number][wk->wu.add_arts_point][0];
-        add_super_arts_gauge(wk->sa, wk->wu.id, asag, wk->metamorphose);
+        _sp_arts_gauge_update(wk, wk, 0);
     }
 }
 
@@ -909,8 +911,7 @@ void add_sp_arts_gauge_guard(PLW* wk) { // 🟢
             add_super_arts_gauge(mwk->sa, mwk->wu.id, asag, mwk->metamorphose);
         }
     } else {
-        asag = _add_arts_gauge[wk->player_number][wk->wu.add_arts_point][1];
-        add_super_arts_gauge(wk->sa, wk->wu.id, asag, wk->metamorphose);
+        _sp_arts_gauge_update(wk, wk, 1);
     }
 }
 
