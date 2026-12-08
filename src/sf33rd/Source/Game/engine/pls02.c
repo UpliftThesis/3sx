@@ -140,6 +140,19 @@ void add_to_mvxy_data(WORK* wk, u16 ix) { // 🟢
     wk->mvxy.kop[1] = adrs[5];
 }
 
+static s16 calc_body_collision_result(WORK* w1, WORK* w2) {
+    if (w1->old_pos[1] >= 1 || w2->old_pos[1] >= 1) {
+        if (check_work_position(w1, w2)) {
+            return 1;
+        }
+    } else if (ichikannkei) {
+        return 1;
+    } else {
+        /* fallthrough */
+    }
+    return 2;
+}
+
 static void store_comp0(s16* src, s16 kop, WORK* wk) {
     wk->mvxy.a[0].sp = src[0];
     wk->mvxy.a[0].sp <<= 8;
@@ -342,45 +355,32 @@ void check_body_touch() { // 🟢
     PLW* p1w = &plw[0];
     PLW* p2w = &plw[1];
     s16 meri;
+    s16 result;
 
     if (p1w->wu.h_hos->hos_box[0] != 0 && p2w->wu.h_hos->hos_box[0] != 0) {
         meri = hit_check_subroutine(&p1w->wu, &p2w->wu, p1w->wu.h_hos->hos_box, p2w->wu.h_hos->hos_box);
 
         if (meri != 0) {
             meri = meri_case_switch(meri);
+            result = calc_body_collision_result(&p1w->wu, &p2w->wu);
 
-            if (p1w->wu.old_pos[1] < 1 && p2w->wu.old_pos[1] < 1) {
-                if (ichikannkei) {
-                    goto one;
-                }
-
-                goto two;
+            if (result == 1) {
+                p1w->wu.xyz[0].disp.pos += meri * (p1w->micchaku_flag != 1);
+                p2w->wu.xyz[0].disp.pos -= meri * (p2w->micchaku_flag != 2);
+                p1w->hos_em_flag = 2;
+                p2w->hos_em_flag = 1;
+            } else {
+                p1w->wu.xyz[0].disp.pos -= meri * (p1w->micchaku_flag != 2);
+                p2w->wu.xyz[0].disp.pos += meri * (p2w->micchaku_flag != 1);
+                p1w->hos_em_flag = 1;
+                p2w->hos_em_flag = 2;
             }
-
-            if (check_work_position(&p1w->wu, &p2w->wu)) {
-                goto one;
-            }
-
-            goto two;
+            return;
         }
     }
 
     p1w->hos_em_flag = 0;
     p2w->hos_em_flag = 0;
-    return;
-
-one:
-    p1w->wu.xyz[0].disp.pos += meri * (p1w->micchaku_flag != 1);
-    p2w->wu.xyz[0].disp.pos -= meri * (p2w->micchaku_flag != 2);
-    p1w->hos_em_flag = 2;
-    p2w->hos_em_flag = 1;
-    return;
-
-two:
-    p1w->wu.xyz[0].disp.pos -= meri * (p1w->micchaku_flag != 2);
-    p2w->wu.xyz[0].disp.pos += meri * (p2w->micchaku_flag != 1);
-    p1w->hos_em_flag = 1;
-    p2w->hos_em_flag = 2;
 }
 
 s16 meri_case_switch(s16 meri) { // 🟢
