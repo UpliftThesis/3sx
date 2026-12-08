@@ -56,6 +56,21 @@ static bool execute_right_boundary_check(WORK_Other* ewk, right_cmp_t cmp, bool 
     return false;
 }
 
+static void helper_set_case0_state(WORK_Other* ewk, s16 rl_val) {
+    ewk->wu.routine_no[2]++;
+    ewk->wu.rl_flag = rl_val;
+    dragonfly_stop_timer(ewk);
+}
+
+static void helper_default_case_body(WORK_Other* ewk) {
+    ewk->wu.dir_timer--;
+
+    if (ewk->wu.dir_timer <= 0) {
+        dragonfly_move_next(ewk);
+        set_char_move_init(&ewk->wu, 0, 4);
+    }
+}
+
 void effect_J8_move(WORK_Other* ewk) {
     if (obr_no_disp_check()) {
         return;
@@ -182,13 +197,7 @@ void dragonfly_l_move(WORK_Other* ewk) {
         break;
 
     default:
-        ewk->wu.dir_timer--;
-
-        if (ewk->wu.dir_timer <= 0) {
-            dragonfly_move_next(ewk);
-            set_char_move_init(&ewk->wu, 0, 4);
-        }
-
+        helper_default_case_body(ewk);
         break;
     }
 }
@@ -278,13 +287,7 @@ void dragonfly_r_move(WORK_Other* ewk) {
         break;
 
     default:
-        ewk->wu.dir_timer--;
-
-        if (ewk->wu.dir_timer <= 0) {
-            dragonfly_move_next(ewk);
-            set_char_move_init(&ewk->wu, 0, 4);
-        }
-
+        helper_default_case_body(ewk);
         break;
     }
 }
@@ -383,13 +386,7 @@ void dragonfly_move_0001(WORK_Other* ewk) {
         break;
 
     default:
-        ewk->wu.dir_timer--;
-
-        if (ewk->wu.dir_timer <= 0) {
-            dragonfly_move_next(ewk);
-            set_char_move_init(&ewk->wu, 0, 4);
-        }
-
+        helper_default_case_body(ewk);
         break;
     }
 }
@@ -399,9 +396,7 @@ void dragonfly_move_0004(WORK_Other* ewk) {
 
     switch (ewk->wu.routine_no[2]) {
     case 0:
-        ewk->wu.routine_no[2]++;
-        ewk->wu.rl_flag = 0;
-        dragonfly_stop_timer(ewk);
+        helper_set_case0_state(ewk, 0);
         break;
 
     case 1:
@@ -441,9 +436,7 @@ void dragonfly_move_0005(WORK_Other* ewk) {
 
     switch (ewk->wu.routine_no[2]) {
     case 0:
-        ewk->wu.routine_no[2]++;
-        ewk->wu.rl_flag = 0;
-        dragonfly_stop_timer(ewk);
+        helper_set_case0_state(ewk, 0);
         break;
 
     case 1:
@@ -478,13 +471,7 @@ void dragonfly_move_0005(WORK_Other* ewk) {
         break;
 
     default:
-        ewk->wu.dir_timer--;
-
-        if (ewk->wu.dir_timer <= 0) {
-            dragonfly_move_next(ewk);
-            set_char_move_init(&ewk->wu, 0, 4);
-        }
-
+        helper_default_case_body(ewk);
         break;
     }
 }
