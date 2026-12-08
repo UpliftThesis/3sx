@@ -56,6 +56,56 @@ static bool execute_right_boundary_check(WORK_Other* ewk, right_cmp_t cmp, bool 
     return false;
 }
 
+/* Unified dispatcher for dragonfly move_2 and move_3 helpers. */
+typedef enum {
+    DRAGONFLY_MOVE_L2,
+    DRAGONFLY_MOVE_L3,
+    DRAGONFLY_MOVE_R2,
+    DRAGONFLY_MOVE_R3,
+} dragonfly_move_kind_t;
+
+static s16 helper_dragonfly_move(WORK_Other* ewk, dragonfly_move_kind_t kind) {
+    switch (kind) {
+        case DRAGONFLY_MOVE_L2:
+            char_move(&ewk->wu);
+            if (execute_left_boundary_check(ewk, false)) {
+                return 99;
+            }
+            if (ewk->wu.mvxy.a[0].sp < -0x2FFFF) {
+                return 1;
+            }
+            break;
+        case DRAGONFLY_MOVE_L3:
+            if (execute_left_boundary_check(ewk, true)) {
+                return 99;
+            }
+            if (ewk->wu.mvxy.a[0].sp >= 0) {
+                dragonfly_stop_action(ewk, 1);
+                return 1;
+            }
+            break;
+        case DRAGONFLY_MOVE_R2:
+            char_move(&ewk->wu);
+            if (execute_right_boundary_check(ewk, RIGHT_CMP_GT, false)) {
+                return 99;
+            }
+            if (ewk->wu.mvxy.a[0].sp < 0x30001) {
+                return 1;
+            }
+            break;
+        case DRAGONFLY_MOVE_R3:
+            if (execute_right_boundary_check(ewk, RIGHT_CMP_GE, true)) {
+                return 99;
+            }
+            if (ewk->wu.mvxy.a[0].sp <= 0) {
+                dragonfly_stop_action(ewk, 1);
+                return 1;
+            }
+            break;
+    }
+    return 0;
+}
+
 static void helper_set_case0_state(WORK_Other* ewk, s16 rl_val) {
     ewk->wu.routine_no[2]++;
     ewk->wu.rl_flag = rl_val;
@@ -164,30 +214,11 @@ void dragonfly_l_move_1(WORK_Other* ewk) {
 }
 
 s16 dragonfly_l_move_2(WORK_Other* ewk) {
-    char_move(&ewk->wu);
-
-    if (execute_left_boundary_check(ewk, false)) {
-        return 99;
-    }
-
-    if (ewk->wu.mvxy.a[0].sp < -0x2FFFF) {
-        return 1;
-    }
-
-    return 0;
+    return helper_dragonfly_move(ewk, DRAGONFLY_MOVE_L2);
 }
 
 s16 dragonfly_l_move_3(WORK_Other* ewk) {
-    if (execute_left_boundary_check(ewk, true)) {
-        return 99;
-    }
-
-    if (ewk->wu.mvxy.a[0].sp >= 0) {
-        dragonfly_stop_action(ewk, 1);
-        return 1;
-    }
-
-    return 0;
+    return helper_dragonfly_move(ewk, DRAGONFLY_MOVE_L3);
 }
 
 s16 dragonfly_l_move_4(WORK_Other* ewk) {
@@ -255,30 +286,11 @@ void dragonfly_r_move_1(WORK_Other* ewk) {
 }
 
 s16 dragonfly_r_move_2(WORK_Other* ewk) {
-    char_move(&ewk->wu);
-
-    if (execute_right_boundary_check(ewk, RIGHT_CMP_GT, false)) {
-        return 99;
-    }
-
-    if (ewk->wu.mvxy.a[0].sp < 0x30001) {
-        return 1;
-    }
-
-    return 0;
+    return helper_dragonfly_move(ewk, DRAGONFLY_MOVE_R2);
 }
 
 s16 dragonfly_r_move_3(WORK_Other* ewk) {
-    if (execute_right_boundary_check(ewk, RIGHT_CMP_GE, true)) {
-        return 99;
-    }
-
-    if (ewk->wu.mvxy.a[0].sp <= 0) {
-        dragonfly_stop_action(ewk, 1);
-        return 1;
-    }
-
-    return 0;
+    return helper_dragonfly_move(ewk, DRAGONFLY_MOVE_R3);
 }
 
 s16 dragonfly_r_move_4(WORK_Other* ewk) {
