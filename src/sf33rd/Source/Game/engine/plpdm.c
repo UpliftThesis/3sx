@@ -70,6 +70,13 @@ void setup_smoke_type(PLW* wk);
 s32 remake_initial_speeds(WORK* wk);
 s32 setup_kuuchuu_nmdm(PLW* wk);
 
+static void damage_case0a(PLW* wk);
+static void damage_case0b(PLW* wk);
+static void damage_case1_common(PLW* wk);
+static void damage_case2_set_flag(PLW* wk, void (*uf)(PLW*, s16, s16), s16 num, s16 dv);
+static void damage_case2_sky(PLW* wk, void (*uf)(PLW*, s16, s16), s16 num, s16 dv);
+static void damage_common_case3(PLW* wk);
+
 const s16 dir32_guard_air[32] = { 0, 0, 0, 1, 1, 1, 2, 2, 3, 3, 3, 3, 4, 4, 4, 4,
                                   4, 4, 4, 4, 4, 3, 3, 3, 3, 2, 2, 1, 1, 1, 0, 0 };
 
@@ -546,33 +553,65 @@ void Damage_12000(PLW* wk) {
     }
 }
 
+static void damage_case0a(PLW* wk) {
+    wk->wu.routine_no[3]++;
+    wk->wu.dm_rl = ((WORK*)wk->wu.dmg_adrs)->rl_flag;
+    wk->wu.rl_flag = (wk->wu.dm_rl + 1) & 1;
+    wk->dm_ix = wk->as->char_ix + wk->wu.dm_attlv;
+    set_char_move_init(&wk->wu, 1, wk->dm_ix);
+    setup_butt_own_data(&wk->wu);
+    wk->wu.mvxy.a[1].sp = wk->wu.mvxy.d[1].sp = wk->wu.mvxy.kop[1] = 0;
+    wk->zuru_timer = 0;
+    wk->zuru_ix_counter = 0;
+}
+
+static void damage_case0b(PLW* wk) {
+    wk->wu.routine_no[3]++;
+    wk->wu.dm_rl = ((WORK*)wk->wu.dmg_adrs)->rl_flag;
+    wk->wu.rl_flag = (wk->wu.dm_rl + 1) & 1;
+    setup_butt_own_data(&wk->wu);
+    buttobi_add_y_check(wk);
+    set_char_move_init(&wk->wu, 6, wk->as->char_ix);
+    check_dmpat_to_dmpat(wk);
+    get_sky_dm_timer(wk);
+}
+
+static void damage_case1_common(PLW* wk) {
+    wk->wu.routine_no[3]++;
+    char_move_wca_init(&wk->wu);
+}
+
+static void damage_case2_set_flag(PLW* wk, void (*uf)(PLW*, s16, s16), s16 num, s16 dv) {
+    wk->dm_hos_flag = 1;
+    uf(wk, num, dv);
+}
+
+static void damage_case2_sky(PLW* wk, void (*uf)(PLW*, s16, s16), s16 num, s16 dv) {
+    set_dm_hos_flag_sky(wk);
+    uf(wk, num, dv);
+}
+
+static void damage_common_case3(PLW* wk) {
+    char_move(&wk->wu);
+    buttobi_chakuchi_cg_type_check(wk);
+}
+
 void Damage_14000(PLW* wk) {
     switch (wk->wu.routine_no[3]) {
     case 0:
-        wk->wu.routine_no[3]++;
-        wk->wu.dm_rl = ((WORK*)wk->wu.dmg_adrs)->rl_flag;
-        wk->wu.rl_flag = (wk->wu.dm_rl + 1) & 1;
-        wk->dm_ix = wk->as->char_ix + wk->wu.dm_attlv;
-        set_char_move_init(&wk->wu, 1, wk->dm_ix);
-        setup_butt_own_data(&wk->wu);
-        wk->wu.mvxy.a[1].sp = wk->wu.mvxy.d[1].sp = wk->wu.mvxy.kop[1] = 0;
-        wk->zuru_timer = 0;
-        wk->zuru_ix_counter = 0;
+        damage_case0a(wk);
         break;
 
     case 1:
-        wk->wu.routine_no[3]++;
-        char_move_wca_init(&wk->wu);
+        damage_case1_common(wk);
         /* fallthrough */
 
     case 2:
-        wk->dm_hos_flag = 1;
-        first_TtktV_union(wk, 3, 4);
+        damage_case2_set_flag(wk, first_TtktV_union, 3, 4);
         break;
 
     case 3:
-        char_move(&wk->wu);
-        buttobi_chakuchi_cg_type_check(wk);
+        damage_common_case3(wk);
         break;
     }
 }
@@ -746,29 +785,19 @@ void Damage_19000(PLW* wk) {
 void Damage_20000(PLW* wk) {
     switch (wk->wu.routine_no[3]) {
     case 0:
-        wk->wu.routine_no[3]++;
-        wk->wu.dm_rl = ((WORK*)wk->wu.dmg_adrs)->rl_flag;
-        wk->wu.rl_flag = (wk->wu.dm_rl + 1) & 1;
-        setup_butt_own_data(&wk->wu);
-        buttobi_add_y_check(wk);
-        set_char_move_init(&wk->wu, 6, wk->as->char_ix);
-        check_dmpat_to_dmpat(wk);
-        get_sky_dm_timer(wk);
+        damage_case0b(wk);
         break;
 
     case 1:
-        wk->wu.routine_no[3]++;
-        char_move_wca_init(&wk->wu);
+        damage_case1_common(wk);
         /* fallthrough */
 
     case 2:
-        set_dm_hos_flag_sky(wk);
-        first_flight_union(wk, 3, 4);
+        damage_case2_sky(wk, first_flight_union, 3, 4);
         break;
 
     case 3:
-        char_move(&wk->wu);
-        buttobi_chakuchi_cg_type_check(wk);
+        damage_common_case3(wk);
         break;
     }
 }
@@ -776,30 +805,19 @@ void Damage_20000(PLW* wk) {
 void Damage_21000(PLW* wk) {
     switch (wk->wu.routine_no[3]) {
     case 0:
-        wk->wu.routine_no[3]++;
-        wk->wu.dm_rl = ((WORK*)wk->wu.dmg_adrs)->rl_flag;
-        wk->wu.rl_flag = (wk->wu.dm_rl + 1) & 1;
-        wk->dm_ix = wk->as->char_ix + wk->wu.dm_attlv;
-        set_char_move_init(&wk->wu, 1, wk->dm_ix);
-        setup_butt_own_data(&wk->wu);
-        wk->wu.mvxy.a[1].sp = wk->wu.mvxy.d[1].sp = wk->wu.mvxy.kop[1] = 0;
-        wk->zuru_timer = 0;
-        wk->zuru_ix_counter = 0;
+        damage_case0a(wk);
         break;
 
     case 1:
-        wk->wu.routine_no[3]++;
-        char_move_wca_init(&wk->wu);
+        damage_case1_common(wk);
         /* fallthrough */
 
     case 2:
-        wk->dm_hos_flag = 1;
-        first_TtktV_union(wk, 3, 2);
+        damage_case2_set_flag(wk, first_TtktV_union, 3, 2);
         break;
 
     case 3:
-        char_move(&wk->wu);
-        buttobi_chakuchi_cg_type_check(wk);
+        damage_common_case3(wk);
         break;
     }
 }
@@ -807,29 +825,19 @@ void Damage_21000(PLW* wk) {
 void Damage_23000(PLW* wk) {
     switch (wk->wu.routine_no[3]) {
     case 0:
-        wk->wu.routine_no[3]++;
-        wk->wu.dm_rl = ((WORK*)wk->wu.dmg_adrs)->rl_flag;
-        wk->wu.rl_flag = (wk->wu.dm_rl + 1) & 1;
-        setup_butt_own_data(&wk->wu);
-        buttobi_add_y_check(wk);
-        set_char_move_init(&wk->wu, 6, wk->as->char_ix);
-        check_dmpat_to_dmpat(wk);
-        get_sky_dm_timer(wk);
+        damage_case0b(wk);
         break;
 
     case 1:
-        wk->wu.routine_no[3]++;
-        char_move_wca_init(&wk->wu);
+        damage_case1_common(wk);
         /* fallthrough */
 
     case 2:
-        set_dm_hos_flag_sky(wk);
-        first_flight_union(wk, 3, 2);
+        damage_case2_sky(wk, first_flight_union, 3, 2);
         break;
 
     case 3:
-        char_move(&wk->wu);
-        buttobi_chakuchi_cg_type_check(wk);
+        damage_common_case3(wk);
         break;
     }
 }
@@ -987,13 +995,11 @@ void Damage_27000(PLW* wk) {
         break;
 
     case 1:
-        wk->wu.routine_no[3]++;
-        char_move_wca_init(&wk->wu);
+        damage_case1_common(wk);
         /* fallthrough */
 
     default:
-        char_move(&wk->wu);
-        buttobi_chakuchi_cg_type_check(wk);
+        damage_common_case3(wk);
         break;
     }
 }
