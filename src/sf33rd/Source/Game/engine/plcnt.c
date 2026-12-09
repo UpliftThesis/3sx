@@ -425,6 +425,22 @@ const s16** kizetsu_timer_table[9] = { tsuujyou_dageki,   hissatsu_dageki,   tsu
                                        hissatsu_nage,     super_arts_dageki, super_arts_nage,
                                        super_arts_dageki, super_arts_nage,   super_arts_dageki };
 
+static void update_vital_timers(void) {
+    if (!pcon_dp_flag) {
+        if (--vital_inc_timer > 50) {
+            vital_inc_timer = 50;
+        }
+
+        if (--vital_dec_timer > 40) {
+            vital_dec_timer = 40;
+        }
+    } else {
+        vital_inc_timer = 50;
+        vital_dec_timer = 40;
+        sag_inc_timer[0] = sag_inc_timer[1] = 20;
+    }
+}
+
 void Player_control() { // 🟡 This func lacks the trailing part of its CPS3 counterpart
     pulpul_scene = 1;
 
@@ -432,19 +448,7 @@ void Player_control() { // 🟡 This func lacks the trailing part of its CPS3 co
         if (Game_pause || EXE_flag) {
             goto end;
         } else {
-            if (!pcon_dp_flag) {
-                if (--vital_inc_timer > 50) {
-                    vital_inc_timer = 50;
-                }
-
-                if (--vital_dec_timer > 40) {
-                    vital_dec_timer = 40;
-                }
-            } else {
-                vital_inc_timer = 50;
-                vital_dec_timer = 40;
-                sag_inc_timer[0] = sag_inc_timer[1] = 20;
-            }
+            update_vital_timers();
         }
     }
 
