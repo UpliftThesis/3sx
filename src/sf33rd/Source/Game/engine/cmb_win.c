@@ -78,20 +78,25 @@ void combo_cont_init() { // 🟡
     SDL_zero(cmst_buff);
 }
 
+// Moved from combo_cont_main: handles Stop_Combo reset (CPS3 deferred reset logic).
+static void handle_stop_combo_reset(void) {
+    if (Demo_Flag && !ArcadeBalance_IsEnabled()) {
+        return;
+    }
+    combo_cont_init();
+
+    if (Demo_Flag) {
+        Stop_Combo = 0;
+    }
+
+    return;
+}
+
 void combo_cont_main() { // 🟡
     s8 i;
 
     if (Stop_Combo) {
-        // CPS3 resets active combo state here; the port normally defers it.
-        if (Demo_Flag && !ArcadeBalance_IsEnabled()) {
-            return;
-        }
-        combo_cont_init();
-
-        if (Demo_Flag) {
-            Stop_Combo = 0;
-        }
-
+        handle_stop_combo_reset();
         return;
     }
 
