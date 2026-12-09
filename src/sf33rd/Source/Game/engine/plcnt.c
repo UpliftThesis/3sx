@@ -68,6 +68,8 @@ void settle_check();
 static bool handle_shin_gouki_win();
 static void handle_died_conclusion(s8 ix);
 static bool handle_both_players_died();
+static bool can_lone_player_resurrect(s8 ix);
+static bool both_can_resurrect();
 s32 check_sa_resurrection(PLW* wk);
 s16 nekorobi_check(s8 ix);
 s16 footwork_check(s8 ix);
@@ -1168,6 +1170,14 @@ static bool handle_both_players_died() {
     return true;
 }
 
+static bool can_lone_player_resurrect(s8 ix) {
+    return check_sa_resurrection(&plw[ix]) == 0;
+}
+
+static bool both_can_resurrect() {
+    return (check_sa_resurrection(&plw[0]) == 0) && (check_sa_resurrection(&plw[1]) == 0);
+}
+
 void settle_check() { // 🟡
     while (1) {
         switch ((plw[0].dead_flag) + (plw[1].dead_flag * 2)) {
@@ -1181,7 +1191,7 @@ void settle_check() { // 🟡
             Loser_id = 1;
 
         jump:
-            if (check_sa_resurrection(&plw[Loser_id]) == 0) {
+            if (can_lone_player_resurrect(Loser_id)) {
                 setup_gouki_wins();
                 Round_Result |= plw[Loser_id].wu.dm_koa;
 
@@ -1196,7 +1206,7 @@ void settle_check() { // 🟡
             break;
 
         case 3:
-            if ((check_sa_resurrection(&plw[0]) == 0) && (check_sa_resurrection(&plw[1]) == 0)) {
+            if (both_can_resurrect()) {
                 if (!handle_both_players_died()) {
                     continue;
                 }
