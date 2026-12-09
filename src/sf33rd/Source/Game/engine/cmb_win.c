@@ -843,11 +843,9 @@ void combo_window_trans(s8 PL) { // 🟡
             break;
 
         case 2:
-            if (combo_window_trans_case2_body_true(PL)) {
-                return;
+            if (!combo_window_trans_case2_body_true(PL)) {
+                finalize_queue_and_stock(PL);
             }
-
-            finalize_queue_and_stock(PL);
             break;
         }
     } else {
@@ -864,11 +862,9 @@ void combo_window_trans(s8 PL) { // 🟡
             break;
 
         case 2:
-            if (case2_body_non_pts(PL)) {
-                return;
+            if (!case2_body_non_pts(PL)) {
+                finalize_queue_and_stock(PL);
             }
-
-            finalize_queue_and_stock(PL);
             break;
         }
     }
