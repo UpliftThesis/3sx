@@ -542,51 +542,46 @@ void scr_12_22() {
     scr_11_21_common(0, 1, 1, -0x3F, x_right_check);
 }
 
+static s16 calc_player_work(s8 player_idx, s16 bg_pos) {
+    if (plw[player_idx].wu.scr_mv_x < ideal_w.iw[0].disp.pos) {
+        return plw[player_idx].wu.scr_mv_x - *&satse[plw[player_idx].player_number] - bg_pos;
+    }
+    return plw[player_idx].wu.scr_mv_x + *&satse[plw[player_idx].player_number] - bg_pos;
+}
+
+static s16 clamp_0_17f(s16 val) {
+    if (val < 0) {
+        return 0;
+    }
+    if (val > 0x17F) {
+        return 0x17F;
+    }
+    return val;
+}
+
+static s8 calc_state(s16 work_val) {
+    if (0 <= work_val && work_val < 0x40) {
+        return 1;
+    }
+    if (work_val >= 0x140 && work_val < 0x180) {
+        return 2;
+    }
+    return 0;
+}
+
 void bg_base_x_move_sub() {
     s16 work[2];
     s8 st[2];
-    s8 i;
     s16 bg_pos;
 
     bg_pos = ideal_w.iw[0].disp.pos - bg_w.pos_offset;
 
-    if (plw[0].wu.scr_mv_x < ideal_w.iw[0].disp.pos) {
-        work[0] = plw[0].wu.scr_mv_x - *&satse[plw[0].player_number];
-    } else {
-        work[0] = plw[0].wu.scr_mv_x + *&satse[plw[0].player_number];
-    }
-
-    work[0] -= bg_pos;
-
-    if (plw[1].wu.scr_mv_x < ideal_w.iw[0].disp.pos) {
-        work[1] = plw[1].wu.scr_mv_x - *&satse[plw[1].player_number];
-    } else {
-        work[1] = plw[1].wu.scr_mv_x + *&satse[plw[1].player_number];
-    }
-
-    work[1] -= bg_pos;
-
-    if (work[0] < 0) {
-        work[0] = 0;
-    } else if (work[0] > 0x17F) {
-        work[0] = 0x17F;
-    }
-
-    if (work[1] < 0) {
-        work[1] = 0;
-    } else if (work[1] > 0x17F) {
-        work[1] = 0x17F;
-    }
-
-    for (i = 0; i < 2; i++) {
-        if (0 <= work[i] && work[i] < 0x40) {
-            st[i] = 1;
-        } else if (work[i] >= 0x140 && work[i] < 0x180) {
-            st[i] = 2;
-        } else {
-            st[i] = 0;
-        }
-    }
+    work[0] = calc_player_work(0, bg_pos);
+    work[1] = calc_player_work(1, bg_pos);
+    work[0] = clamp_0_17f(work[0]);
+    work[1] = clamp_0_17f(work[1]);
+    st[0] = calc_state(work[0]);
+    st[1] = calc_state(work[1]);
 
     scr_x_mv_jp[(st[0] << 4) + st[1]]();
 }
