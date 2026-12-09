@@ -910,6 +910,10 @@ static void handle_settle_case_2(void) {
     set_conclusion_slow();
 }
 
+static bool skip_victory_pause_flow(void) {
+    return nekorobi_check(Loser_id) == 0;
+}
+
 void settle_type_40000() {
     switch (pcon_rno[2]) {
     case 0:
@@ -918,9 +922,7 @@ void settle_type_40000() {
         /* fallthrough */
 
     case 1:
-        if (nekorobi_check(Loser_id) == 0) {
-            break;
-        }
+        if (skip_victory_pause_flow()) break;
 
         pcon_rno[2] += 1;
         /* fallthrough */
