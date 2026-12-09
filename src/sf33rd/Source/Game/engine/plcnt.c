@@ -77,6 +77,7 @@ s16 remake_sa_store_max(s16 ix, s16 store_max);
 s16 remake_sa_gauge_len(s16 ix, s16 gauge_len);
 void clear_super_arts_point(PLW* wk);
 void set_scrrrl();
+static void process_player(s8 ix);
 
 PLW plw[2];
 ComboType combo_type[2];
@@ -977,40 +978,24 @@ void move_player_work() { // 🟡
     }
 }
 
-void move_P1_move_P2() { // 🟢
-    if (plw[0].do_not_move == 0) {
-        Player_move(&plw[0], processed_lvbt(Convert_User_Setting(0)));
+static void process_player(s8 ix) {
+    if (plw[ix].do_not_move == 0) {
+        Player_move(&plw[ix], processed_lvbt(Convert_User_Setting(ix)));
     }
 
-    if (bg_app_stop == 0 && bg_app == 0 && set_field_hosei_flag(&plw[0], scrr, 1) != 0) {
-        set_field_hosei_flag(&plw[0], scrl, 0);
-    }
-
-    if (plw[1].do_not_move == 0) {
-        Player_move(&plw[1], processed_lvbt(Convert_User_Setting(1)));
-    }
-
-    if (bg_app_stop == 0 && bg_app == 0 && set_field_hosei_flag(&plw[1], scrr, 1) != 0) {
-        set_field_hosei_flag(&plw[1], scrl, 0);
+    if (bg_app_stop == 0 && bg_app == 0 && set_field_hosei_flag(&plw[ix], scrr, 1) != 0) {
+        set_field_hosei_flag(&plw[ix], scrl, 0);
     }
 }
 
-void move_P2_move_P1() { // 🟢
-    if (plw[1].do_not_move == 0) {
-        Player_move(&plw[1], processed_lvbt(Convert_User_Setting(1)));
-    }
+void move_P1_move_P2() {
+    process_player(0);
+    process_player(1);
+}
 
-    if (bg_app_stop == 0 && bg_app == 0 && set_field_hosei_flag(&plw[1], scrr, 1) != 0) {
-        set_field_hosei_flag(&plw[1], scrl, 0);
-    }
-
-    if (plw[0].do_not_move == 0) {
-        Player_move(&plw[0], processed_lvbt(Convert_User_Setting(0)));
-    }
-
-    if (bg_app_stop == 0 && bg_app == 0 && set_field_hosei_flag(&plw[0], scrr, 1) != 0) {
-        set_field_hosei_flag(&plw[0], scrl, 0);
-    }
+void move_P2_move_P1() {
+    process_player(1);
+    process_player(0);
 }
 
 void store_player_after_image_data() {
