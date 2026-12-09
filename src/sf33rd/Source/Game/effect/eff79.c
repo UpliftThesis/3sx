@@ -51,6 +51,13 @@ static bool eff79_move_case_6(WORK_Other* ewk, s16 arrived[]);
 static void eff79_move_case_7(WORK_Other* ewk, s16 arrived[]);
 static void eff79_move_case_3(WORK_Other* ewk, s16 arrived[]);
 static void eff79_move_case_5(WORK_Other* ewk);
+static bool eff79_move_case_0(WORK_Other* ewk);
+static void eff79_move_case_1(WORK_Other* ewk);
+static void eff79_move_case_2(WORK_Other* ewk);
+static void eff79_move_case_4(WORK_Other* ewk);
+static bool eff79_move_case_9(WORK_Other* ewk);
+static bool eff79_move_case_10(WORK_Other* ewk);
+static bool eff79_move_default(WORK_Other* ewk);
 static bool select_end_sub_79_hit_quake_0(WORK_Other* ewk);
 static bool select_end_sub_79_extra_counter(WORK_Other* ewk);
 
@@ -67,34 +74,17 @@ void effect_79_move(WORK_Other* ewk) {
 
     switch (ewk->wu.routine_no[0]) {
     case 0:
-        if (--ewk->wu.dir_timer) {
+        if (eff79_move_case_0(ewk)) {
             return;
         }
-
-        ewk->wu.disp_flag = 1;
-        ewk->wu.routine_no[0]++;
-        set_char_move_init(&ewk->wu, 0, ewk->wu.char_index);
         break;
 
     case 1:
-        char_move(&ewk->wu);
-
-        if (ewk->wu.cg_type == 1) {
-            OK_Appear79[ewk->master_id] = 1;
-            ewk->wu.routine_no[0]++;
-            ewk->wu.dir_timer = 1;
-        }
-
+        eff79_move_case_1(ewk);
         break;
 
     case 2:
-        if (--ewk->wu.dir_timer == 0) {
-            ewk->wu.routine_no[0] = 5;
-            Move_Super_Arts[ewk->master_id]--;
-            Select_Arts[ewk->master_id]--;
-            effect_80_init(ewk, ewk->master_id, ewk->master_player, ewk->wu.my_family - 1);
-        }
-
+        eff79_move_case_2(ewk);
         break;
 
     case 3:
@@ -102,13 +92,7 @@ void effect_79_move(WORK_Other* ewk) {
         break;
 
     case 4:
-        if (--ewk->wu.dir_timer == 0) {
-            ewk->wu.routine_no[0]++;
-            Move_Super_Arts[ewk->master_id]--;
-            Select_Arts[ewk->master_id]--;
-            effect_80_init(ewk, ewk->master_id, ewk->master_player, ewk->wu.my_family - 1);
-        }
-
+        eff79_move_case_4(ewk);
         break;
 
     case 5:
@@ -129,23 +113,22 @@ void effect_79_move(WORK_Other* ewk) {
         break;
 
     case 9:
-        if (!Suicide[0]) {
-            break;
+        if (eff79_move_case_9(ewk)) {
+            return;
         }
-
-        ewk->wu.disp_flag = 0;
-        ewk->wu.routine_no[0] = 10;
-        return;
+        break;
 
     case 10:
-        ewk->wu.disp_flag = 0;
-        ewk->wu.routine_no[0]++;
-        return;
+        if (eff79_move_case_10(ewk)) {
+            return;
+        }
+        break;
 
     default:
-        ewk->wu.disp_flag = 0;
-        push_effect_work(&ewk->wu);
-        return;
+        if (eff79_move_default(ewk)) {
+            return;
+        }
+        break;
     }
 
     ewk->wu.position_x = ewk->wu.xyz[0].disp.pos & 0xFFFF;
@@ -153,6 +136,65 @@ void effect_79_move(WORK_Other* ewk) {
     ewk->wu.position_z = ewk->wu.xyz[2].disp.pos;
     PP_Priority[ewk->master_id][ewk->master_player] = ewk->wu.dmcal_m;
     sort_push_request4(&ewk->wu);
+}
+
+static bool eff79_move_case_0(WORK_Other* ewk) {
+    if (--ewk->wu.dir_timer) {
+        return true;
+    }
+    ewk->wu.disp_flag = 1;
+    ewk->wu.routine_no[0]++;
+    set_char_move_init(&ewk->wu, 0, ewk->wu.char_index);
+    return false;
+}
+
+static void eff79_move_case_1(WORK_Other* ewk) {
+    char_move(&ewk->wu);
+
+    if (ewk->wu.cg_type == 1) {
+        OK_Appear79[ewk->master_id] = 1;
+        ewk->wu.routine_no[0]++;
+        ewk->wu.dir_timer = 1;
+    }
+}
+
+static void eff79_move_case_2(WORK_Other* ewk) {
+    if (--ewk->wu.dir_timer == 0) {
+        ewk->wu.routine_no[0] = 5;
+        Move_Super_Arts[ewk->master_id]--;
+        Select_Arts[ewk->master_id]--;
+        effect_80_init(ewk, ewk->master_id, ewk->master_player, ewk->wu.my_family - 1);
+    }
+}
+
+static void eff79_move_case_4(WORK_Other* ewk) {
+    if (--ewk->wu.dir_timer == 0) {
+        ewk->wu.routine_no[0]++;
+        Move_Super_Arts[ewk->master_id]--;
+        Select_Arts[ewk->master_id]--;
+        effect_80_init(ewk, ewk->master_id, ewk->master_player, ewk->wu.my_family - 1);
+    }
+}
+
+static bool eff79_move_case_9(WORK_Other* ewk) {
+    if (!Suicide[0]) {
+        return false;
+    }
+    ewk->wu.disp_flag = 0;
+    ewk->wu.routine_no[0] = 10;
+    return true;
+}
+
+static bool eff79_move_case_10(WORK_Other* ewk) {
+    ewk->wu.disp_flag = 0;
+    ewk->wu.routine_no[0]++;
+    return true;
+}
+
+static bool eff79_move_default(WORK_Other* ewk) {
+    ewk->wu.disp_flag = 0;
+    push_effect_work(&ewk->wu);
+    return true;
 }
 
 static bool eff79_move_case_6(WORK_Other* ewk, s16 arrived[]) {
