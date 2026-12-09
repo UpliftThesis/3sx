@@ -563,6 +563,92 @@ void combo_window_push(s8 PL, s8 KIND) { // 🟡
     }
 }
 
+static void combo_window_trans_case1_body_true(s8 PL, u8* pf) {
+    if (cmst_buff[PL][cst_read[PL]].x_posnum[0] != 0) {
+        combo_message_set(
+            PL,
+            cmst_buff[PL][cst_read[PL]].kind,
+            cmb_pos_tbl[PL][cmst_buff[PL][cst_read[PL]].x_posnum[0] - 1],
+            cmst_buff[PL][cst_read[PL]].x_posnum[0],
+            cmst_buff[PL][cst_read[PL]].hit_hi,
+            cmst_buff[PL][cst_read[PL]].hit_low
+        );
+    }
+
+    if (!(Game_pause & 0x80) && !(*pf & 1)) {
+        if (cmst_buff[PL][cst_read[PL]].x_posnum[0] < cmst_buff[PL][cst_read[PL]].move[0]) {
+            cmst_buff[PL][cst_read[PL]].x_posnum[0]++;
+        } else {
+            *pf |= 1;
+        }
+    }
+
+    if (!(*pf & 2)) {
+        if (!(Game_pause & 0x80)) {
+            cmst_buff[PL][cst_read[PL]].timer[0]--;
+        }
+
+        if (cmst_buff[PL][cst_read[PL]].timer[0] < 0) {
+            if (cmst_buff[PL][cst_read[PL]].x_posnum[1] < (cmst_buff[PL][cst_read[PL]].move[1] + 2)) {
+                if (cmst_buff[PL][cst_read[PL]].x_posnum[1] < cmst_buff[PL][cst_read[PL]].move[1]) {
+                    if (cmst_buff[PL][cst_read[PL]].x_posnum[1] != 0) {
+                        combo_pts_set(
+                            PL,
+                            cmb_pos_tbl[PL][cmst_buff[PL][cst_read[PL]].x_posnum[1] - 1],
+                            cmst_buff[PL][cst_read[PL]].x_posnum[1],
+                            &cmst_buff[PL][cst_read[PL]].pts_digit[0],
+                            cmst_buff[PL][cst_read[PL]].first_digit
+                        );
+                    }
+                } else if (cmst_buff[PL][cst_read[PL]].x_posnum[1] != 0) {
+                    combo_pts_set(
+                        PL,
+                        cmb_pos_tbl[PL][cmst_buff[PL][cst_read[PL]].x_posnum[1] - 1],
+                        (cmst_buff[PL][cst_read[PL]].move[1] - 1),
+                        &cmst_buff[PL][cst_read[PL]].pts_digit[0],
+                        cmst_buff[PL][cst_read[PL]].first_digit
+                    );
+                }
+
+                if (!(Game_pause & 0x80)) {
+                    cmst_buff[PL][cst_read[PL]].x_posnum[1]++;
+                }
+            } else {
+                *pf |= 2;
+
+                combo_pts_set(
+                    PL,
+                    cmb_pos_tbl[PL][cmst_buff[PL][cst_read[PL]].x_posnum[1] - 1],
+                    (cmst_buff[PL][cst_read[PL]].move[1] - 1),
+                    &cmst_buff[PL][cst_read[PL]].pts_digit[0],
+                    cmst_buff[PL][cst_read[PL]].first_digit
+                );
+            }
+        }
+    } else {
+        combo_pts_set(
+            PL,
+            cmb_pos_tbl[PL][cmst_buff[PL][cst_read[PL]].x_posnum[1] - 1],
+            (cmst_buff[PL][cst_read[PL]].move[1] - 1),
+            &cmst_buff[PL][cst_read[PL]].pts_digit[0],
+            cmst_buff[PL][cst_read[PL]].first_digit
+        );
+    }
+
+    if (!(Game_pause & 0x80) && ((*pf & 3) == 3)) {
+        cmst_buff[PL][cst_read[PL]].routine_num++;
+        cmst_buff[PL][cst_read[PL]].timer[1] = cmb_window_time_tbl[cmst_buff[PL][cst_read[PL]].kind];
+
+        s8 PLS = (PL == 0) ? 1 : 0;
+
+        SCORE_PLUS(PLS, cmst_buff[PL][cst_read[PL]].pts);
+
+        if ((!ArcadeBalance_IsEnabled() && Mode_Type == MODE_VERSUS) || plw[PLS].wu.operator) {
+            Score_Sub();
+        }
+    }
+}
+
 void combo_window_trans(s8 PL) { // 🟡
     s8 PLS;
 
@@ -588,94 +674,7 @@ void combo_window_trans(s8 PL) { // 🟡
             break;
 
         case 1:
-            if (cmst_buff[PL][cst_read[PL]].x_posnum[0] != 0) {
-                combo_message_set(
-                    PL,
-                    cmst_buff[PL][cst_read[PL]].kind,
-                    cmb_pos_tbl[PL][cmst_buff[PL][cst_read[PL]].x_posnum[0] - 1],
-                    cmst_buff[PL][cst_read[PL]].x_posnum[0],
-                    cmst_buff[PL][cst_read[PL]].hit_hi,
-                    cmst_buff[PL][cst_read[PL]].hit_low
-                );
-            }
-
-            if (!(Game_pause & 0x80) && !(end_flag[PL] & 1)) {
-                if (cmst_buff[PL][cst_read[PL]].x_posnum[0] < cmst_buff[PL][cst_read[PL]].move[0]) {
-                    cmst_buff[PL][cst_read[PL]].x_posnum[0]++;
-                } else {
-                    end_flag[PL] |= 1;
-                }
-            }
-
-            if (!(end_flag[PL] & 2)) {
-                if (!(Game_pause & 0x80)) {
-                    cmst_buff[PL][cst_read[PL]].timer[0]--;
-                }
-
-                if (cmst_buff[PL][cst_read[PL]].timer[0] < 0) {
-                    if (cmst_buff[PL][cst_read[PL]].x_posnum[1] < (cmst_buff[PL][cst_read[PL]].move[1] + 2)) {
-                        if (cmst_buff[PL][cst_read[PL]].x_posnum[1] < cmst_buff[PL][cst_read[PL]].move[1]) {
-                            if (cmst_buff[PL][cst_read[PL]].x_posnum[1] != 0) {
-                                combo_pts_set(
-                                    PL,
-                                    cmb_pos_tbl[PL][cmst_buff[PL][cst_read[PL]].x_posnum[1] - 1],
-                                    cmst_buff[PL][cst_read[PL]].x_posnum[1],
-                                    &cmst_buff[PL][cst_read[PL]].pts_digit[0],
-                                    cmst_buff[PL][cst_read[PL]].first_digit
-                                );
-                            }
-                        } else if (cmst_buff[PL][cst_read[PL]].x_posnum[1] != 0) {
-                            combo_pts_set(
-                                PL,
-                                cmb_pos_tbl[PL][cmst_buff[PL][cst_read[PL]].x_posnum[1] - 1],
-                                (cmst_buff[PL][cst_read[PL]].move[1] - 1),
-                                &cmst_buff[PL][cst_read[PL]].pts_digit[0],
-                                cmst_buff[PL][cst_read[PL]].first_digit
-                            );
-                        }
-
-                        if (!(Game_pause & 0x80)) {
-                            cmst_buff[PL][cst_read[PL]].x_posnum[1]++;
-                        }
-                    } else {
-                        end_flag[PL] |= 2;
-
-                        combo_pts_set(
-                            PL,
-                            cmb_pos_tbl[PL][cmst_buff[PL][cst_read[PL]].x_posnum[1] - 1],
-                            (cmst_buff[PL][cst_read[PL]].move[1] - 1),
-                            &cmst_buff[PL][cst_read[PL]].pts_digit[0],
-                            cmst_buff[PL][cst_read[PL]].first_digit
-                        );
-                    }
-                }
-            } else {
-                combo_pts_set(
-                    PL,
-                    cmb_pos_tbl[PL][cmst_buff[PL][cst_read[PL]].x_posnum[1] - 1],
-                    (cmst_buff[PL][cst_read[PL]].move[1] - 1),
-                    &cmst_buff[PL][cst_read[PL]].pts_digit[0],
-                    cmst_buff[PL][cst_read[PL]].first_digit
-                );
-            }
-
-            if (!(Game_pause & 0x80) && ((end_flag[PL] & 3) == 3)) {
-                cmst_buff[PL][cst_read[PL]].routine_num++;
-                cmst_buff[PL][cst_read[PL]].timer[1] = cmb_window_time_tbl[cmst_buff[PL][cst_read[PL]].kind];
-
-                if (PL == 0) {
-                    PLS = 1;
-                } else {
-                    PLS = 0;
-                }
-
-                SCORE_PLUS(PLS, cmst_buff[PL][cst_read[PL]].pts);
-
-                if ((!ArcadeBalance_IsEnabled() && Mode_Type == MODE_VERSUS) || plw[PLS].wu.operator) {
-                    Score_Sub();
-                }
-            }
-
+            combo_window_trans_case1_body_true(PL, &end_flag[PL]);
             break;
 
         case 2:
