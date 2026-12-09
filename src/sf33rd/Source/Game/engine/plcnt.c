@@ -68,6 +68,8 @@ void settle_check();
 static bool handle_shin_gouki_win();
 static void handle_died_conclusion(s8 ix);
 static bool handle_both_players_died();
+static void handle_lone_dead_result(s8 ix, bool *brk);
+static void handle_both_players_result(bool *cont);
 static bool can_lone_player_resurrect(s8 ix);
 static bool both_can_resurrect();
 s32 check_sa_resurrection(PLW* wk);
@@ -1178,6 +1180,32 @@ static bool both_can_resurrect() {
     return (check_sa_resurrection(&plw[0]) == 0) && (check_sa_resurrection(&plw[1]) == 0);
 }
 
+static void handle_lone_dead_result(s8 ix, bool *brk) {
+    if (can_lone_player_resurrect(ix)) {
+        setup_gouki_wins();
+        Round_Result |= plw[ix].wu.dm_koa;
+
+        if ((Round_Result & 0x800) && gouki_wins) {
+            handle_shin_gouki_win();
+            *brk = true;
+            return;
+        }
+
+        handle_died_conclusion(ix);
+    }
+}
+
+static void handle_both_players_result(bool *cont) {
+    if (both_can_resurrect()) {
+        if (!handle_both_players_died()) {
+            *cont = false;
+            return;
+        }
+    } else {
+        *cont = false;
+    }
+}
+
 void settle_check() { // 🟡
     while (1) {
         switch ((plw[0].dead_flag) + (plw[1].dead_flag * 2)) {
@@ -1191,30 +1219,19 @@ void settle_check() { // 🟡
             Loser_id = 1;
 
         jump:
-            if (can_lone_player_resurrect(Loser_id)) {
-                setup_gouki_wins();
-                Round_Result |= plw[Loser_id].wu.dm_koa;
-
-                if ((Round_Result & 0x800) && gouki_wins) {
-                    handle_shin_gouki_win();
-                    break;
-                }
-
-                handle_died_conclusion(Loser_id);
-            }
-
+        {
+            bool brk = false;
+            handle_lone_dead_result(Loser_id, &brk);
             break;
+        }
 
         case 3:
-            if (both_can_resurrect()) {
-                if (!handle_both_players_died()) {
-                    continue;
-                }
-            } else {
-                continue;
-            }
-
+        {
+            bool cont = true;
+            handle_both_players_result(&cont);
+            if (cont) continue;
             break;
+        }
 
         default:
             break;
