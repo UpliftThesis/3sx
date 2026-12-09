@@ -25,6 +25,8 @@ static s32 suzi_offset_set_sub(WORK_Other* ewk);
 static void scr_11_21_common(int less_than, s16 op_satse, s16 op_bgoff,
                              s16 off_const, void (*const check_fn)(s16));
 static void scr_11_22_common(int index, s16 meri);
+static void clamp_pos_upper_bound(void);
+static void clamp_pos_lower_bound(void);
 
 void check_cg_zoom() {
     s16 i;
@@ -346,6 +348,20 @@ void chase_start_check(void) {
     update_chase_y_start();
 }
 
+static void clamp_pos_upper_bound(void) {
+    if (bgw_ptr->chase_xy[0].disp.pos > bgw_ptr->r_limit2) {
+        bgw_ptr->chase_xy[0].disp.pos = bgw_ptr->r_limit2;
+        bgw_ptr->chase_xy[0].disp.low = 0;
+    }
+}
+
+static void clamp_pos_lower_bound(void) {
+    if (bgw_ptr->chase_xy[0].disp.pos < bgw_ptr->l_limit2) {
+        bgw_ptr->chase_xy[0].disp.pos = bgw_ptr->l_limit2;
+        bgw_ptr->chase_xy[0].disp.low = 0;
+    }
+}
+
 void chase_xy_move() {
     if (bg_w.chase_flag & 0xF) {
         bg_w.bg2_sp_x2 = bg_w.bg2_sp_x = 0;
@@ -372,15 +388,9 @@ void chase_xy_move() {
             }
         }
 
-        if (bgw_ptr->chase_xy[0].disp.pos > bgw_ptr->r_limit2) {
-            bgw_ptr->chase_xy[0].disp.pos = bgw_ptr->r_limit2;
-            bgw_ptr->chase_xy[0].disp.low = 0;
-        }
+        clamp_pos_upper_bound();
 
-        if (bgw_ptr->chase_xy[0].disp.pos < bgw_ptr->l_limit2) {
-            bgw_ptr->chase_xy[0].disp.pos = bgw_ptr->l_limit2;
-            bgw_ptr->chase_xy[0].disp.low = 0;
-        }
+        clamp_pos_lower_bound();
 
         bg_w.bg2_sp_x = bg_w.bg2_sp_x2 = bgw_ptr->chase_xy[0].disp.pos - bgw_ptr->pos_x_work;
     }
