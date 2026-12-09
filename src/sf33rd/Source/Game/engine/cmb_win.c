@@ -114,19 +114,23 @@ void combo_cont_main() { // 🟡
     }
 }
 
+// Processes a single player's combo state and window transition.
+static void process_single_player(s8 pl) {
+    combo_control(pl);
+    combo_window_trans(pl);
+}
+
 // Iterates over player indices: forward or reverse order.
 static void do_player_ops(s8 forward_flag) {
     s8 i;
 
     if (forward_flag) {
         for (i = 0; i < 2; i++) {
-            combo_control(i);
-            combo_window_trans(i);
+            process_single_player(i);
         }
     } else {
         for (i = 1; i > -1; i--) {
-            combo_control(i);
-            combo_window_trans(i);
+            process_single_player(i);
         }
     }
 }
