@@ -599,7 +599,20 @@ static void compute_score_digits(u32 pts, CMST_BUFF* entry) {
     }
 }
 
+static void set_combo_message(s8 PL, u8* pf);
+static s32 advance_phase_one_position(s8 PL, u8* pf);
+static s32 handle_timer_and_phase_two(s8 PL, u8* pf);
+static void detect_boundary_crossing(s8 PL, u8* pf);
+static s32 check_phase_transition_and_score(s8 PL, u8* pf);
+
 static void combo_window_trans_case1_body_true(s8 PL, u8* pf) {
+    set_combo_message(PL, pf);
+    advance_phase_one_position(PL, pf);
+    handle_timer_and_phase_two(PL, pf);
+    check_phase_transition_and_score(PL, pf);
+}
+
+static void set_combo_message(s8 PL, u8* pf) {
     if (cmst_buff[PL][cst_read[PL]].x_posnum[0] != 0) {
         combo_message_set(
             PL,
@@ -610,7 +623,10 @@ static void combo_window_trans_case1_body_true(s8 PL, u8* pf) {
             cmst_buff[PL][cst_read[PL]].hit_low
         );
     }
+    (void)pf;
+}
 
+static s32 advance_phase_one_position(s8 PL, u8* pf) {
     if (!(Game_pause & 0x80) && !(*pf & 1)) {
         if (cmst_buff[PL][cst_read[PL]].x_posnum[0] < cmst_buff[PL][cst_read[PL]].move[0]) {
             cmst_buff[PL][cst_read[PL]].x_posnum[0]++;
@@ -618,50 +634,11 @@ static void combo_window_trans_case1_body_true(s8 PL, u8* pf) {
             *pf |= 1;
         }
     }
+    return 0;
+}
 
-    if (!(*pf & 2)) {
-        if (!(Game_pause & 0x80)) {
-            cmst_buff[PL][cst_read[PL]].timer[0]--;
-        }
-
-        if (cmst_buff[PL][cst_read[PL]].timer[0] < 0) {
-            if (cmst_buff[PL][cst_read[PL]].x_posnum[1] < (cmst_buff[PL][cst_read[PL]].move[1] + 2)) {
-                if (cmst_buff[PL][cst_read[PL]].x_posnum[1] < cmst_buff[PL][cst_read[PL]].move[1]) {
-                    if (cmst_buff[PL][cst_read[PL]].x_posnum[1] != 0) {
-                        combo_pts_set(
-                            PL,
-                            cmb_pos_tbl[PL][cmst_buff[PL][cst_read[PL]].x_posnum[1] - 1],
-                            cmst_buff[PL][cst_read[PL]].x_posnum[1],
-                            &cmst_buff[PL][cst_read[PL]].pts_digit[0],
-                            cmst_buff[PL][cst_read[PL]].first_digit
-                        );
-                    }
-                } else if (cmst_buff[PL][cst_read[PL]].x_posnum[1] != 0) {
-                    combo_pts_set(
-                        PL,
-                        cmb_pos_tbl[PL][cmst_buff[PL][cst_read[PL]].x_posnum[1] - 1],
-                        (cmst_buff[PL][cst_read[PL]].move[1] - 1),
-                        &cmst_buff[PL][cst_read[PL]].pts_digit[0],
-                        cmst_buff[PL][cst_read[PL]].first_digit
-                    );
-                }
-
-                if (!(Game_pause & 0x80)) {
-                    cmst_buff[PL][cst_read[PL]].x_posnum[1]++;
-                }
-            } else {
-                *pf |= 2;
-
-                combo_pts_set(
-                    PL,
-                    cmb_pos_tbl[PL][cmst_buff[PL][cst_read[PL]].x_posnum[1] - 1],
-                    (cmst_buff[PL][cst_read[PL]].move[1] - 1),
-                    &cmst_buff[PL][cst_read[PL]].pts_digit[0],
-                    cmst_buff[PL][cst_read[PL]].first_digit
-                );
-            }
-        }
-    } else {
+static s32 handle_timer_and_phase_two(s8 PL, u8* pf) {
+    if (*pf & 2) {
         combo_pts_set(
             PL,
             cmb_pos_tbl[PL][cmst_buff[PL][cst_read[PL]].x_posnum[1] - 1],
@@ -669,8 +646,60 @@ static void combo_window_trans_case1_body_true(s8 PL, u8* pf) {
             &cmst_buff[PL][cst_read[PL]].pts_digit[0],
             cmst_buff[PL][cst_read[PL]].first_digit
         );
+        return 0;
     }
 
+    if (!(Game_pause & 0x80)) {
+        cmst_buff[PL][cst_read[PL]].timer[0]--;
+    }
+
+    if (cmst_buff[PL][cst_read[PL]].timer[0] >= 0) {
+        return 0;
+    }
+
+    detect_boundary_crossing(PL, pf);
+    return 0;
+}
+
+static void detect_boundary_crossing(s8 PL, u8* pf) {
+    if (cmst_buff[PL][cst_read[PL]].x_posnum[1] >= (cmst_buff[PL][cst_read[PL]].move[1] + 2)) {
+        *pf |= 2;
+
+        combo_pts_set(
+            PL,
+            cmb_pos_tbl[PL][cmst_buff[PL][cst_read[PL]].x_posnum[1] - 1],
+            (cmst_buff[PL][cst_read[PL]].move[1] - 1),
+            &cmst_buff[PL][cst_read[PL]].pts_digit[0],
+            cmst_buff[PL][cst_read[PL]].first_digit
+        );
+    } else {
+        if (cmst_buff[PL][cst_read[PL]].x_posnum[1] < cmst_buff[PL][cst_read[PL]].move[1]) {
+            if (cmst_buff[PL][cst_read[PL]].x_posnum[1] != 0) {
+                combo_pts_set(
+                    PL,
+                    cmb_pos_tbl[PL][cmst_buff[PL][cst_read[PL]].x_posnum[1] - 1],
+                    cmst_buff[PL][cst_read[PL]].x_posnum[1],
+                    &cmst_buff[PL][cst_read[PL]].pts_digit[0],
+                    cmst_buff[PL][cst_read[PL]].first_digit
+                );
+            }
+        } else if (cmst_buff[PL][cst_read[PL]].x_posnum[1] != 0) {
+            combo_pts_set(
+                PL,
+                cmb_pos_tbl[PL][cmst_buff[PL][cst_read[PL]].x_posnum[1] - 1],
+                (cmst_buff[PL][cst_read[PL]].move[1] - 1),
+                &cmst_buff[PL][cst_read[PL]].pts_digit[0],
+                cmst_buff[PL][cst_read[PL]].first_digit
+            );
+        }
+
+        if (!(Game_pause & 0x80)) {
+            cmst_buff[PL][cst_read[PL]].x_posnum[1]++;
+        }
+    }
+}
+
+static s32 check_phase_transition_and_score(s8 PL, u8* pf) {
     if (!(Game_pause & 0x80) && ((*pf & 3) == 3)) {
         cmst_buff[PL][cst_read[PL]].routine_num++;
         cmst_buff[PL][cst_read[PL]].timer[1] = cmb_window_time_tbl[cmst_buff[PL][cst_read[PL]].kind];
@@ -683,6 +712,8 @@ static void combo_window_trans_case1_body_true(s8 PL, u8* pf) {
             Score_Sub();
         }
     }
+    (void)pf;
+    return 0;
 }
 
 void combo_window_trans(s8 PL) { // 🟡
