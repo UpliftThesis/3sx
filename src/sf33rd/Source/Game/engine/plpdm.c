@@ -77,6 +77,14 @@ static void damage_case2_set_flag(PLW* wk, void (*uf)(PLW*, s16, s16), s16 num, 
 static void damage_case2_sky(PLW* wk, void (*uf)(PLW*, s16, s16), s16 num, s16 dv);
 static void damage_common_case3(PLW* wk);
 
+typedef struct {
+    void (*case0_func)(PLW*);
+    void (*case2_func)(PLW*, void (*)(PLW*, s16, s16), s16, s16);
+    void (*uf)(PLW*, s16, s16);
+    s16 num;
+    s16 dv;
+} dm_routine_cfg;
+
 const s16 dir32_guard_air[32] = { 0, 0, 0, 1, 1, 1, 2, 2, 3, 3, 3, 3, 4, 4, 4, 4,
                                   4, 4, 4, 4, 4, 3, 3, 3, 3, 2, 2, 1, 1, 1, 0, 0 };
 
@@ -596,10 +604,10 @@ static void damage_common_case3(PLW* wk) {
     buttobi_chakuchi_cg_type_check(wk);
 }
 
-void Damage_14000(PLW* wk) {
+static void run_damage_routine(PLW* wk, dm_routine_cfg* cfg) {
     switch (wk->wu.routine_no[3]) {
     case 0:
-        damage_case0a(wk);
+        cfg->case0_func(wk);
         break;
 
     case 1:
@@ -607,13 +615,22 @@ void Damage_14000(PLW* wk) {
         /* fallthrough */
 
     case 2:
-        damage_case2_set_flag(wk, first_TtktV_union, 3, 4);
+        cfg->case2_func(wk, cfg->uf, cfg->num, cfg->dv);
         break;
 
     case 3:
         damage_common_case3(wk);
         break;
     }
+}
+
+void Damage_14000(PLW* wk) {
+    dm_routine_cfg cfg = { .case0_func = damage_case0a,
+                           .case2_func = damage_case2_set_flag,
+                           .uf         = first_TtktV_union,
+                           .num        = 3,
+                           .dv         = 4 };
+    run_damage_routine(wk, &cfg);
 }
 
 void Damage_16000(PLW* wk) {
@@ -783,63 +800,30 @@ void Damage_19000(PLW* wk) {
 }
 
 void Damage_20000(PLW* wk) {
-    switch (wk->wu.routine_no[3]) {
-    case 0:
-        damage_case0b(wk);
-        break;
-
-    case 1:
-        damage_case1_common(wk);
-        /* fallthrough */
-
-    case 2:
-        damage_case2_sky(wk, first_flight_union, 3, 4);
-        break;
-
-    case 3:
-        damage_common_case3(wk);
-        break;
-    }
+    dm_routine_cfg cfg = { .case0_func = damage_case0b,
+                           .case2_func = damage_case2_sky,
+                           .uf         = first_flight_union,
+                           .num        = 3,
+                           .dv         = 4 };
+    run_damage_routine(wk, &cfg);
 }
 
 void Damage_21000(PLW* wk) {
-    switch (wk->wu.routine_no[3]) {
-    case 0:
-        damage_case0a(wk);
-        break;
-
-    case 1:
-        damage_case1_common(wk);
-        /* fallthrough */
-
-    case 2:
-        damage_case2_set_flag(wk, first_TtktV_union, 3, 2);
-        break;
-
-    case 3:
-        damage_common_case3(wk);
-        break;
-    }
+    dm_routine_cfg cfg = { .case0_func = damage_case0a,
+                           .case2_func = damage_case2_set_flag,
+                           .uf         = first_TtktV_union,
+                           .num        = 3,
+                           .dv         = 2 };
+    run_damage_routine(wk, &cfg);
 }
 
 void Damage_23000(PLW* wk) {
-    switch (wk->wu.routine_no[3]) {
-    case 0:
-        damage_case0b(wk);
-        break;
-
-    case 1:
-        damage_case1_common(wk);
-        /* fallthrough */
-
-    case 2:
-        damage_case2_sky(wk, first_flight_union, 3, 2);
-        break;
-
-    case 3:
-        damage_common_case3(wk);
-        break;
-    }
+    dm_routine_cfg cfg = { .case0_func = damage_case0b,
+                           .case2_func = damage_case2_sky,
+                           .uf         = first_flight_union,
+                           .num        = 3,
+                           .dv         = 2 };
+    run_damage_routine(wk, &cfg);
 }
 
 void Damage_24000(PLW* wk) {
