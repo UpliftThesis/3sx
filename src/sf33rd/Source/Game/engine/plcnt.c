@@ -441,6 +441,12 @@ static void update_vital_timers(void) {
     }
 }
 
+static void update_hit_push_request(s8 wk_ix) {
+    if (!plw[wk_ix].zuru_flag && !plw[wk_ix].zettai_muteki_flag) {
+        hit_push_request(&plw[wk_ix].wu);
+    }
+}
+
 void Player_control() { // 🟡 This func lacks the trailing part of its CPS3 counterpart
     pulpul_scene = 1;
 
@@ -461,13 +467,8 @@ void Player_control() { // 🟡 This func lacks the trailing part of its CPS3 co
     set_quake(&plw[0]);
     set_quake(&plw[1]);
 
-    if (!plw[0].zuru_flag && !plw[0].zettai_muteki_flag) {
-        hit_push_request(&plw[0].wu);
-    }
-
-    if (!plw[1].zuru_flag && !plw[1].zettai_muteki_flag) {
-        hit_push_request(&plw[1].wu);
-    }
+    update_hit_push_request(0);
+    update_hit_push_request(1);
 
     add_next_position(&plw[0]);
     add_next_position(&plw[1]);
