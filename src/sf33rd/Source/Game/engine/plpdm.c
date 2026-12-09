@@ -1584,55 +1584,15 @@ void subtract_dm_vital(PLW* wk) {
     wk->wu.dm_piyo = 0;
 }
 
+static void subtract_dm_vital_aiuchi_apply_bonus_score(PLW* wk);
+static s32 subtract_dm_vital_aiuchi_guard_start_ok(PLW* wk);
+static s32 subtract_dm_vital_aiuchi_dead_state(PLW* wk);
+static void subtract_dm_vital_aiuchi_add_piyori_stun(PLW* wk);
+static void subtract_dm_vital_aiuchi_process_inner(PLW* wk);
+
 void subtract_dm_vital_aiuchi(PLW* wk) {
     if (wk->dead_flag == 0) {
-        if (wk->wu.dm_vital && (wk->wu.routine_no[1] != 1 || wk->wu.routine_no[2] > 11 || wk->wu.routine_no[3] != 0)) {
-            Additinal_Score_DM((WORK_Other*)wk->wu.dmg_adrs, wk->wu.dm_ten_ix);
-        }
-
-        if (wk->atemi_flag) {
-            wk->dm_vital_backup = wk->wu.dm_vital;
-        } else {
-            wk->dm_vital_backup = 0;
-        }
-
-        wk->dm_vital_use = 0;
-
-        if (omop_vital_ix[wk->wu.id] == 5) {
-            wk->wu.dm_vital = 0;
-        }
-
-        wk->wu.vital_new -= wk->wu.dm_vital;
-
-        if (wk->wu.dm_guard_success == -1 && wk->wu.vital_old > 0 && wk->wu.vital_new < 0 && wk->wu.vital_new > -3) {
-            wk->wu.vital_new = 0;
-        }
-
-        if (wk->wu.dm_nodeathattack && wk->wu.vital_new < 0) {
-            wk->wu.vital_new = 0;
-        }
-
-        if (wk->wu.vital_new < 0) {
-            wk->wu.vital_new = -1;
-            wk->dead_flag = 1;
-            dead_voice_flag = true;
-
-            if (wk->wu.dm_guard_success != -1) {
-                wk->kezurijini_flag = 1;
-            }
-
-            if (!round_slow_flag) {
-                set_conclusion_slow();
-                round_slow_flag = true;
-            }
-        } else if (wk->py->flag == 0) {
-            wk->py->now.quantity.h += wk->wu.dm_piyo;
-
-            if (wk->py->now.quantity.h >= wk->py->genkai) {
-                wk->py->now.timer = 0;
-                wk->py->flag = 1;
-            }
-        }
+        subtract_dm_vital_aiuchi_process_inner(wk);
     }
 
     pp_pulpara_remake_dm_all(&wk->wu);
@@ -1643,6 +1603,75 @@ void subtract_dm_vital_aiuchi(PLW* wk) {
 
     wk->wu.dm_vital = 0;
     wk->wu.dm_piyo = 0;
+}
+
+static void subtract_dm_vital_aiuchi_apply_bonus_score(PLW* wk) {
+    if (wk->wu.dm_vital && (wk->wu.routine_no[1] != 1 || wk->wu.routine_no[2] > 11 || wk->wu.routine_no[3] != 0)) {
+        Additinal_Score_DM((WORK_Other*)wk->wu.dmg_adrs, wk->wu.dm_ten_ix);
+    }
+}
+
+static s32 subtract_dm_vital_aiuchi_guard_start_ok(PLW* wk) {
+    return wk->wu.dm_guard_success == -1 && wk->wu.vital_old > 0 && wk->wu.vital_new < 0 && wk->wu.vital_new > -3;
+}
+
+static s32 subtract_dm_vital_aiuchi_dead_state(PLW* wk) {
+    wk->wu.vital_new = -1;
+    wk->dead_flag = 1;
+    dead_voice_flag = true;
+
+    if (wk->wu.dm_guard_success != -1) {
+        wk->kezurijini_flag = 1;
+    }
+
+    if (!round_slow_flag) {
+        set_conclusion_slow();
+        round_slow_flag = true;
+    }
+    return 1;
+}
+
+static void subtract_dm_vital_aiuchi_add_piyori_stun(PLW* wk) {
+    if (wk->py->flag == 0) {
+        wk->py->now.quantity.h += wk->wu.dm_piyo;
+
+        if (wk->py->now.quantity.h >= wk->py->genkai) {
+            wk->py->now.timer = 0;
+            wk->py->flag = 1;
+        }
+    }
+}
+
+static void subtract_dm_vital_aiuchi_process_inner(PLW* wk) {
+    subtract_dm_vital_aiuchi_apply_bonus_score(wk);
+
+    if (wk->atemi_flag) {
+        wk->dm_vital_backup = wk->wu.dm_vital;
+    } else {
+        wk->dm_vital_backup = 0;
+    }
+
+    wk->dm_vital_use = 0;
+
+    if (omop_vital_ix[wk->wu.id] == 5) {
+        wk->wu.dm_vital = 0;
+    }
+
+    wk->wu.vital_new -= wk->wu.dm_vital;
+
+    if (subtract_dm_vital_aiuchi_guard_start_ok(wk)) {
+        wk->wu.vital_new = 0;
+    }
+
+    if (wk->wu.dm_nodeathattack && wk->wu.vital_new < 0) {
+        wk->wu.vital_new = 0;
+    }
+
+    if (wk->wu.vital_new < 0) {
+        subtract_dm_vital_aiuchi_dead_state(wk);
+    } else {
+        subtract_dm_vital_aiuchi_add_piyori_stun(wk);
+    }
 }
 
 void get_damage_reaction_data(PLW* wk) {
