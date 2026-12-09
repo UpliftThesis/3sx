@@ -65,6 +65,9 @@ s32 time_over_check();
 s32 will_die();
 void setup_settle_rno(s16 kos);
 void settle_check();
+static bool handle_shin_gouki_win();
+static void handle_died_conclusion(s8 ix);
+static bool handle_both_players_died();
 s32 check_sa_resurrection(PLW* wk);
 s16 nekorobi_check(s8 ix);
 s16 footwork_check(s8 ix);
@@ -1132,6 +1135,39 @@ void setup_settle_rno(s16 kos) { // 🟢
     pcon_dp_flag = true;
 }
 
+static bool handle_shin_gouki_win() {
+    if (!ArcadeBalance_IsEnabled()) {
+        Forbid_Break = -1;
+    }
+
+    Shin_Gouki_BGM = 1;
+    Control_Music_Fade(0x96);
+    setup_settle_rno(4);
+    return true;
+}
+
+static void handle_died_conclusion(s8 ix) {
+    Conclusion_Flag = 1;
+    Conclusion_Type = 0;
+    setup_settle_rno(0);
+
+    if (Demo_Flag) {
+        request_center_message(0);
+    }
+}
+
+static bool handle_both_players_died() {
+    Conclusion_Flag = 1;
+    Conclusion_Type = 1;
+    setup_settle_rno(1);
+
+    if (Demo_Flag) {
+        request_center_message(1);
+    }
+
+    return true;
+}
+
 void settle_check() { // 🟡
     while (1) {
         switch ((plw[0].dead_flag) + (plw[1].dead_flag * 2)) {
@@ -1150,35 +1186,19 @@ void settle_check() { // 🟡
                 Round_Result |= plw[Loser_id].wu.dm_koa;
 
                 if ((Round_Result & 0x800) && gouki_wins) {
-                    if (!ArcadeBalance_IsEnabled()) {
-                        Forbid_Break = -1;
-                    }
-
-                    Shin_Gouki_BGM = 1;
-                    Control_Music_Fade(0x96);
-                    setup_settle_rno(4);
+                    handle_shin_gouki_win();
                     break;
                 }
 
-                setup_settle_rno(0);
-                Conclusion_Flag = 1;
-                Conclusion_Type = 0;
-
-                if (Demo_Flag) {
-                    request_center_message(0);
-                }
+                handle_died_conclusion(Loser_id);
             }
 
             break;
 
         case 3:
             if ((check_sa_resurrection(&plw[0]) == 0) && (check_sa_resurrection(&plw[1]) == 0)) {
-                Conclusion_Flag = 1;
-                Conclusion_Type = 1;
-                setup_settle_rno(1);
-
-                if (Demo_Flag) {
-                    request_center_message(1);
+                if (!handle_both_players_died()) {
+                    continue;
                 }
             } else {
                 continue;
