@@ -444,12 +444,12 @@ void SCORE_PLUS(s8 PL, u32 PTS) { // 🟡
     }
 }
 
-void combo_window_push(s8 PL, s8 KIND) { // 🟡
+static void handle_stock_full(s8 PL, s8 KIND, s8 PLS, u32 score);
+static void compute_score_digits(u32 pts, CMST_BUFF* entry);
+
+void combo_window_push(s8 PL, s8 KIND) {
     u32 score;
     s8 PLS;
-    u32 Pts_Buff;
-    s32 xx;
-    s16 i;
 
     if (KIND < 3) {
         score = SCORE_CALCULATION(PL);
@@ -466,126 +466,136 @@ void combo_window_push(s8 PL, s8 KIND) { // 🟡
     const s8 stock_capacity = ArcadeBalance_IsEnabled() ? 4 : 5;
 
     if (cmb_stock[PL] == stock_capacity) {
-        switch (KIND) {
-        case 2:
-            if (sa_kind == 2) {
-                score += 20000;
-            } else {
-                score += 30000;
-            }
-            break;
-
-        case 3:
-            if (sa_kind == 2) {
-                score = 20000;
-            } else {
-                score = 30000;
-            }
-            break;
-
-        case 4:
-            score = 1500;
-            grade_get_first_attack(PLS);
-            break;
-
-        case 6:
-            score = paring_counter[PLS] * 100;
-            break;
-        }
-
-        if (score >= 1000000) {
-            score = 999900;
-        }
-
-        SCORE_PLUS(PLS, score);
-
-        if ((!ArcadeBalance_IsEnabled() && Mode_Type == MODE_VERSUS) || plw[PLS].wu.operator) {
-            Score_Sub();
-        }
-
+        handle_stock_full(PL, KIND, PLS, score);
         return;
+    }
+
+    cmb_stock[PL]++;
+    cmst_buff[PL][cst_write[PL]].routine_num = 0;
+    cmst_buff[PL][cst_write[PL]].hit_hi = (u8)hit_num / 10;
+    cmst_buff[PL][cst_write[PL]].hit_low = (u8)hit_num - (cmst_buff[PL][cst_write[PL]].hit_hi * 10);
+    cmst_buff[PL][cst_write[PL]].kind = KIND;
+
+    if (ArcadeBalance_IsEnabled()) {
+        // CPS3 ties delayed score display only to the opposing operator.
+        cmst_buff[PL][cst_write[PL]].pts_flag = plw[PLS].wu.operator != 0;
+    } else if (Mode_Type == MODE_VERSUS || Mode_Type == 5 || plw[PLS].wu.operator) {
+        cmst_buff[PL][cst_write[PL]].pts_flag = 1;
     } else {
-        cmb_stock[PL]++;
-        cmst_buff[PL][cst_write[PL]].routine_num = 0;
-        cmst_buff[PL][cst_write[PL]].hit_hi = (u8)hit_num / 10;
-        cmst_buff[PL][cst_write[PL]].hit_low = (u8)hit_num - (cmst_buff[PL][cst_write[PL]].hit_hi * 10);
-        cmst_buff[PL][cst_write[PL]].kind = KIND;
+        cmst_buff[PL][cst_write[PL]].pts_flag = 0;
+    }
 
-        if (ArcadeBalance_IsEnabled()) {
-            // CPS3 ties delayed score display only to the opposing operator.
-            cmst_buff[PL][cst_write[PL]].pts_flag = plw[PLS].wu.operator != 0;
-        } else if (Mode_Type == MODE_VERSUS || Mode_Type == 5 || plw[PLS].wu.operator) {
-            cmst_buff[PL][cst_write[PL]].pts_flag = 1;
+    switch (KIND) {
+    case 0:
+    case 1:
+        break;
+
+    case 2:
+        if (sa_kind == 2) {
+            score += 20000;
         } else {
-            cmst_buff[PL][cst_write[PL]].pts_flag = 0;
+            score += 30000;
         }
+        break;
 
-        switch (KIND) {
-        case 0:
-        case 1:
-            break;
-
-        case 2:
-            if (sa_kind == 2) {
-                score += 20000;
-            } else {
-                score += 30000;
-            }
-            break;
-
-        case 3:
-            if (sa_kind == 2) {
-                score = 20000;
-            } else {
-                score = 30000;
-            }
-            break;
-
-        case 4:
-            score = 1500;
-            grade_get_first_attack(PLS);
-            break;
-
-        case 5:
-            score = 0;
-            cmst_buff[PL][cst_write[PL]].pts_flag = 0;
-            break;
-
-        case 6:
-            score = paring_counter[PLS] * 100;
-            break;
-        }
-
-        if (score >= 1000000) {
-            score = 999900;
-        }
-
-        // The port precomputes renderer digits here; CPS3 prepares tiles while transitioning the record.
-        Pts_Buff = cmst_buff[PL][cst_write[PL]].pts = score;
-        i = 3;
-        xx = 100000;
-
-        cmst_buff[PL][cst_write[PL]].first_digit = -1;
-
-        while (i >= 0) {
-            cmst_buff[PL][cst_write[PL]].pts_digit[i] = Pts_Buff / xx & 0xFF;
-            Pts_Buff -= (cmst_buff[PL][cst_write[PL]].pts_digit[i] * xx);
-
-            if (cmst_buff[PL][cst_write[PL]].first_digit < 0 && cmst_buff[PL][cst_write[PL]].pts_digit[i]) {
-                cmst_buff[PL][cst_write[PL]].first_digit = i;
-            }
-
-            i--;
-            xx /= 10;
-        }
-
-        cmst_buff[PL][cst_write[PL]].move[1] = cmst_buff[PL][cst_write[PL]].first_digit + 6;
-
-        if (cst_write[PL] == stock_capacity - 1) {
-            cst_write[PL] = 0;
+    case 3:
+        if (sa_kind == 2) {
+            score = 20000;
         } else {
-            cst_write[PL]++;
+            score = 30000;
         }
+        break;
+
+    case 4:
+        score = 1500;
+        grade_get_first_attack(PLS);
+        break;
+
+    case 5:
+        score = 0;
+        cmst_buff[PL][cst_write[PL]].pts_flag = 0;
+        break;
+
+    case 6:
+        score = paring_counter[PLS] * 100;
+        break;
+    }
+
+    if (score >= 1000000) {
+        score = 999900;
+    }
+
+    // The port precomputes renderer digits here; CPS3 prepares tiles while transitioning the record.
+    CMST_BUFF* entry = &cmst_buff[PL][cst_write[PL]];
+    entry->pts = score;
+    compute_score_digits(score, entry);
+
+    entry->move[1] = entry->first_digit + 6;
+
+    if (cst_write[PL] == stock_capacity - 1) {
+        cst_write[PL] = 0;
+    } else {
+        cst_write[PL]++;
+    }
+}
+
+static void handle_stock_full(s8 PL, s8 KIND, s8 PLS, u32 score) {
+    switch (KIND) {
+    case 2:
+        if (sa_kind == 2) {
+            score += 20000;
+        } else {
+            score += 30000;
+        }
+        break;
+
+    case 3:
+        if (sa_kind == 2) {
+            score = 20000;
+        } else {
+            score = 30000;
+        }
+        break;
+
+    case 4:
+        score = 1500;
+        grade_get_first_attack(PLS);
+        break;
+
+    case 6:
+        score = paring_counter[PLS] * 100;
+        break;
+    }
+
+    if (score >= 1000000) {
+        score = 999900;
+    }
+
+    SCORE_PLUS(PLS, score);
+
+    if ((!ArcadeBalance_IsEnabled() && Mode_Type == MODE_VERSUS) || plw[PLS].wu.operator) {
+        Score_Sub();
+    }
+}
+
+static void compute_score_digits(u32 pts, CMST_BUFF* entry) {
+    s16 i;
+    s32 xx = 100000;
+    u32 Pts_Buff = pts;
+
+    entry->first_digit = -1;
+
+    i = 3;
+    while (i >= 0) {
+        entry->pts_digit[i] = Pts_Buff / xx & 0xFF;
+        Pts_Buff -= (entry->pts_digit[i] * xx);
+
+        if (entry->first_digit < 0 && entry->pts_digit[i]) {
+            entry->first_digit = i;
+        }
+
+        i--;
+        xx /= 10;
     }
 }
 
