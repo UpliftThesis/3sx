@@ -54,6 +54,7 @@
 
 void pli_0000();
 void pli_1000();
+static s8 select_move_order(void);
 void move_player_work();
 void move_P1_move_P2();
 void move_P2_move_P1();
@@ -951,49 +952,41 @@ void move_player_work() { // 🟡
     set_rl_waza(&plw[1]);
     Timer_Freeze = 0;
 
+    if (select_move_order()) {
+        move_P1_move_P2();
+    } else {
+        move_P2_move_P1();
+    }
+}
+
+static s8 select_move_order(void) {
     switch (plw[0].tsukami_f + (plw[1].tsukami_f * 2)) {
     case 1:
-        move_P1_move_P2();
-        break;
+        return 1;
 
     case 2:
-        move_P2_move_P1();
-        break;
+        return 0;
 
     default:
         switch (plw[0].wu.operator + (plw[1].wu.operator * 2)) {
         case 1:
-            move_P1_move_P2();
-            break;
+            return 1;
 
         case 2:
-            move_P2_move_P1();
-            break;
+            return 0;
 
         default:
             switch ((plw[0].wu.routine_no[1] == 4) + ((plw[1].wu.routine_no[1] == 4) * 2)) {
             case 1:
-                move_P1_move_P2();
-                break;
+                return 1;
 
             case 2:
-                move_P2_move_P1();
-                break;
+                return 0;
 
             default:
-                if (Game_timer & 1) {
-                    move_P1_move_P2();
-                } else {
-                    move_P2_move_P1();
-                }
-
-                break;
+                return Game_timer & 1;
             }
-
-            break;
         }
-
-        break;
     }
 }
 
