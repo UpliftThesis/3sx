@@ -120,18 +120,28 @@ static void process_single_player(s8 pl) {
     combo_window_trans(pl);
 }
 
+// Processes players in forward order (index 0, then 1).
+static void process_players_forward(void) {
+    s8 i;
+    for (i = 0; i < 2; i++) {
+        process_single_player(i);
+    }
+}
+
+// Processes players in reverse order (index 1, then 0).
+static void process_players_reverse(void) {
+    s8 i;
+    for (i = 1; i > -1; i--) {
+        process_single_player(i);
+    }
+}
+
 // Iterates over player indices: forward or reverse order.
 static void do_player_ops(s8 forward_flag) {
-    s8 i;
-
     if (forward_flag) {
-        for (i = 0; i < 2; i++) {
-            process_single_player(i);
-        }
+        process_players_forward();
     } else {
-        for (i = 1; i > -1; i--) {
-            process_single_player(i);
-        }
+        process_players_reverse();
     }
 }
 
