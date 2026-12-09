@@ -92,6 +92,9 @@ static void handle_stop_combo_reset(void) {
     return;
 }
 
+static void do_player_ops(s8 forward_flag);
+static void paused_player_loop(void);
+
 void combo_cont_main() { // 🟡
     s8 i;
 
@@ -102,24 +105,38 @@ void combo_cont_main() { // 🟡
 
     if (Demo_Flag != 0) {
         if (Game_pause == 0) {
-            if (Game_timer & 1) {
-                for (i = 0; i < 2; i++) {
-                    combo_control(i);
-                    combo_window_trans(i);
-                }
-            } else {
-                for (i = 1; i > -1; i--) {
-                    combo_control(i);
-                    combo_window_trans(i);
-                }
-            }
+            do_player_ops(Game_timer & 1);
         } else {
-            for (i = 0; i < 2; i++) {
-                combo_window_trans(i);
-            }
+            paused_player_loop();
         }
 
         cmb_all_stock[0] = cmb_stock[0] + cmb_stock[1];
+    }
+}
+
+// Iterates over player indices: forward or reverse order.
+static void do_player_ops(s8 forward_flag) {
+    s8 i;
+
+    if (forward_flag) {
+        for (i = 0; i < 2; i++) {
+            combo_control(i);
+            combo_window_trans(i);
+        }
+    } else {
+        for (i = 1; i > -1; i--) {
+            combo_control(i);
+            combo_window_trans(i);
+        }
+    }
+}
+
+// Called during pause: only updates window transitions for both players.
+static void paused_player_loop(void) {
+    s8 i;
+
+    for (i = 0; i < 2; i++) {
+        combo_window_trans(i);
     }
 }
 
