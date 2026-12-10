@@ -310,6 +310,11 @@ void first_attack_pts_check(s8 PL) { // 🟢
     }
 }
 
+static s32 is_reversal_candidate(s8 PL) {
+    return plw[PL].wu.routine_no[1] == 4 && plw[PL].wu.old_rno[1] == 1 && !pcon_dp_flag &&
+        plw[PL].wu.routine_no[2] >= 0x10;
+}
+
 s32 reversal_check(s8 PL) { // 🟢
     s8 PLS;
 
@@ -317,8 +322,7 @@ s32 reversal_check(s8 PL) { // 🟢
         return 0;
     }
 
-    if (plw[PL].wu.routine_no[1] == 4 && plw[PL].wu.old_rno[1] == 1 && !pcon_dp_flag &&
-        plw[PL].wu.routine_no[2] >= 0x10) {
+    if (is_reversal_candidate(PL)) {
         rever_attack[PL] = 1;
 
         if (PL == 0) {
