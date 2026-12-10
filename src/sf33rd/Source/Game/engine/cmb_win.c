@@ -399,8 +399,20 @@ void hit_combo_check(s8 PL) { // 🟢
     combo_window_push(PL, 0);
 }
 
+static s32 is_arts_finish_precondition(s8 PL) {
+    return Conclusion_Flag && Conclusion_Type == 0;
+}
+
+static s32 is_arts_finish_active(s8 PL) {
+    return Loser_id == PL && sarts_finish_flag[PL];
+}
+
+static s32 is_arts_finish_condition(s8 PL) {
+    return is_arts_finish_precondition(PL) && is_arts_finish_active(PL);
+}
+
 s32 arts_finish_check(s8 PL) { // 🟢
-    if (Conclusion_Flag && Conclusion_Type == 0 && Loser_id == PL && sarts_finish_flag[PL]) {
+    if (is_arts_finish_condition(PL)) {
         return 1;
     }
 
