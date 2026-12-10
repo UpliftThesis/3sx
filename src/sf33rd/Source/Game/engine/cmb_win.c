@@ -263,9 +263,20 @@ void combo_hensuu_clear(s8 PL) { // 🟡
     tr_data[PL].total_damage = 0;
 }
 
+static s8 rp_clear_routine_sanity(s8 PL) {
+    return plw[PL].wu.routine_no[1] != 1 || plw[PL].wu.routine_no[2] != 17;
+}
+
+static s8 rp_clear_routine_end(s8 PL) {
+    return plw[PL].wu.routine_no[3] == 0 || plw[PL].wu.routine_no[3] == 3;
+}
+
+static s8 rp_condition_met(s8 PL) {
+    return rp_clear_routine_sanity(PL) || rp_clear_routine_end(PL);
+}
+
 void combo_rp_clear_check(s8 PL) { // 🟢
-    if (plw[PL].wu.routine_no[1] != 1 || plw[PL].wu.routine_no[2] != 17 || plw[PL].wu.routine_no[3] == 0 ||
-        plw[PL].wu.routine_no[3] == 3) {
+    if (rp_condition_met(PL)) {
         SDL_zerop(plw[PL].rp);
     }
 }
