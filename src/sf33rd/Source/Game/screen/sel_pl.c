@@ -952,6 +952,41 @@ void Sel_PL_2nd() {
     }
 }
 
+static void Sel_PL_3rd_Init(s16 id) {
+#if DEBUG
+    if (debug_config.character_override[0]) {
+        My_char[0] = debug_config.character_override[0] - 1;
+    }
+
+    if (debug_config.character_override[1]) {
+        My_char[1] = debug_config.character_override[1] - 1;
+    }
+#endif
+
+    Push_LDREQ_Queue_Player(id, My_char[id]);
+    SP_No[id][0]++;
+    Stop_Cursor[id] = 1;
+    Auto_No[id] = 0;
+    paring_ctr_vs[0][id] = 0;
+    paring_ctr_vs[1][id] = 0;
+
+    if (Continue_Coin[id] == 0) {
+        Clear_Break_Com(id);
+        grade_check_work_1st_init(id, 0);
+        grade_check_work_1st_init(id, 1);
+        Initialize_EM_Candidate(id);
+        Best_Grade[id] = -1;
+        Result_Timer[id] = 180;
+        Request_Disp_Rank[id][0] = -1;
+        Request_Disp_Rank[id][1] = -1;
+        Request_Disp_Rank[id][2] = -1;
+        Request_Disp_Rank[id][3] = -1;
+        return;
+    }
+
+    Check_Same_CPU(ID);
+}
+
 void Sel_PL_3rd() {
     if (Stop_Cursor[ID] != 0 || Face_Move != 0) {
         return;
@@ -973,38 +1008,7 @@ void Sel_PL_3rd() {
         return;
     }
 
-#if DEBUG
-    if (debug_config.character_override[0]) {
-        My_char[0] = debug_config.character_override[0] - 1;
-    }
-
-    if (debug_config.character_override[1]) {
-        My_char[1] = debug_config.character_override[1] - 1;
-    }
-#endif
-
-    Push_LDREQ_Queue_Player(ID, My_char[ID]);
-    SP_No[ID][0]++;
-    Stop_Cursor[ID] = 1;
-    Auto_No[ID] = 0;
-    paring_ctr_vs[0][ID] = 0;
-    paring_ctr_vs[1][ID] = 0;
-
-    if (Continue_Coin[ID] == 0) {
-        Clear_Break_Com(ID);
-        grade_check_work_1st_init(ID, 0);
-        grade_check_work_1st_init(ID, 1);
-        Initialize_EM_Candidate(ID);
-        Best_Grade[ID] = -1;
-        Result_Timer[ID] = 180;
-        Request_Disp_Rank[ID][0] = -1;
-        Request_Disp_Rank[ID][1] = -1;
-        Request_Disp_Rank[ID][2] = -1;
-        Request_Disp_Rank[ID][3] = -1;
-        return;
-    }
-
-    Check_Same_CPU(ID);
+    Sel_PL_3rd_Init(ID);
 }
 
 u16 Deley_Shot_Sub(s16 PL_id) {
