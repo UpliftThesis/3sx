@@ -88,6 +88,8 @@ typedef struct {
     s16 dv;
 } dm_routine_cfg;
 
+static void handle_buttobi_effects(PLW* wk);
+
 const s16 dir32_guard_air[32] = { 0, 0, 0, 1, 1, 1, 2, 2, 3, 3, 3, 3, 4, 4, 4, 4,
                                   4, 4, 4, 4, 4, 3, 3, 3, 3, 2, 2, 1, 1, 1, 0, 0 };
 
@@ -1090,6 +1092,16 @@ void Damage_29000(PLW* wk) {
     }
 }
 
+static void handle_buttobi_effects(PLW* wk) {
+    if (wk->wu.dm_attribute) {
+        setup_accessories(wk, wk->wu.pat_status);
+
+        if (wk->wu.dm_attribute != 2) {
+            effect_D9_init(wk, (u8)wk->wu.dm_attribute);
+        }
+    }
+}
+
 void Damage_30000(PLW* wk) {
     switch (wk->wu.routine_no[3]) {
     case 0:
@@ -1127,14 +1139,7 @@ void Damage_30000(PLW* wk) {
         setup_butt_own_data(&wk->wu);
         cal_initial_speed_y(&wk->wu, _buttobi_time_table[wk->as->data_ix][wk->wu.dm_attlv], wk->wu.xyz[1].disp.pos);
         get_sky_dm_timer(wk);
-
-        if (wk->wu.dm_attribute) {
-            setup_accessories(wk, wk->wu.pat_status);
-
-            if (wk->wu.dm_attribute != 2) {
-                effect_D9_init(wk, (u8)wk->wu.dm_attribute);
-            }
-        }
+        handle_buttobi_effects(wk);
 
         wk->wu.hit_stop = 3;
         wk->wu.hit_quake = 0;
