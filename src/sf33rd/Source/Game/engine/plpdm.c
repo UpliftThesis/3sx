@@ -34,6 +34,10 @@
 
 void setup_damage_process_flags(PLW* wk);
 void Damage_00000(PLW* wk);
+static void damage_01000_case1(PLW* wk);
+static void damage_01000_case2(PLW* wk);
+static void damage_01000_case3(PLW* wk);
+static void damage_01000_case4(PLW* wk);
 void Damage_01000(PLW* wk);
 void Damage_04000(PLW* wk);
 void Damage_07000(PLW* wk);
@@ -288,6 +292,33 @@ void Damage_00000(PLW* wk) {
     }
 }
 
+static void damage_01000_case1(PLW* wk) {
+    char_move(&wk->wu);
+
+    if (wk->wu.cg_type == 1) {
+        add_mvxy_speed(&wk->wu);
+        cal_mvxy_speed(&wk->wu);
+    }
+}
+
+static void damage_01000_case2(PLW* wk) {
+    char_move(&wk->wu);
+
+    if (wk->wu.cg_type == 1) {
+        wk->wu.routine_no[3] = 3;
+        wk->wu.cg_type = 0;
+        add_mvxy_speed(&wk->wu);
+    }
+}
+
+static void damage_01000_case3(PLW* wk) {
+    jumping_union_process(&wk->wu, 4);
+}
+
+static void damage_01000_case4(PLW* wk) {
+    char_move(&wk->wu);
+}
+
 void Damage_01000(PLW* wk) {
     switch (wk->wu.routine_no[3]) {
     case 0:
@@ -299,31 +330,19 @@ void Damage_01000(PLW* wk) {
         break;
 
     case 1:
-        char_move(&wk->wu);
-
-        if (wk->wu.cg_type == 1) {
-            add_mvxy_speed(&wk->wu);
-            cal_mvxy_speed(&wk->wu);
-        }
+        damage_01000_case1(wk);
         break;
 
     case 2:
-        char_move(&wk->wu);
-
-        if (wk->wu.cg_type == 1) {
-            wk->wu.routine_no[3] = 3;
-            wk->wu.cg_type = 0;
-            add_mvxy_speed(&wk->wu);
-        }
-
+        damage_01000_case2(wk);
         break;
 
     case 3:
-        jumping_union_process(&wk->wu, 4);
+        damage_01000_case3(wk);
         break;
 
     case 4:
-        char_move(&wk->wu);
+        damage_01000_case4(wk);
         break;
     }
 
