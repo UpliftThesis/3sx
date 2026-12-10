@@ -31,6 +31,13 @@ s16 Get_PosK6(WORK_Other* ewk, s16 Who, s16 Get_Type, s16 Play_Style);
 void Setup_CharK6(WORK_Other* ewk, s16 dm_vital);
 s16 Setup_K6_Index(WORK_Other* ewk);
 
+typedef struct {
+    s16 who;
+    s16 get_type;
+    s16 play_style;
+    bool master_id_zero;
+} GenericDirectionPosParams;
+
 static void setup_character_initialization(WORK_Other* ewk) {
     s16 xx;
 
@@ -350,13 +357,12 @@ static s16 calc_specific_pos(s16 get_type, s16 play_style,
     return calc_pos_playstyle_other(get_type);
 }
 
-static void get_generic_direction_pos(s16 who, s16 get_type, s16 play_style,
-                                      bool master_id_zero, s16* out) {
-    s16 w = who + chkNameAkuma(who, 9);
-    if (master_id_zero) {
-        w += chkNameSuv(who, 2);
+static void get_generic_direction_pos(GenericDirectionPosParams p, s16* out) {
+    s16 w = p.who + chkNameAkuma(p.who, 9);
+    if (p.master_id_zero) {
+        w += chkNameSuv(p.who, 2);
     }
-    *out = Name_Cover_Pos_Data[master_id_zero ? 0 : 1][play_style][w][get_type];
+    *out = Name_Cover_Pos_Data[p.master_id_zero ? 0 : 1][p.play_style][w][p.get_type];
 }
 
 s16 Get_PosK6(WORK_Other* ewk, s16 Who, s16 Get_Type, s16 Play_Style) {
@@ -365,8 +371,7 @@ s16 Get_PosK6(WORK_Other* ewk, s16 Who, s16 Get_Type, s16 Play_Style) {
     default:
     case 25:
     case 29:
-        get_generic_direction_pos(Who, Get_Type, Play_Style,
-                                  ewk->master_id == 0, &pos);
+        get_generic_direction_pos((GenericDirectionPosParams){ .who = Who, .get_type = Get_Type, .play_style = Play_Style, .master_id_zero = ewk->master_id == 0 }, &pos);
         break;
     case 31:
     case 35:
