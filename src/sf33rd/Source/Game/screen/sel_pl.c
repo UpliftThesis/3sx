@@ -1403,6 +1403,20 @@ void Auto_Repeat_Sub(s16 PL_id) {
     }
 }
 
+static void auto_repeat_wife_init_up_down(s16 PL_id, u16 sw) {
+    if (sw & SWK_UP) {
+        Auto_No[PL_id] = 1;
+        Auto_Cursor[PL_id] = 1;
+        Auto_Timer[PL_id] = Repeat_Time_Data_Wife[0];
+        Auto_Index[PL_id] = 1;
+    } else if (sw & SWK_DOWN) {
+        Auto_No[PL_id] = 1;
+        Auto_Cursor[PL_id] = 2;
+        Auto_Timer[PL_id] = Repeat_Time_Data_Wife[0];
+        Auto_Index[PL_id] = 1;
+    }
+}
+
 static u16 auto_repeat_wife_case1_helper(s16 PL_id, u16 sw) {
     sw &= Auto_Cursor[PL_id];
 
@@ -1444,18 +1458,7 @@ u16 Auto_Repeat_Sub_Wife(s16 PL_id) {
 
     switch (Auto_No[PL_id]) {
     case 0:
-        if (sw & SWK_UP) {
-            Auto_No[PL_id] = 1;
-            Auto_Cursor[PL_id] = 1;
-            Auto_Timer[PL_id] = Repeat_Time_Data_Wife[0];
-            Auto_Index[PL_id] = 1;
-        } else if (sw & SWK_DOWN) {
-            Auto_No[PL_id] = 1;
-            Auto_Cursor[PL_id] = 2;
-            Auto_Timer[PL_id] = Repeat_Time_Data_Wife[0];
-            Auto_Index[PL_id] = 1;
-        }
-
+        auto_repeat_wife_init_up_down(PL_id, sw);
         break;
 
     case 1:
