@@ -326,21 +326,28 @@ void Setup_1st_PosK6(WORK_Other* ewk, s16 Who, s16 Play_Style) {
     }
 }
 
+static s16 calc_pos_playstyle1(s16 get_type, bool master_id_zero) {
+    if (get_type == 0) {
+        return master_id_zero ? -160 : 160;
+    } else {
+        return master_id_zero ? 44 : 189;
+    }
+}
+
+static s16 calc_pos_playstyle_other(s16 get_type) {
+    if (get_type == 0) {
+        return -152;
+    } else {
+        return 208;
+    }
+}
+
 static s16 calc_specific_pos(s16 get_type, s16 play_style,
                              bool master_id_zero) {
     if (play_style == 1) {
-        if (get_type == 0) {
-            return master_id_zero ? -160 : 160;
-        } else {
-            return master_id_zero ? 44 : 189;
-        }
-    } else {
-        if (get_type == 0) {
-            return -152;
-        } else {
-            return 208;
-        }
+        return calc_pos_playstyle1(get_type, master_id_zero);
     }
+    return calc_pos_playstyle_other(get_type);
 }
 
 static void get_generic_direction_pos(s16 who, s16 get_type, s16 play_style,
