@@ -156,6 +156,7 @@ static void paused_player_loop(void) {
 
 static s8 check_combo_flag(s8 PL);
 static s8 handle_reversal_logic(s8 PL, s8 do_combo);
+static s8 handle_reversal_combos(s8 PL, s8 do_combo);
 
 void combo_control(s8 PL) { // 🟡
     s8 do_combo;
@@ -169,34 +170,39 @@ void combo_control(s8 PL) { // 🟡
     }
 }
 
+static s8 handle_reversal_combos(s8 PL, s8 do_combo) {
+    if (first_attack == 0) {
+        first_attack = plw[PL].wu.id + 1;
+        combo_window_push(PL, 4);
+        return 1;
+    }
+
+    if (pcon_dp_flag && last_hit_time == 0) {
+        super_arts_last_check(PL);
+    }
+
+    if (do_combo != 0) {
+        return 1;
+    } else if (plw[PL].cb->total == 1) {
+        // Port-only training telemetry does not affect combo rules.
+        training_disp_data_set(PL, 1);
+        super_arts_finish_check(PL);
+        combo_hensuu_clear(PL);
+        first_attack = 3;
+        return 1;
+    }
+
+    check_and_set_combo(PL);
+    return 0;
+}
+
 static s8 handle_reversal_logic(s8 PL, s8 do_combo) {
     if (rever_attack[PL]) {
         reversal_continue_check(PL);
     }
 
     if (!paring_check(PL) && plw[PL].cb->total) {
-        if (first_attack == 0) {
-            first_attack = plw[PL].wu.id + 1;
-            combo_window_push(PL, 4);
-            return 1;
-        }
-
-        if (pcon_dp_flag && last_hit_time == 0) {
-            super_arts_last_check(PL);
-        }
-
-        if (do_combo != 0) {
-            return 1;
-        } else if (plw[PL].cb->total == 1) {
-            // Port-only training telemetry does not affect combo rules.
-            training_disp_data_set(PL, 1);
-            super_arts_finish_check(PL);
-            combo_hensuu_clear(PL);
-            first_attack = 3;
-            return 1;
-        }
-
-        check_and_set_combo(PL);
+        return handle_reversal_combos(PL, do_combo);
     }
     return 0;
 }
