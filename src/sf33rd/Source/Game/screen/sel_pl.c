@@ -1057,6 +1057,20 @@ u16 Deley_Shot_Sub(s16 PL_id) {
     return lever;
 }
 
+static void Sel_Arts_Select_Call(void) {
+    if (Demo_Flag == 0) {
+        if (ID) {
+            Sel_Arts_Sub(1, Check_Demo_Data(1), 0);
+        } else {
+            Sel_Arts_Sub(0, Check_Demo_Data(0), 0);
+        }
+    } else if (ID) {
+        Sel_Arts_Sub(1, ~p2sw_1 & p2sw_0, p2sw_0);
+    } else {
+        Sel_Arts_Sub(0, ~p1sw_1 & p1sw_0, p1sw_0);
+    }
+}
+
 void Sel_PL_4th() {
     if (!Select_Arts[ID]) {
         SP_No[ID][0]++;
@@ -1069,17 +1083,7 @@ void Sel_PL_5th() {
         return;
     }
 
-    if (Demo_Flag == 0) {
-        if (ID) {
-            Sel_Arts_Sub(1, Check_Demo_Data(1), 0);
-        } else {
-            Sel_Arts_Sub(0, Check_Demo_Data(0), 0);
-        }
-    } else if (ID) {
-        Sel_Arts_Sub(1, ~p2sw_1 & p2sw_0, p2sw_0);
-    } else {
-        Sel_Arts_Sub(0, ~p1sw_1 & p1sw_0, p1sw_0);
-    }
+    Sel_Arts_Select_Call();
 
     if (!Sel_Arts_Complete[ID]) {
         return;
