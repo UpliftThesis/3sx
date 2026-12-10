@@ -1269,6 +1269,43 @@ void first_TtktV_union(PLW* wk, s16 num, s16 dv) {
     }
 }
 
+static void case_2_handle(PLW* wk) {
+    if (wk->wu.mvxy.a[0].sp > 0) {
+        add_mvxy_speed_direct(&wk->wu, 128, 0);
+        return;
+    }
+    if (wk->wu.mvxy.a[0].sp < 0) {
+        add_mvxy_speed_direct(&wk->wu, -128, 0);
+    }
+}
+
+static s32 quick_stand_condition_ok(PLW* wk) {
+    if (!(wk->spmv_ng_flag2 & DIP2_QUICK_STAND_DISABLED) && wk->ukemi_success) {
+        if ((wk->dead_flag == 0) && (wk->py->flag == 0)) {
+            if ((wk->wu.vital_new > 0) && (pcon_dp_flag == 0)) {
+                return 1;
+            }
+        }
+    }
+    return 0;
+}
+
+static void case_5_handle(PLW* wk) {
+    if (quick_stand_condition_ok(wk)) {
+        wk->wu.routine_no[2] = oki_select_table2[wk->wu.rl_waza + (wk->wu.rl_flag * 2)];
+        wk->wu.routine_no[3] = 0;
+        add_sp_arts_gauge_ukemi(wk);
+        grade_add_quick_stand(wk->wu.id);
+    }
+    if (wk->wu.mvxy.a[0].sp > 0) {
+        add_mvxy_speed_direct(&wk->wu, 64, 0);
+        return;
+    }
+    if (wk->wu.mvxy.a[0].sp < 0) {
+        add_mvxy_speed_direct(&wk->wu, -64, 0);
+    }
+}
+
 void buttobi_chakuchi_cg_type_check(PLW* wk) {
     switch (wk->wu.cg_type) {
     case 9:
@@ -1279,35 +1316,11 @@ void buttobi_chakuchi_cg_type_check(PLW* wk) {
         break;
 
     case 2:
-        if (wk->wu.mvxy.a[0].sp > 0) {
-            add_mvxy_speed_direct(&wk->wu, 128, 0);
-            break;
-        }
-
-        if (wk->wu.mvxy.a[0].sp < 0) {
-            add_mvxy_speed_direct(&wk->wu, -128, 0);
-        }
-
+        case_2_handle(wk);
         break;
 
     case 5:
-        if (!(wk->spmv_ng_flag2 & DIP2_QUICK_STAND_DISABLED) && wk->ukemi_success && (wk->dead_flag == 0) &&
-            (wk->py->flag == 0) && (wk->wu.vital_new > 0) && (pcon_dp_flag == 0)) {
-            wk->wu.routine_no[2] = oki_select_table2[wk->wu.rl_waza + (wk->wu.rl_flag * 2)];
-            wk->wu.routine_no[3] = 0;
-            add_sp_arts_gauge_ukemi(wk);
-            grade_add_quick_stand(wk->wu.id);
-        }
-
-        if (wk->wu.mvxy.a[0].sp > 0) {
-            add_mvxy_speed_direct(&wk->wu, 64, 0);
-            break;
-        }
-
-        if (wk->wu.mvxy.a[0].sp < 0) {
-            add_mvxy_speed_direct(&wk->wu, -64, 0);
-        }
-
+        case_5_handle(wk);
         break;
     }
 }
