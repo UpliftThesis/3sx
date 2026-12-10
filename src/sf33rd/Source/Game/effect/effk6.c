@@ -182,33 +182,47 @@ static bool EFFK6_SLIDE_UPDATE_POS_AND_CHECK_RANGE(WORK_Other* ewk) {
     return Ck_Range_Out_S(ewk, ewk->wu.my_family - 1, 64);
 }
 
+static void EFFK6_SLIDE_PROCESS_CASE0(WORK_Other* ewk) {
+    if (ewk->wu.disp_flag == 0) {
+        ewk->wu.routine_no[1] = 99;
+    } else {
+        if (--Order_Timer[ewk->wu.dir_old]) {
+            return;
+        }
+
+        ewk->wu.routine_no[1]++;
+    }
+
+    EFFK6_SLIDE_CASE0_SETUP(ewk);
+}
+
+static bool EFFK6_SLIDE_PROCESS_CASE1(WORK_Other* ewk) {
+    if (EFFK6_SLIDE_UPDATE_POS_AND_CHECK_RANGE(ewk)) {
+        ewk->wu.routine_no[1]++;
+        ewk->wu.disp_flag = 0;
+        return true;
+    }
+    return false;
+}
+
+static void EFFK6_SLIDE_PROCESS_DEFAULT(WORK_Other* ewk) {
+    push_effect_work(&ewk->wu);
+}
+
 void EFFK6_SLIDE_OUT(WORK_Other* ewk) {
     switch (ewk->wu.routine_no[1]) {
     case 0:
-        if (ewk->wu.disp_flag == 0) {
-            ewk->wu.routine_no[1] = 99;
-        } else {
-            if (--Order_Timer[ewk->wu.dir_old]) {
-                break;
-            }
-
-            ewk->wu.routine_no[1]++;
-        }
-
-        EFFK6_SLIDE_CASE0_SETUP(ewk);
-
+        EFFK6_SLIDE_PROCESS_CASE0(ewk);
         break;
 
     case 1:
-        if (EFFK6_SLIDE_UPDATE_POS_AND_CHECK_RANGE(ewk)) {
-            ewk->wu.routine_no[1]++;
-            ewk->wu.disp_flag = 0;
+        if (EFFK6_SLIDE_PROCESS_CASE1(ewk)) {
         }
 
         break;
 
     default:
-        push_effect_work(&ewk->wu);
+        EFFK6_SLIDE_PROCESS_DEFAULT(ewk);
         break;
     }
 }
