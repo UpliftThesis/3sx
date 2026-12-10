@@ -134,6 +134,8 @@ static void sel_arts_attack_menu(s16 PL_id);
 static s32 sel_arts_plate_check(s16 PL_id);
 static void sel_arts_move_submenu(s16 PL_id, s8 mode, s8 delta);
 static s32 sel_arts_available(s16 PL_id);
+static void Sel_PL_Sub_Handle_Cursor(s16 PL_id, u16 sw);
+static void Sel_PL_Sub_Handle_Selection(s16 PL_id, u16 sw);
 
 u8 SEL_PL_X;
 s16 Play_Type_1st;
@@ -1135,6 +1137,16 @@ void Sel_PL_Sub(s16 PL_id, u16 sw) {
         Auto_Repeat_Sub(PL_id);
     }
 
+    Sel_PL_Sub_Handle_Cursor(PL_id, sw);
+
+    if (Cursor_Move[PL_id]) {
+        Sound_SE(ID + 96);
+    }
+
+    Sel_PL_Sub_Handle_Selection(PL_id, sw);
+}
+
+static void Sel_PL_Sub_Handle_Cursor(s16 PL_id, u16 sw) {
     if ((Cursor_Timer[PL_id] -= 1) == 0) {
         Cursor_Timer[PL_id] = 1;
 
@@ -1152,11 +1164,9 @@ void Sel_PL_Sub(s16 PL_id, u16 sw) {
             Sel_PL_Sub_CD(PL_id);
         }
     }
+}
 
-    if (Cursor_Move[PL_id]) {
-        Sound_SE(ID + 96);
-    }
-
+static void Sel_PL_Sub_Handle_Selection(s16 PL_id, u16 sw) {
     if (!(sw & SWK_ATTACKS)) {
         return;
     }
