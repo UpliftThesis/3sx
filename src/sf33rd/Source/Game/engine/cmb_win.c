@@ -419,8 +419,17 @@ s32 arts_finish_check(s8 PL) { // 🟢
     return 0;
 }
 
+static s32 arts_finish2_valid_conclusion(s8 PL, u8 conclusion_flag, u8 conclusion_type, s8 loser_id) {
+    return conclusion_flag && conclusion_type == 0 && loser_id == PL;
+}
+
+static s32 arts_finish2_power_full(s32 new_dm) {
+    return (new_dm & 0x3F) >= 32;
+}
+
 s32 arts_finish_check2(u8 PL) { // 🟢
-    if (Conclusion_Flag && Conclusion_Type == 0 && Loser_id == PL && (plw[PL].cb->new_dm & 0x3F) >= 32) {
+    if (arts_finish2_valid_conclusion(PL, Conclusion_Flag, Conclusion_Type, Loser_id)
+            && arts_finish2_power_full(plw[PL].cb->new_dm)) {
         return 1;
     }
 
