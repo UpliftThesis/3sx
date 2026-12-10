@@ -27,6 +27,8 @@ void EFFK6_MOVE(WORK_Other* ewk);
 void Setup_1st_PosK6(WORK_Other* ewk, s16 Who, s16 Play_Style);
 static void setup_character_initialization(WORK_Other* ewk);
 static bool advance_sliding_state(WORK_Other* ewk);
+static bool handle_positive_velocity(WORK_Other* ewk);
+static bool handle_non_positive_velocity(WORK_Other* ewk);
 s16 Get_PosK6(WORK_Other* ewk, s16 Who, s16 Get_Type, s16 Play_Style);
 void Setup_CharK6(WORK_Other* ewk, s16 dm_vital);
 s16 Setup_K6_Index(WORK_Other* ewk);
@@ -61,29 +63,40 @@ static void setup_character_initialization(WORK_Other* ewk) {
 }
 
 static bool advance_sliding_state(WORK_Other* ewk) {
+    if (0 < ewk->wu.mvxy.a[0].sp) {
+        return handle_positive_velocity(ewk);
+    }
+
+    return handle_non_positive_velocity(ewk);
+}
+
+static bool handle_positive_velocity(WORK_Other* ewk) {
     ewk->wu.xyz[0].cal += ewk->wu.mvxy.a[0].sp;
     ewk->wu.mvxy.a[0].sp += ewk->wu.mvxy.d[0].sp;
 
-    if (0 < ewk->wu.mvxy.a[0].sp) {
-        if (ewk->wu.hit_quake <= ewk->wu.xyz[0].disp.pos) {
-            if (Order[ewk->wu.dir_old] == ewk->wu.routine_no[0]) {
-                Order[ewk->wu.dir_old] = 0;
-            }
-
-            ewk->wu.xyz[0].disp.pos = ewk->wu.hit_quake;
-
-            if (ewk->wu.dir_old < 31) {
-                Order[ewk->wu.dir_old] = 4;
-                ewk->wu.routine_no[0] = 4;
-                ewk->wu.routine_no[6] = 0;
-                return true;
-            }
-
-            ewk->wu.routine_no[0] = 0;
+    if (ewk->wu.hit_quake <= ewk->wu.xyz[0].disp.pos) {
+        if (Order[ewk->wu.dir_old] == ewk->wu.routine_no[0]) {
+            Order[ewk->wu.dir_old] = 0;
         }
 
-        return true;
+        ewk->wu.xyz[0].disp.pos = ewk->wu.hit_quake;
+
+        if (ewk->wu.dir_old < 31) {
+            Order[ewk->wu.dir_old] = 4;
+            ewk->wu.routine_no[0] = 4;
+            ewk->wu.routine_no[6] = 0;
+            return true;
+        }
+
+        ewk->wu.routine_no[0] = 0;
     }
+
+    return true;
+}
+
+static bool handle_non_positive_velocity(WORK_Other* ewk) {
+    ewk->wu.xyz[0].cal += ewk->wu.mvxy.a[0].sp;
+    ewk->wu.mvxy.a[0].sp += ewk->wu.mvxy.d[0].sp;
 
     if (ewk->wu.hit_quake >= ewk->wu.xyz[0].disp.pos) {
         if (Order[ewk->wu.dir_old] == ewk->wu.routine_no[0]) {
