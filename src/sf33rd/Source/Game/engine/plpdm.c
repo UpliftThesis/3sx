@@ -57,6 +57,7 @@ void Damage_27000(PLW* wk);
 void Damage_28000(PLW* wk);
 void Damage_29000(PLW* wk);
 void Damage_30000(PLW* wk);
+static void damage_31000_case_0(PLW* wk);
 void Damage_31000(PLW* wk);
 void first_flight_union(PLW* wk, s16 num, s16 dv);
 void first_TtktV_union(PLW* wk, s16 num, s16 dv);
@@ -1218,20 +1219,24 @@ void Damage_30000(PLW* wk) {
     }
 }
 
+static void damage_31000_case_0(PLW* wk) {
+    wk->wu.routine_no[3]++;
+    wk->wu.dm_rl = ((WORK*)wk->wu.dmg_adrs)->rl_flag;
+    wk->wu.rl_flag = (wk->wu.dm_rl + 1) & 1;
+
+    if (wk->wu.xyz[1].disp.pos <= 0) {
+        wk->wu.xyz[1].disp.pos = 1;
+    }
+
+    set_char_move_init(&wk->wu, 6, 10);
+    setup_butt_own_data(&wk->wu);
+    get_sky_dm_timer(wk);
+}
+
 void Damage_31000(PLW* wk) {
     switch (wk->wu.routine_no[3]) {
     case 0:
-        wk->wu.routine_no[3]++;
-        wk->wu.dm_rl = ((WORK*)wk->wu.dmg_adrs)->rl_flag;
-        wk->wu.rl_flag = (wk->wu.dm_rl + 1) & 1;
-
-        if (wk->wu.xyz[1].disp.pos <= 0) {
-            wk->wu.xyz[1].disp.pos = 1;
-        }
-
-        set_char_move_init(&wk->wu, 6, 10);
-        setup_butt_own_data(&wk->wu);
-        get_sky_dm_timer(wk);
+        damage_31000_case_0(wk);
         break;
 
     case 1:
