@@ -71,6 +71,7 @@ s16 Setup_Face_X();
 s16 Setup_Face_Y();
 void Face_Control();
 void Face_1st();
+static bool process_face_mv_initial(void);
 void Face_2nd();
 void Face_3rd();
 void Face_4th();
@@ -468,7 +469,7 @@ void Face_1st() {
     }
 }
 
-void Face_2nd() {
+static bool process_face_mv_initial(void) {
     if (Select_Status[0] == 3 && Face_MV_Request == 0) {
         Face_No[0] = 3;
         Face_MV_Time = 1;
@@ -477,12 +478,20 @@ void Face_2nd() {
             Face_MV_Request = 2;
             bg_mvxy.a[0].sp = -0x90000;
             bg_mvxy.d[0].sp = -0x8000;
-            return;
+            return true;
         }
 
         Face_MV_Request = 1;
         bg_mvxy.a[0].sp = 0x90000;
         bg_mvxy.d[0].sp = 0x8000;
+        return true;
+    }
+
+    return false;
+}
+
+void Face_2nd() {
+    if (process_face_mv_initial()) {
         return;
     }
 
