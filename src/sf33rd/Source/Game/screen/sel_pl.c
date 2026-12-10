@@ -1347,6 +1347,49 @@ static void handle_case1_repeat(u16 sw, s16 PL_id) {
     }
 }
 
+static void handle_case0_dir_input(u16 sw, s16 PL_id) {
+    if (sw & SWK_RIGHT) {
+        set_case0_auto(PL_id, 8);
+        return;
+    }
+
+    if (sw & SWK_LEFT) {
+        set_case0_auto(PL_id, 4);
+        return;
+    }
+
+    if (sw & SWK_UP) {
+        set_case0_auto(PL_id, 1);
+        return;
+    }
+
+    if (sw & SWK_DOWN) {
+        set_case0_auto(PL_id, 2);
+    }
+}
+
+static bool process_case1_tick(u16 sw, s16 PL_id) {
+    if (sw != Auto_Cursor[PL_id]) {
+        Auto_No[PL_id] = 0;
+        return false;
+    }
+
+    if (Auto_Timer[PL_id] -= 1) {
+        return false;
+    }
+
+    Auto_Timer[PL_id] = Repeat_Time_Data[Auto_Index[PL_id]];
+    Auto_Index[PL_id]++;
+
+    if ((Auto_Index[PL_id]) > 2) {
+        Auto_Index[PL_id] = 2;
+    }
+
+    handle_case1_repeat(sw, PL_id);
+
+    return true;
+}
+
 void Auto_Repeat_Sub(s16 PL_id) {
     u16 sw;
 
@@ -1368,39 +1411,11 @@ void Auto_Repeat_Sub(s16 PL_id) {
 
     switch (Auto_No[PL_id]) {
     case 0:
-        if (sw & SWK_RIGHT) {
-            set_case0_auto(PL_id, 8);
-            break;
-        }
-
-        if (sw & SWK_LEFT) {
-            set_case0_auto(PL_id, 4);
-            break;
-        }
-
-        if (sw & SWK_UP) {
-            set_case0_auto(PL_id, 1);
-            break;
-        }
-
-        if (sw & SWK_DOWN) {
-            set_case0_auto(PL_id, 2);
-        }
-
+        handle_case0_dir_input(sw, PL_id);
         break;
 
     case 1:
-        if (sw != Auto_Cursor[PL_id]) {
-            Auto_No[PL_id] = 0;
-            break;
-        }
-
-        if (Auto_Timer[PL_id] -= 1) {
-            break;
-        }
-
-        handle_case1_repeat(sw, PL_id);
-
+        process_case1_tick(sw, PL_id);
         break;
     }
 }
