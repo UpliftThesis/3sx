@@ -1013,7 +1013,8 @@ static void process_player(s8 ix) {
         Player_move(&plw[ix], processed_lvbt(Convert_User_Setting(ix)));
     }
 
-    if (bg_app_stop == 0 && bg_app == 0 && set_field_hosei_flag(&plw[ix], scrr, 1) != 0) {
+    s32 bg_ok = bg_app_stop == 0 && bg_app == 0;
+    if (bg_ok && set_field_hosei_flag(&plw[ix], scrr, 1) != 0) {
         set_field_hosei_flag(&plw[ix], scrl, 0);
     }
 }
