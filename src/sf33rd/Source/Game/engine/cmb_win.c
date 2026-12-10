@@ -709,6 +709,8 @@ static s32 advance_phase_one_position(s8 PL, u8* pf);
 static s32 handle_timer_and_phase_two(s8 PL, u8* pf);
 static void detect_boundary_crossing(s8 PL, u8* pf);
 static s32 check_phase_transition_and_score(s8 PL, u8* pf);
+static bool mode_matches_arcade_condition(void);
+static bool should_reduce_score_after_point(s8 PLS);
 
 static void combo_window_trans_case1_body_true(s8 PL, u8* pf) {
     set_combo_message(PL, pf);
@@ -804,6 +806,14 @@ static void detect_boundary_crossing(s8 PL, u8* pf) {
     }
 }
 
+static bool mode_matches_arcade_condition(void) {
+    return !ArcadeBalance_IsEnabled() && Mode_Type == MODE_VERSUS;
+}
+
+static bool should_reduce_score_after_point(s8 PLS) {
+    return mode_matches_arcade_condition() || plw[PLS].wu.operator;
+}
+
 static s32 check_phase_transition_and_score(s8 PL, u8* pf) {
     if (!(Game_pause & 0x80) && ((*pf & 3) == 3)) {
         cmst_buff[PL][cst_read[PL]].routine_num++;
@@ -813,7 +823,7 @@ static s32 check_phase_transition_and_score(s8 PL, u8* pf) {
 
         SCORE_PLUS(PLS, cmst_buff[PL][cst_read[PL]].pts);
 
-        if ((!ArcadeBalance_IsEnabled() && Mode_Type == MODE_VERSUS) || plw[PLS].wu.operator) {
+        if (should_reduce_score_after_point(PLS)) {
             Score_Sub();
         }
     }
