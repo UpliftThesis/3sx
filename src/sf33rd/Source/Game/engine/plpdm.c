@@ -79,6 +79,9 @@ static void damage_case1_common(PLW* wk);
 static void damage_case2_set_flag(PLW* wk, void (*uf)(PLW*, s16, s16), s16 num, s16 dv);
 static void damage_case2_sky(PLW* wk, void (*uf)(PLW*, s16, s16), s16 num, s16 dv);
 static void damage_common_case3(PLW* wk);
+static void damage_12000_case0(PLW* wk);
+static void damage_12000_case1(PLW* wk);
+static int damage_12000_case2(PLW* wk);
 
 typedef struct {
     void (*case0_func)(PLW*);
@@ -527,50 +530,15 @@ void Damage_12000(PLW* wk) {
 
     switch (wk->wu.routine_no[3]) {
     case 0:
-        wk->wu.routine_no[3]++;
-        wk->wu.rl_flag = (wk->wu.dm_rl + 1) & 1;
-        wk->dm_ix = wk->as->char_ix + wk->wu.dm_attlv;
-        set_char_move_init(&wk->wu, 1, wk->dm_ix);
-        wk->dm_step_tbl = _dm_step_data[_select_hit_dsd[wk->wu.dm_impact][get_weight_point(&wk->wu)]];
-        wk->zuru_timer = 0;
-        wk->zuru_ix_counter = 0;
-
-        if (wk->wu.dm_attribute) {
-            setup_accessories(wk, wk->wu.pat_status);
-
-            if (wk->wu.dm_attribute != 2) {
-                effect_D9_init(wk, (u8)wk->wu.dm_attribute);
-            }
-        }
-
+        damage_12000_case0(wk);
         break;
 
     case 1:
-        wk->wu.routine_no[3]++;
-        setup_smoke_type(wk);
-
-        if (wk->wu.pat_status == 32) {
-            wk->wu.cmwk[14] = _damage_pause_table[1][wk->wu.dm_attlv];
-        } else {
-            wk->wu.cmwk[14] = _damage_pause_table[0][wk->wu.dm_attlv];
-        }
-        if (wk->wu.dm_jump_att_flag) {
-            wk->wu.cmwk[14] = _damage_pause_table[2][wk->wu.dm_attlv];
-        }
-
-        char_move_wca(&wk->wu);
-        add_dm_step_tbl(wk, 1);
+        damage_12000_case1(wk);
         break;
 
     case 2:
-        add_dm_step_tbl(wk, 1);
-
-        if (--wk->wu.cmwk[14] <= 0) {
-            wk->wu.routine_no[3]++;
-            char_move_wca(&wk->wu);
-            break;
-        }
-
+        if (damage_12000_case2(wk)) break;
         /* fallthrough */
 
     default:
@@ -581,6 +549,52 @@ void Damage_12000(PLW* wk) {
     if (wk->wu.cg_type == 0xFF || wk->wu.cg_type == 0x40) {
         wk->guard_flag = 0;
     }
+}
+
+static void damage_12000_case0(PLW* wk) {
+    wk->wu.routine_no[3]++;
+    wk->wu.rl_flag = (wk->wu.dm_rl + 1) & 1;
+    wk->dm_ix = wk->as->char_ix + wk->wu.dm_attlv;
+    set_char_move_init(&wk->wu, 1, wk->dm_ix);
+    wk->dm_step_tbl = _dm_step_data[_select_hit_dsd[wk->wu.dm_impact][get_weight_point(&wk->wu)]];
+    wk->zuru_timer = 0;
+    wk->zuru_ix_counter = 0;
+
+    if (wk->wu.dm_attribute) {
+        setup_accessories(wk, wk->wu.pat_status);
+
+        if (wk->wu.dm_attribute != 2) {
+            effect_D9_init(wk, (u8)wk->wu.dm_attribute);
+        }
+    }
+}
+
+static void damage_12000_case1(PLW* wk) {
+    wk->wu.routine_no[3]++;
+    setup_smoke_type(wk);
+
+    if (wk->wu.pat_status == 32) {
+        wk->wu.cmwk[14] = _damage_pause_table[1][wk->wu.dm_attlv];
+    } else {
+        wk->wu.cmwk[14] = _damage_pause_table[0][wk->wu.dm_attlv];
+    }
+    if (wk->wu.dm_jump_att_flag) {
+        wk->wu.cmwk[14] = _damage_pause_table[2][wk->wu.dm_attlv];
+    }
+
+    char_move_wca(&wk->wu);
+    add_dm_step_tbl(wk, 1);
+}
+
+static int damage_12000_case2(PLW* wk) {
+    add_dm_step_tbl(wk, 1);
+
+    if (--wk->wu.cmwk[14] <= 0) {
+        wk->wu.routine_no[3]++;
+        char_move_wca(&wk->wu);
+        return 1;
+    }
+    return 0;
 }
 
 static void damage_case0a(PLW* wk) {
