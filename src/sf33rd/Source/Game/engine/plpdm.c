@@ -1320,6 +1320,22 @@ void buttobi_add_y_check(PLW* wk) {
     }
 }
 
+static u8 compute_smoke_index(s16 total) {
+    if (total >= 80) {
+        return 3;
+    }
+    if (total >= 64) {
+        return 2;
+    }
+    if (total >= 48) {
+        return 1;
+    }
+    if (total >= 32) {
+        return 0;
+    }
+    return 0xFF;
+}
+
 void setup_smoke_type(PLW* wk) {
     s8* step_tbl;
     u8 ix;
@@ -1337,21 +1353,9 @@ void setup_smoke_type(PLW* wk) {
         total = -total;
     }
 
-    if (total >= 32) {
-        ix = 0;
+    ix = compute_smoke_index(total);
 
-        if (total >= 48) {
-            ix = 1;
-
-            if (total >= 64) {
-                ix = 2;
-
-                if (total >= 80) {
-                    ix = 3;
-                }
-            }
-        }
-
+    if (ix < 4) {
         effect_G6_init(&wk->wu, ix);
     }
 }
