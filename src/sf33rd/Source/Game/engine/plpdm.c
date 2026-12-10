@@ -1372,32 +1372,24 @@ void check_dmpat_to_dmpat(PLW* /* unused */) {
     // Do nothing
 }
 
-void set_dm_hos_flag_sky(PLW* wk) {
-    PLW* twk = (PLW*)wk->wu.target_adrs;
-    s16 disx = wk->wu.xyz[0].disp.pos - twk->wu.xyz[0].disp.pos;
+static bool is_opponent_target_state(PLW* twk) {
+    return twk->player_number == 0 && twk->wu.now_koc == 5 && twk->wu.char_index == 59;
+}
 
-    if (disx < 0) {
-        disx = -disx;
-    }
-
-    if (wk->wu.dm_work_id & 8) {
-        if (wk->wu.mvxy.a[1].real.h <= 0) {
-            if (disx > 96) {
-                return;
-            }
-        } else if (disx > 160) {
+static void check_first_block(PLW* wk, s16 disx) {
+    if (wk->wu.mvxy.a[1].real.h <= 0) {
+        if (disx > 96) {
             return;
         }
-
-        wk->dm_hos_flag = 1;
+    } else if (disx > 160) {
         return;
     }
 
-    if (!(wk->wu.dm_work_id & 1)) {
-        return;
-    }
+    wk->dm_hos_flag = 1;
+}
 
-    if (twk->player_number == 0 && twk->wu.now_koc == 5 && twk->wu.char_index == 59) {
+static void check_second_block(PLW* wk, s16 disx) {
+    if (is_opponent_target_state((PLW*)wk->wu.target_adrs)) {
         return;
     }
 
@@ -1410,6 +1402,26 @@ void set_dm_hos_flag_sky(PLW* wk) {
     }
 
     wk->dm_hos_flag = 1;
+}
+
+void set_dm_hos_flag_sky(PLW* wk) {
+    PLW* twk = (PLW*)wk->wu.target_adrs;
+    s16 disx = wk->wu.xyz[0].disp.pos - twk->wu.xyz[0].disp.pos;
+
+    if (disx < 0) {
+        disx = -disx;
+    }
+
+    if (wk->wu.dm_work_id & 8) {
+        check_first_block(wk, disx);
+        return;
+    }
+
+    if (!(wk->wu.dm_work_id & 1)) {
+        return;
+    }
+
+    check_second_block(wk, disx);
 }
 
 void set_dm_hos_flag_grd(PLW* wk) {
