@@ -82,6 +82,9 @@ static void damage_common_case3(PLW* wk);
 static void damage_12000_case0(PLW* wk);
 static void damage_12000_case1(PLW* wk);
 static int damage_12000_case2(PLW* wk);
+static void damage_24000_case_0(PLW* wk);
+static int damage_24000_is_bonus_char(PLW* wk);
+static int damage_24000_has_bonus_point(PLW* wk);
 
 typedef struct {
     void (*case0_func)(PLW*);
@@ -877,21 +880,32 @@ void Damage_23000(PLW* wk) {
     run_damage_routine(wk, &cfg);
 }
 
+static void damage_24000_case_0(PLW* wk) {
+    wk->wu.routine_no[3]++;
+    wk->wu.rl_flag = (wk->wu.dm_rl + 1) & 1;
+    wk->dm_step_tbl = _dm_step_data[_select_hit_dsd[wk->wu.dm_impact][get_weight_point(&wk->wu)]];
+
+    if (damage_24000_is_bonus_char(wk) && damage_24000_has_bonus_point(wk)) {
+        set_char_move_init(&wk->wu, 1, 0x45);
+    } else {
+        wk->zuru_timer = 0;
+        wk->zuru_ix_counter = 0;
+        set_char_move_init(&wk->wu, 1, wk->as->char_ix);
+    }
+}
+
+static int damage_24000_is_bonus_char(PLW* wk) {
+    return wk->as->char_ix == 0x44;
+}
+
+static int damage_24000_has_bonus_point(PLW* wk) {
+    return wk->dm_point == 2 || wk->dm_point == 3;
+}
+
 void Damage_24000(PLW* wk) {
     switch (wk->wu.routine_no[3]) {
     case 0:
-        wk->wu.routine_no[3]++;
-        wk->wu.rl_flag = (wk->wu.dm_rl + 1) & 1;
-        wk->dm_step_tbl = _dm_step_data[_select_hit_dsd[wk->wu.dm_impact][get_weight_point(&wk->wu)]];
-
-        if (wk->as->char_ix == 0x44 && (wk->dm_point == 2 || wk->dm_point == 3)) {
-            set_char_move_init(&wk->wu, 1, 0x45);
-        } else {
-            wk->zuru_timer = 0;
-            wk->zuru_ix_counter = 0;
-            set_char_move_init(&wk->wu, 1, wk->as->char_ix);
-        }
-
+        damage_24000_case_0(wk);
         break;
 
     case 1:
