@@ -25,9 +25,78 @@ void EFFK6_SUDDENLY(WORK_Other* ewk);
 void EFFK6_KILL(WORK_Other* ewk);
 void EFFK6_MOVE(WORK_Other* ewk);
 void Setup_1st_PosK6(WORK_Other* ewk, s16 Who, s16 Play_Style);
+static void setup_character_initialization(WORK_Other* ewk);
+static bool advance_sliding_state(WORK_Other* ewk);
 s16 Get_PosK6(WORK_Other* ewk, s16 Who, s16 Get_Type, s16 Play_Style);
 void Setup_CharK6(WORK_Other* ewk, s16 dm_vital);
 s16 Setup_K6_Index(WORK_Other* ewk);
+
+static void setup_character_initialization(WORK_Other* ewk) {
+    s16 xx;
+
+    if (ewk->wu.dir_old == 27 || ewk->wu.dir_old == 28) {
+        xx = ID_of_Face[Cursor_Y[ewk->master_id]][Cursor_X[ewk->master_id]];
+        Setup_1st_PosK6(ewk, xx, Play_Type);
+    } else {
+        xx = ewk->wu.dir_step;
+        Setup_1st_PosK6(ewk, xx, Play_Type);
+
+        if (ewk->wu.direction == 25 && xx != 0) {
+            ewk->wu.xyz[0].disp.pos += 8;
+            ewk->wu.hit_quake += 8;
+
+            if (ewk->wu.mvxy.a[0].sp > 0) {
+                ewk->wu.xyz[0].disp.pos += 8;
+                ewk->wu.hit_quake += 8;
+            }
+        }
+    }
+}
+
+static bool advance_sliding_state(WORK_Other* ewk) {
+    ewk->wu.xyz[0].cal += ewk->wu.mvxy.a[0].sp;
+    ewk->wu.mvxy.a[0].sp += ewk->wu.mvxy.d[0].sp;
+
+    if (0 < ewk->wu.mvxy.a[0].sp) {
+        if (ewk->wu.hit_quake <= ewk->wu.xyz[0].disp.pos) {
+            if (Order[ewk->wu.dir_old] == ewk->wu.routine_no[0]) {
+                Order[ewk->wu.dir_old] = 0;
+            }
+
+            ewk->wu.xyz[0].disp.pos = ewk->wu.hit_quake;
+
+            if (ewk->wu.dir_old < 31) {
+                Order[ewk->wu.dir_old] = 4;
+                ewk->wu.routine_no[0] = 4;
+                ewk->wu.routine_no[6] = 0;
+                return true;
+            }
+
+            ewk->wu.routine_no[0] = 0;
+        }
+
+        return true;
+    }
+
+    if (ewk->wu.hit_quake >= ewk->wu.xyz[0].disp.pos) {
+        if (Order[ewk->wu.dir_old] == ewk->wu.routine_no[0]) {
+            Order[ewk->wu.dir_old] = 0;
+        }
+
+        ewk->wu.xyz[0].disp.pos = ewk->wu.hit_quake;
+
+        if (ewk->wu.dir_old < 31) {
+            Order[ewk->wu.dir_old] = 4;
+            ewk->wu.routine_no[0] = 4;
+            ewk->wu.routine_no[6] = 0;
+            return true;
+        }
+
+        ewk->wu.routine_no[0] = 0;
+    }
+
+    return false;
+}
 
 void (*const EFFK6_Jmp_Tbl[6])() = {
     EFFK6_WAIT, EFFK6_SLIDE_IN, EFFK6_SLIDE_OUT, EFFK6_SUDDENLY, EFFK6_MOVE, EFFK6_KILL
@@ -47,9 +116,7 @@ void EFFK6_WAIT(WORK_Other* ewk) {
 }
 
 void EFFK6_SLIDE_IN(WORK_Other* ewk) {
-    s16 xx;
-
-    if ((Order[ewk->wu.dir_old]) == 5) {
+    if (Order[ewk->wu.dir_old] == 5) {
         ewk->wu.routine_no[0] = 5;
         ewk->wu.routine_no[1] = 0;
         return;
@@ -64,67 +131,14 @@ void EFFK6_SLIDE_IN(WORK_Other* ewk) {
         ewk->wu.routine_no[1]++;
         ewk->wu.disp_flag = 1;
 
-        if (ewk->wu.dir_old == 27 || ewk->wu.dir_old == 28) {
-            xx = ID_of_Face[Cursor_Y[ewk->master_id]][Cursor_X[ewk->master_id]];
-            Setup_1st_PosK6(ewk, xx, Play_Type);
-        } else {
-            xx = ewk->wu.dir_step;
-            Setup_1st_PosK6(ewk, xx, Play_Type);
-
-            if (ewk->wu.direction == 25 && xx != 0) {
-                ewk->wu.xyz[0].disp.pos += 8;
-                ewk->wu.hit_quake += 8;
-
-                if (ewk->wu.mvxy.a[0].sp > 0) {
-                    ewk->wu.xyz[0].disp.pos += 8;
-                    ewk->wu.hit_quake += 8;
-                }
-            }
-        }
+        setup_character_initialization(ewk);
 
         set_char_move_init2(&ewk->wu, 0, ewk->wu.char_index, ewk->wu.dir_step + 1, 0);
         break;
 
     default:
-        ewk->wu.xyz[0].cal += ewk->wu.mvxy.a[0].sp;
-        ewk->wu.mvxy.a[0].sp += ewk->wu.mvxy.d[0].sp;
-
-        if (0 < ewk->wu.mvxy.a[0].sp) {
-            if (ewk->wu.hit_quake <= ewk->wu.xyz[0].disp.pos) {
-                if (Order[ewk->wu.dir_old] == ewk->wu.routine_no[0]) {
-                    Order[ewk->wu.dir_old] = 0;
-                }
-
-                ewk->wu.xyz[0].disp.pos = ewk->wu.hit_quake;
-
-                if (ewk->wu.dir_old < 31) {
-                    Order[ewk->wu.dir_old] = 4;
-                    ewk->wu.routine_no[0] = 4;
-                    ewk->wu.routine_no[6] = 0;
-                    break;
-                }
-
-                ewk->wu.routine_no[0] = 0;
-            }
-
+        if (advance_sliding_state(ewk)) {
             break;
-        }
-
-        if (ewk->wu.hit_quake >= ewk->wu.xyz[0].disp.pos) {
-            if (Order[ewk->wu.dir_old] == ewk->wu.routine_no[0]) {
-                Order[ewk->wu.dir_old] = 0;
-            }
-
-            ewk->wu.xyz[0].disp.pos = ewk->wu.hit_quake;
-
-            if (ewk->wu.dir_old < 31) {
-                Order[ewk->wu.dir_old] = 4;
-                ewk->wu.routine_no[0] = 4;
-                ewk->wu.routine_no[6] = 0;
-                break;
-            }
-
-            ewk->wu.routine_no[0] = 0;
         }
 
         break;
