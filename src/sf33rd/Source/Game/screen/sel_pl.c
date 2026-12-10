@@ -133,6 +133,7 @@ u8 Setup_Battle_Country();
 static void sel_arts_attack_menu(s16 PL_id);
 static s32 sel_arts_plate_check(s16 PL_id);
 static void sel_arts_move_submenu(s16 PL_id, s8 mode, s8 delta);
+static s32 sel_arts_available(s16 PL_id);
 
 u8 SEL_PL_X;
 s16 Play_Type_1st;
@@ -1520,22 +1521,26 @@ static void sel_arts_move_submenu(s16 PL_id, s8 mode, s8 delta) {
     }
 }
 
+static s32 sel_arts_available(s16 PL_id) {
+    if (Sel_Arts_Complete[PL_id]) {
+        return 0;
+    }
+    if (Moving_Plate_Counter[PL_id]) {
+        return 0;
+    }
+    if (Moving_Plate[PL_id]) {
+        return 0;
+    }
+    if (sel_arts_plate_check(PL_id)) {
+        return 0;
+    }
+    return 1;
+}
+
 void Sel_Arts_Sub(s16 PL_id, u16 sw, u16 /* unused */) {
     u16 lever_sw;
 
-    if (Sel_Arts_Complete[PL_id]) {
-        return;
-    }
-
-    if (Moving_Plate_Counter[PL_id]) {
-        return;
-    }
-
-    if (Moving_Plate[PL_id]) {
-        return;
-    }
-
-    if (sel_arts_plate_check(PL_id)) {
+    if (!sel_arts_available(PL_id)) {
         return;
     }
 
