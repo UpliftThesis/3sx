@@ -73,6 +73,7 @@ static void handle_both_players_result(bool *cont);
 static bool can_lone_player_resurrect(s8 ix);
 static bool both_can_resurrect();
 s32 check_sa_resurrection(PLW* wk);
+static s32 nekorobi_pattern(s8 ix);
 s16 nekorobi_check(s8 ix);
 s16 footwork_check(s8 ix);
 void setup_gouki_wins();
@@ -1284,14 +1285,12 @@ s32 check_sa_type_rebirth(PLW* wk) { // 🟢
     return 1;
 }
 
-s16 nekorobi_check(s8 ix) { // 🟢
-    s16 rnum = 0;
+static s32 nekorobi_pattern(s8 ix) {
+    return (plw[ix].wu.routine_no[1] == 1) && (plw[ix].wu.routine_no[2] == 0) && (plw[ix].wu.routine_no[3] > 2);
+}
 
-    if ((plw[ix].wu.routine_no[1] == 1) && (plw[ix].wu.routine_no[2] == 0) && (plw[ix].wu.routine_no[3] > 2)) {
-        rnum = 1;
-    }
-
-    return rnum;
+s16 nekorobi_check(s8 ix) {
+    return !!nekorobi_pattern(ix);
 }
 
 s16 footwork_check(s8 ix) {
