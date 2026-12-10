@@ -131,6 +131,8 @@ s32 Check_Boss(s16 PL_id);
 u8 Setup_Battle_Country();
 
 static void sel_arts_attack_menu(s16 PL_id);
+static s32 sel_arts_plate_check(s16 PL_id);
+static void sel_arts_move_submenu(s16 PL_id, s8 mode, s8 delta);
 
 u8 SEL_PL_X;
 s16 Play_Type_1st;
@@ -1491,6 +1493,33 @@ static void sel_arts_attack_menu(s16 PL_id) {
     Used_char[PL_id] = My_char[PL_id];
 }
 
+static s32 sel_arts_plate_check(s16 PL_id) {
+    if (Plate_Disposal_No[PL_id][0] != 0) {
+        return 1;
+    }
+    if (Plate_Disposal_No[PL_id][1] != 0) {
+        return 1;
+    }
+    if (Plate_Disposal_No[PL_id][2] != 0) {
+        return 1;
+    }
+    return 0;
+}
+
+static void sel_arts_move_submenu(s16 PL_id, s8 mode, s8 delta) {
+    Sound_SE(ID + 96);
+    Moving_Plate[PL_id] = mode;
+    Moving_Plate_Counter[PL_id] = 3;
+    OK_Priority[PL_id] = 0;
+
+    Arts_Y[PL_id] += delta;
+    if (delta > 0 && Arts_Y[PL_id] > 2) {
+        Arts_Y[PL_id] = 0;
+    } else if (delta < 0 && Arts_Y[PL_id] < 0) {
+        Arts_Y[PL_id] = 2;
+    }
+}
+
 void Sel_Arts_Sub(s16 PL_id, u16 sw, u16 /* unused */) {
     u16 lever_sw;
 
@@ -1506,7 +1535,7 @@ void Sel_Arts_Sub(s16 PL_id, u16 sw, u16 /* unused */) {
         return;
     }
 
-    if (Plate_Disposal_No[PL_id][0] != 0 || Plate_Disposal_No[PL_id][1] != 0 || Plate_Disposal_No[PL_id][2] != 0) {
+    if (sel_arts_plate_check(PL_id)) {
         return;
     }
 
@@ -1521,25 +1550,11 @@ void Sel_Arts_Sub(s16 PL_id, u16 sw, u16 /* unused */) {
     }
 
     if (sw & SWK_DOWN) {
-        Sound_SE(ID + 96);
-        Moving_Plate[PL_id] = 2;
-        Moving_Plate_Counter[PL_id] = 3;
-        OK_Priority[PL_id] = 0;
-
-        if ((Arts_Y[PL_id] += 1) > 2) {
-            Arts_Y[PL_id] = 0;
-        }
+        sel_arts_move_submenu(PL_id, 2, 1);
     }
 
     if (sw & SWK_UP) {
-        Sound_SE(ID + 96);
-        Moving_Plate[PL_id] = 1;
-        Moving_Plate_Counter[PL_id] = 3;
-        OK_Priority[PL_id] = 0;
-
-        if ((Arts_Y[PL_id] -= 1) < 0) {
-            Arts_Y[PL_id] = 2;
-        }
+        sel_arts_move_submenu(PL_id, 1, -1);
     }
 
     if (sw & SWK_ATTACKS) {
