@@ -315,57 +315,48 @@ void Setup_1st_PosK6(WORK_Other* ewk, s16 Who, s16 Play_Style) {
     }
 }
 
-s16 Get_PosK6(WORK_Other* ewk, s16 Who, s16 Get_Type, s16 Play_Style) {
-    if (ewk->master_id == 0) {
-        switch (ewk->wu.direction) {
-        default:
-        case 25:
-        case 29:
-            Who += chkNameAkuma(Who, 9);
-            Who += chkNameSuv(Who, 2);
-            return Name_Cover_Pos_Data[ewk->master_id][Play_Style][Who][Get_Type];
-
-        case 31:
-        case 35:
-            if (Play_Style == 1) {
-                if (Get_Type == 0) {
-                    return -160;
-                } else {
-                    return 44;
-                }
-            } else {
-                if (Get_Type == 0) {
-                    return -152;
-                } else {
-                    return 208;
-                }
-            }
+static s16 calc_specific_pos(s16 get_type, s16 play_style,
+                             bool master_id_zero) {
+    if (play_style == 1) {
+        if (get_type == 0) {
+            return master_id_zero ? -160 : 160;
+        } else {
+            return master_id_zero ? 44 : 189;
         }
     } else {
-        switch (ewk->wu.direction) {
-        default:
-        case 25:
-        case 29:
-            Who += chkNameAkuma(Who, 9);
-            return Name_Cover_Pos_Data[ewk->master_id][Play_Style][Who][Get_Type];
-
-        case 31:
-        case 35:
-            if (Play_Style == 1) {
-                if (Get_Type == 0) {
-                    return 160;
-                } else {
-                    return 189;
-                }
-            } else {
-                if (Get_Type == 0) {
-                    return -152;
-                } else {
-                    return 208;
-                }
-            }
+        if (get_type == 0) {
+            return -152;
+        } else {
+            return 208;
         }
     }
+}
+
+static void get_generic_direction_pos(s16 who, s16 get_type, s16 play_style,
+                                      bool master_id_zero, s16* out) {
+    s16 w = who + chkNameAkuma(who, 9);
+    if (master_id_zero) {
+        w += chkNameSuv(who, 2);
+    }
+    *out = Name_Cover_Pos_Data[master_id_zero ? 0 : 1][play_style][w][get_type];
+}
+
+s16 Get_PosK6(WORK_Other* ewk, s16 Who, s16 Get_Type, s16 Play_Style) {
+    s16 pos;
+    switch (ewk->wu.direction) {
+    default:
+    case 25:
+    case 29:
+        get_generic_direction_pos(Who, Get_Type, Play_Style,
+                                  ewk->master_id == 0, &pos);
+        break;
+    case 31:
+    case 35:
+        pos = calc_specific_pos(Get_Type, Play_Style,
+                                ewk->master_id == 0);
+        break;
+    }
+    return pos;
 }
 
 void Setup_CharK6(WORK_Other* ewk, s16 dm_vital) {
