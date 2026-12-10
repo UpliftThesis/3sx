@@ -1315,6 +1315,38 @@ void Sel_PL_Sub_CD(s16 PL_id) {
     } while (!permission_player[Present_Mode].ok[Face_Cursor_Data[Cursor_Y[PL_id]][Cursor_X[PL_id]]]);
 }
 
+static void set_case0_auto(s16 PL_id, u16 dir_val) {
+    Auto_No[PL_id] = 1;
+    Auto_Cursor[PL_id] = dir_val;
+    Auto_Timer[PL_id] = Repeat_Time_Data[0];
+    Auto_Index[PL_id] = 1;
+}
+
+static void handle_case1_repeat(u16 sw, s16 PL_id) {
+    Auto_Timer[PL_id] = Repeat_Time_Data[Auto_Index[PL_id]];
+    Auto_Index[PL_id]++;
+
+    if ((Auto_Index[PL_id]) > 2) {
+        Auto_Index[PL_id] = 2;
+    }
+
+    if (sw & SWK_RIGHT) {
+        Sel_PL_Sub_CR(PL_id);
+    }
+
+    if (sw & SWK_LEFT) {
+        Sel_PL_Sub_CL(PL_id);
+    }
+
+    if (sw & SWK_UP) {
+        Sel_PL_Sub_CU(PL_id);
+    }
+
+    if (sw & SWK_DOWN) {
+        Sel_PL_Sub_CD(PL_id);
+    }
+}
+
 void Auto_Repeat_Sub(s16 PL_id) {
     u16 sw;
 
@@ -1337,34 +1369,22 @@ void Auto_Repeat_Sub(s16 PL_id) {
     switch (Auto_No[PL_id]) {
     case 0:
         if (sw & SWK_RIGHT) {
-            Auto_No[PL_id] = 1;
-            Auto_Cursor[PL_id] = 8;
-            Auto_Timer[PL_id] = Repeat_Time_Data[0];
-            Auto_Index[PL_id] = 1;
+            set_case0_auto(PL_id, 8);
             break;
         }
 
         if (sw & SWK_LEFT) {
-            Auto_No[PL_id] = 1;
-            Auto_Cursor[PL_id] = 4;
-            Auto_Timer[PL_id] = Repeat_Time_Data[0];
-            Auto_Index[PL_id] = 1;
+            set_case0_auto(PL_id, 4);
             break;
         }
 
         if (sw & SWK_UP) {
-            Auto_No[PL_id] = 1;
-            Auto_Cursor[PL_id] = 1;
-            Auto_Timer[PL_id] = Repeat_Time_Data[0];
-            Auto_Index[PL_id] = 1;
+            set_case0_auto(PL_id, 1);
             break;
         }
 
         if (sw & SWK_DOWN) {
-            Auto_No[PL_id] = 1;
-            Auto_Cursor[PL_id] = 2;
-            Auto_Timer[PL_id] = Repeat_Time_Data[0];
-            Auto_Index[PL_id] = 1;
+            set_case0_auto(PL_id, 2);
         }
 
         break;
@@ -1379,28 +1399,7 @@ void Auto_Repeat_Sub(s16 PL_id) {
             break;
         }
 
-        Auto_Timer[PL_id] = Repeat_Time_Data[Auto_Index[PL_id]];
-        Auto_Index[PL_id]++;
-
-        if ((Auto_Index[PL_id]) > 2) {
-            Auto_Index[PL_id] = 2;
-        }
-
-        if (sw & SWK_RIGHT) {
-            Sel_PL_Sub_CR(PL_id);
-        }
-
-        if (sw & SWK_LEFT) {
-            Sel_PL_Sub_CL(PL_id);
-        }
-
-        if (sw & SWK_UP) {
-            Sel_PL_Sub_CU(PL_id);
-        }
-
-        if (sw & SWK_DOWN) {
-            Sel_PL_Sub_CD(PL_id);
-        }
+        handle_case1_repeat(sw, PL_id);
 
         break;
     }
