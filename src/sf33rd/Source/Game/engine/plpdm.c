@@ -702,57 +702,72 @@ void Damage_16000(PLW* wk) {
     }
 }
 
+static void damage_17000_case_0(PLW* wk) {
+    wk->wu.routine_no[3]++;
+    wk->wu.rl_flag = (wk->wu.dm_rl + 1) & 1;
+    set_char_move_init(&wk->wu, 6, wk->as->char_ix);
+    check_dmpat_to_dmpat(wk);
+    buttobi_add_y_check(wk);
+    setup_butt_own_data(&wk->wu);
+    cal_initial_speed_y(&wk->wu, _buttobi_time_table[wk->as->char_ix][wk->wu.dm_attlv], wk->wu.xyz[1].disp.pos);
+    get_sky_dm_timer(wk);
+}
+
+static void damage_17000_case_1(PLW* wk) {
+    wk->wu.routine_no[3]++;
+    char_move_wca_init(&wk->wu);
+    wk->wu.cmwk[14] = _damage_pause_table[3][wk->wu.dm_attlv];
+}
+
+static void damage_17000_case_2(PLW* wk) {
+    jumping_union_process(&wk->wu, 3);
+    set_dm_hos_flag_sky(wk);
+
+    if (wk->wu.cg_ja.boix == 0) {
+        wk->guard_flag = 0;
+    }
+
+    if (wk->wu.routine_no[3] == 3) {
+        wk->guard_flag = 0;
+        wk->tsukamarenai_flag = 7;
+        combo_rp_clear_check(wk->wu.id);
+        return;
+    }
+
+    if (wk->wu.cmwk[14] > 0 && --wk->wu.cmwk[14] == 0) {
+        char_move_wca(&wk->wu);
+    }
+
+    if (!(wk->spmv_ng_flag & DIP_AUTO_AIR_RECOVERY_DISABLED) && wk->wu.mvxy.a[1].real.h < -2) {
+        wk->wu.routine_no[1] = 0;
+        wk->wu.routine_no[2] = 23;
+        wk->wu.routine_no[3] = 1;
+        exset_char_move_init(&wk->wu, wk->wu.now_koc, dm17_to_nm23_change[wk->player_number]);
+    }
+
+    wk->tsukamarenai_flag = 7;
+}
+
+static void damage_17000_case_3(PLW* wk) {
+    char_move(&wk->wu);
+    wk->guard_flag = 0;
+}
+
 void Damage_17000(PLW* wk) {
     switch (wk->wu.routine_no[3]) {
     case 0:
-        wk->wu.routine_no[3]++;
-        wk->wu.rl_flag = (wk->wu.dm_rl + 1) & 1;
-        set_char_move_init(&wk->wu, 6, wk->as->char_ix);
-        check_dmpat_to_dmpat(wk);
-        buttobi_add_y_check(wk);
-        setup_butt_own_data(&wk->wu);
-        cal_initial_speed_y(&wk->wu, _buttobi_time_table[wk->as->char_ix][wk->wu.dm_attlv], wk->wu.xyz[1].disp.pos);
-        get_sky_dm_timer(wk);
+        damage_17000_case_0(wk);
         break;
 
     case 1:
-        wk->wu.routine_no[3]++;
-        char_move_wca_init(&wk->wu);
-        wk->wu.cmwk[14] = _damage_pause_table[3][wk->wu.dm_attlv];
+        damage_17000_case_1(wk);
         /* fallthrough */
-
     case 2:
-        jumping_union_process(&wk->wu, 3);
-        set_dm_hos_flag_sky(wk);
-
-        if (wk->wu.cg_ja.boix == 0) {
-            wk->guard_flag = 0;
-        }
-
-        if (wk->wu.routine_no[3] == 3) {
-            wk->guard_flag = 0;
-            wk->tsukamarenai_flag = 7;
-            combo_rp_clear_check(wk->wu.id);
-            break;
-        }
-
-        if (wk->wu.cmwk[14] > 0 && --wk->wu.cmwk[14] == 0) {
-            char_move_wca(&wk->wu);
-        }
-
-        if (!(wk->spmv_ng_flag & DIP_AUTO_AIR_RECOVERY_DISABLED) && wk->wu.mvxy.a[1].real.h < -2) {
-            wk->wu.routine_no[1] = 0;
-            wk->wu.routine_no[2] = 23;
-            wk->wu.routine_no[3] = 1;
-            exset_char_move_init(&wk->wu, wk->wu.now_koc, dm17_to_nm23_change[wk->player_number]);
-        }
-
-        wk->tsukamarenai_flag = 7;
+        damage_17000_case_2(wk);
         break;
 
     case 3:
-        char_move(&wk->wu);
-        wk->guard_flag = 0;
+        damage_17000_case_3(wk);
         break;
     }
 }
