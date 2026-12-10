@@ -475,12 +475,15 @@ void SCORE_PLUS(s8 PL, u32 PTS) { // 🟡
     }
 }
 
-static void handle_stock_full(s8 PL, s8 KIND, s8 PLS, u32 score);
 static void compute_score_digits(u32 pts, CMST_BUFF* entry);
 static int check_versus_mode(void);
 static s8 get_pts_flag_value(s8 PL, s8 PLS);
 static u32 calc_basic_kind_score(s8 KIND, u32 base_score);
 static void calc_special_kind_score(s8 KIND, s8 PLS, CMST_BUFF* entry, u32* score_ptr);
+static u32 calc_stock_full_score(u32 score, s8 KIND, s8 PLS);
+static s8 is_arcade_disabled_and_versus(void);
+static s8 should_sub_score(s8 PLS);
+static void handle_stock_full(s8 PL, s8 KIND, s8 PLS, u32 score);
 
 void combo_window_push(s8 PL, s8 KIND) {
     u32 score;
@@ -586,7 +589,7 @@ static void calc_special_kind_score(s8 KIND, s8 PLS, CMST_BUFF* entry, u32* scor
     }
 }
 
-static void handle_stock_full(s8 PL, s8 KIND, s8 PLS, u32 score) {
+static u32 calc_stock_full_score(u32 score, s8 KIND, s8 PLS) {
     switch (KIND) {
     case 2:
         if (sa_kind == 2) {
@@ -613,6 +616,19 @@ static void handle_stock_full(s8 PL, s8 KIND, s8 PLS, u32 score) {
         score = paring_counter[PLS] * 100;
         break;
     }
+    return score;
+}
+
+static s8 is_arcade_disabled_and_versus(void) {
+    return !ArcadeBalance_IsEnabled() && Mode_Type == MODE_VERSUS;
+}
+
+static s8 should_sub_score(s8 PLS) {
+    return is_arcade_disabled_and_versus() || plw[PLS].wu.operator;
+}
+
+static void handle_stock_full(s8 PL, s8 KIND, s8 PLS, u32 score) {
+    score = calc_stock_full_score(score, KIND, PLS);
 
     if (score >= 1000000) {
         score = 999900;
@@ -620,7 +636,7 @@ static void handle_stock_full(s8 PL, s8 KIND, s8 PLS, u32 score) {
 
     SCORE_PLUS(PLS, score);
 
-    if ((!ArcadeBalance_IsEnabled() && Mode_Type == MODE_VERSUS) || plw[PLS].wu.operator) {
+    if (should_sub_score(PLS)) {
         Score_Sub();
     }
 }
