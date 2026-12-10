@@ -70,6 +70,9 @@ void setup_smoke_type(PLW* wk);
 s32 remake_initial_speeds(WORK* wk);
 s32 setup_kuuchuu_nmdm(PLW* wk);
 
+static void apply_damage_case(WORK* wk, s16 ix, s32 ay);
+static void apply_normal_case(WORK* wk, s32 ay, s32 dy);
+
 static void damage_case0a(PLW* wk);
 static void damage_case0b(PLW* wk);
 static void damage_case1_common(PLW* wk);
@@ -444,6 +447,54 @@ void Damage_07000(PLW* wk) {
     }
 }
 
+static void apply_damage_case(WORK* wk, s16 ix, s32 ay) {
+    switch (ix) {
+    case 0:
+        wk->mvxy.a[0].sp = (wk->mvxy.a[0].sp * 80) / 100;
+        wk->mvxy.a[1].sp = (wk->mvxy.a[1].sp * 120) / 100;
+        cal_initial_speed_y(wk, ris_data_table[0][wk->dm_attlv], wk->xyz[1].disp.pos);
+        wk->mvxy.a[1].sp += (ay * 60) / 100;
+        break;
+
+    case 1:
+        wk->mvxy.a[0].sp = (wk->mvxy.a[0].sp * 75) / 100;
+        wk->mvxy.a[1].sp = (wk->mvxy.a[1].sp * 100) / 100;
+        cal_initial_speed_y(wk, ris_data_table[1][wk->dm_attlv], wk->xyz[1].disp.pos);
+        wk->mvxy.a[1].sp += (ay * 35) / 100;
+        break;
+
+    case 2:
+        wk->mvxy.a[0].sp = (wk->mvxy.a[0].sp * 70) / 100;
+        wk->mvxy.a[1].sp = (wk->mvxy.a[1].sp * 80) / 100;
+        cal_initial_speed_y(wk, ris_data_table[2][wk->dm_attlv], wk->xyz[1].disp.pos);
+        wk->mvxy.a[1].sp += (ay * 20) / 100;
+        break;
+
+    case 3:
+        wk->mvxy.a[0].sp = (wk->mvxy.a[0].sp * 80) / 100;
+        wk->mvxy.a[1].sp = (wk->mvxy.a[1].sp - 0x8000) - 0x8000;
+        wk->mvxy.a[1].sp += (ay * 10) / 100;
+        break;
+
+    default:
+        wk->mvxy.a[0].sp = (wk->mvxy.a[0].sp * 90) / 100;
+        wk->mvxy.a[1].sp = wk->mvxy.a[1].sp + 0xFFFE0000;
+        break;
+    }
+}
+
+static void apply_normal_case(WORK* wk, s32 ay, s32 dy) {
+    wk->mvxy.a[0].sp = (wk->mvxy.a[0].sp * 120) / 100;
+
+    if (ay >= 0) {
+        wk->mvxy.a[1].sp = ay;
+    } else {
+        wk->mvxy.a[1].sp = (ay * 60) / 100;
+    }
+
+    wk->mvxy.d[1].sp = dy;
+}
+
 s32 remake_initial_speeds(WORK* wk) {
     s16 ix;
     s32 ay = wk->mvxy.a[1].sp;
@@ -457,49 +508,9 @@ s32 remake_initial_speeds(WORK* wk) {
     ix = dir32_guard_air[cal_move_dir_forecast(wk, 5)];
 
     if (wk->dm_attlv) {
-        switch (ix) {
-        case 0:
-            wk->mvxy.a[0].sp = (wk->mvxy.a[0].sp * 80) / 100;
-            wk->mvxy.a[1].sp = (wk->mvxy.a[1].sp * 120) / 100;
-            cal_initial_speed_y(wk, ris_data_table[0][wk->dm_attlv], wk->xyz[1].disp.pos);
-            wk->mvxy.a[1].sp += (ay * 60) / 100;
-            break;
-
-        case 1:
-            wk->mvxy.a[0].sp = (wk->mvxy.a[0].sp * 75) / 100;
-            wk->mvxy.a[1].sp = (wk->mvxy.a[1].sp * 100) / 100;
-            cal_initial_speed_y(wk, ris_data_table[1][wk->dm_attlv], wk->xyz[1].disp.pos);
-            wk->mvxy.a[1].sp += (ay * 35) / 100;
-            break;
-
-        case 2:
-            wk->mvxy.a[0].sp = (wk->mvxy.a[0].sp * 70) / 100;
-            wk->mvxy.a[1].sp = (wk->mvxy.a[1].sp * 80) / 100;
-            cal_initial_speed_y(wk, ris_data_table[2][wk->dm_attlv], wk->xyz[1].disp.pos);
-            wk->mvxy.a[1].sp += (ay * 20) / 100;
-            break;
-
-        case 3:
-            wk->mvxy.a[0].sp = (wk->mvxy.a[0].sp * 80) / 100;
-            wk->mvxy.a[1].sp = (wk->mvxy.a[1].sp - 0x8000) - 0x8000;
-            wk->mvxy.a[1].sp += (ay * 10) / 100;
-            break;
-
-        default:
-            wk->mvxy.a[0].sp = (wk->mvxy.a[0].sp * 90) / 100;
-            wk->mvxy.a[1].sp = wk->mvxy.a[1].sp + 0xFFFE0000;
-            break;
-        }
+        apply_damage_case(wk, ix, ay);
     } else {
-        wk->mvxy.a[0].sp = (wk->mvxy.a[0].sp * 120) / 100;
-
-        if (ay >= 0) {
-            wk->mvxy.a[1].sp = ay;
-        } else {
-            wk->mvxy.a[1].sp = (ay * 60) / 100;
-        }
-
-        wk->mvxy.d[1].sp = dy;
+        apply_normal_case(wk, ay, dy);
     }
 
     if ((wk->xyz[1].disp.pos < 12) && (cal_move_quantity3(wk, 3) <= 0)) {
