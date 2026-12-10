@@ -366,6 +366,36 @@ void Damage_04000(PLW* wk) {
         break;
     }
 }
+static void damage_07000_case_2_common_init(PLW* wk) {
+    wk->wu.routine_no[3]++;
+    jumping_union_process(&wk->wu, 3);
+    set_dm_hos_flag_grd(wk);
+    add_dm_step_tbl(wk, 0);
+    wk->wu.cmwk[14]--;
+}
+static bool damage_07000_case_2_advance(PLW* wk) {
+    if (wk->wu.routine_no[3] == 3) {
+        if (wk->wu.cmwk[14] <= 0) {
+            wk->wu.cmwk[14] = 1;
+        }
+
+        wk->wu.routine_no[2] = 5;
+        wk->wu.routine_no[3] = 2;
+        setup_smoke_type(wk);
+        return true;
+    }
+    return false;
+}
+static void damage_07000_case_2_finish(PLW* wk) {
+    if (wk->wu.cmwk[14] <= 0) {
+        wk->wu.routine_no[1] = 0;
+        wk->wu.routine_no[2] = 38;
+        wk->wu.routine_no[3] = 1;
+        wk->wu.cg_type = 0;
+        wk->wu.cg_next_ix = 0;
+        char_move_wca(&wk->wu);
+    }
+}
 void Damage_07000(PLW* wk) {
     wk->guard_flag = 0;
     wk->guard_chuu = guard_kind[wk->wu.routine_no[2] - 4];
@@ -402,31 +432,10 @@ void Damage_07000(PLW* wk) {
         /* fallthrough */
 
     case 2:
-        jumping_union_process(&wk->wu, 3);
-        set_dm_hos_flag_grd(wk);
-        add_dm_step_tbl(wk, 0);
-        wk->wu.cmwk[14]--;
-
-        if (wk->wu.routine_no[3] == 3) {
-            if (wk->wu.cmwk[14] <= 0) {
-                wk->wu.cmwk[14] = 1;
-            }
-
-            wk->wu.routine_no[2] = 5;
-            wk->wu.routine_no[3] = 2;
-            setup_smoke_type(wk);
-            break;
+        damage_07000_case_2_common_init(wk);
+        if (!damage_07000_case_2_advance(wk)) {
+            damage_07000_case_2_finish(wk);
         }
-
-        if (wk->wu.cmwk[14] <= 0) {
-            wk->wu.routine_no[1] = 0;
-            wk->wu.routine_no[2] = 38;
-            wk->wu.routine_no[3] = 1;
-            wk->wu.cg_type = 0;
-            wk->wu.cg_next_ix = 0;
-            char_move_wca(&wk->wu);
-        }
-
         break;
 
     case 3:
