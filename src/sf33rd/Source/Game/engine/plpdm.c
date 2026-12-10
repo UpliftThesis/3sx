@@ -52,6 +52,8 @@ void Damage_21000(PLW* wk);
 void Damage_23000(PLW* wk);
 void Damage_24000(PLW* wk);
 void Damage_25000(PLW* wk);
+static void damage_26000_case_0_normalize_h(PLW* wk);
+static bool damage_26000_case_2_check_rl_flag(PLW* wk);
 void Damage_26000(PLW* wk);
 void Damage_27000(PLW* wk);
 void Damage_28000(PLW* wk);
@@ -1018,13 +1020,7 @@ void Damage_26000(PLW* wk) {
         wk->wu.mvxy.a[0].sp /= 4;
         wk->wu.mvxy.d[0].sp = 0;
 
-        if (wk->wu.mvxy.a[0].real.h > 4) {
-            wk->wu.mvxy.a[0].real.h = 4;
-        }
-
-        if (wk->wu.mvxy.a[0].real.h <= 0) {
-            wk->wu.mvxy.a[0].real.h = 1;
-        }
+        damage_26000_case_0_normalize_h(wk);
 
         get_sky_dm_timer(wk);
         break;
@@ -1038,7 +1034,7 @@ void Damage_26000(PLW* wk) {
         set_dm_hos_flag_sky(wk);
         first_flight_union(wk, 3, 3);
 
-        if (wk->wu.routine_no[3] == 3 && wk->player_number == 8) {
+        if (damage_26000_case_2_check_rl_flag(wk)) {
             wk->wu.rl_flag = (wk->wu.rl_flag + 1) & 1;
         }
 
@@ -1049,6 +1045,20 @@ void Damage_26000(PLW* wk) {
         buttobi_chakuchi_cg_type_check(wk);
         break;
     }
+}
+
+static void damage_26000_case_0_normalize_h(PLW* wk) {
+    if (wk->wu.mvxy.a[0].real.h > 4) {
+        wk->wu.mvxy.a[0].real.h = 4;
+    }
+
+    if (wk->wu.mvxy.a[0].real.h <= 0) {
+        wk->wu.mvxy.a[0].real.h = 1;
+    }
+}
+
+static bool damage_26000_case_2_check_rl_flag(PLW* wk) {
+    return wk->wu.routine_no[3] == 3 && wk->player_number == 8;
 }
 
 void Damage_27000(PLW* wk) {
