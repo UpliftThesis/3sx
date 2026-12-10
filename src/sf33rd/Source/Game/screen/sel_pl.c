@@ -129,6 +129,8 @@ void Correct_Control_Time(s16 PL_id);
 s32 Check_Boss(s16 PL_id);
 u8 Setup_Battle_Country();
 
+static void sel_arts_attack_menu(s16 PL_id);
+
 u8 SEL_PL_X;
 s16 Play_Type_1st;
 u16 Color7[2];
@@ -1449,6 +1451,22 @@ u16 Auto_Repeat_Sub_Wife(s16 PL_id) {
     return 0;
 }
 
+static void sel_arts_attack_menu(s16 PL_id) {
+    Stop_Cursor[ID] = 1;
+    Slide_Type = PL_id;
+    Sel_Arts_Complete[PL_id] = 1;
+    Last_Super_Arts[PL_id] = Super_Arts[PL_id] = Arts_Y[PL_id];
+    Sound_SE(ID + 98);
+    Sound_SE(*Free_Ptr[PL_id]++);
+    Setup_ID();
+
+    if (Used_char[PL_id] != My_char[PL_id]) {
+        Last_Player_id = PL_id;
+    }
+
+    Used_char[PL_id] = My_char[PL_id];
+}
+
 void Sel_Arts_Sub(s16 PL_id, u16 sw, u16 /* unused */) {
     u16 lever_sw;
 
@@ -1501,19 +1519,7 @@ void Sel_Arts_Sub(s16 PL_id, u16 sw, u16 /* unused */) {
     }
 
     if (sw & SWK_ATTACKS) {
-        Stop_Cursor[ID] = 1;
-        Slide_Type = PL_id;
-        Sel_Arts_Complete[PL_id] = 1;
-        Last_Super_Arts[PL_id] = Super_Arts[PL_id] = Arts_Y[PL_id];
-        Sound_SE(ID + 98);
-        Sound_SE(*Free_Ptr[PL_id]++);
-        Setup_ID();
-
-        if (Used_char[PL_id] != My_char[PL_id]) {
-            Last_Player_id = PL_id;
-        }
-
-        Used_char[PL_id] = My_char[PL_id];
+        sel_arts_attack_menu(PL_id);
     }
 }
 
