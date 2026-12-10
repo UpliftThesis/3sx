@@ -861,6 +861,50 @@ static bool case2_body_non_pts(s8 PL) {
     return false;
 }
 
+static void combo_window_trans_handle_pts(s8 PL) {
+    switch (cmst_buff[PL][cst_read[PL]].routine_num) {
+    case 0:
+        end_flag[PL] = 0;
+        cmst_buff[PL][cst_read[PL]].move[0] = cmb_window_move_tbl[(cmst_buff[PL][cst_read[PL]].kind)];
+        cmst_buff[PL][cst_read[PL]].x_posnum[0] = 0;
+        cmst_buff[PL][cst_read[PL]].timer[0] = 8;
+        cmst_buff[PL][cst_read[PL]].x_posnum[1] = 0;
+        cmst_buff[PL][cst_read[PL]].routine_num++;
+        break;
+
+    case 1:
+        combo_window_trans_case1_body_true(PL, &end_flag[PL]);
+        break;
+
+    case 2:
+        if (!combo_window_trans_case2_body_true(PL)) {
+            finalize_queue_and_stock(PL);
+        }
+        break;
+    }
+}
+
+static void combo_window_trans_handle_non_pts(s8 PL) {
+    switch ((cmst_buff[PL][cst_read[PL]].routine_num)) {
+    case 0:
+        cmst_buff[PL][cst_read[PL]].move[0] = cmb_window_move_tbl[(cmst_buff[PL][cst_read[PL]].kind)];
+        // CPS3 starts at zero and advances before drawing; the port normally starts at one.
+        cmst_buff[PL][cst_read[PL]].x_posnum[0] = ArcadeBalance_IsEnabled() ? 0 : 1;
+        cmst_buff[PL][cst_read[PL]].routine_num++;
+        break;
+
+    case 1:
+        case1_body(PL);
+        break;
+
+    case 2:
+        if (!case2_body_non_pts(PL)) {
+            finalize_queue_and_stock(PL);
+        }
+        break;
+    }
+}
+
 void combo_window_trans(s8 PL) { // 🟡
     s8 PLS;
 
@@ -875,45 +919,9 @@ void combo_window_trans(s8 PL) { // 🟡
     }
 
     if (cmst_buff[PL][cst_read[PL]].pts_flag) {
-        switch (cmst_buff[PL][cst_read[PL]].routine_num) {
-        case 0:
-            end_flag[PL] = 0;
-            cmst_buff[PL][cst_read[PL]].move[0] = cmb_window_move_tbl[(cmst_buff[PL][cst_read[PL]].kind)];
-            cmst_buff[PL][cst_read[PL]].x_posnum[0] = 0;
-            cmst_buff[PL][cst_read[PL]].timer[0] = 8;
-            cmst_buff[PL][cst_read[PL]].x_posnum[1] = 0;
-            cmst_buff[PL][cst_read[PL]].routine_num++;
-            break;
-
-        case 1:
-            combo_window_trans_case1_body_true(PL, &end_flag[PL]);
-            break;
-
-        case 2:
-            if (!combo_window_trans_case2_body_true(PL)) {
-                finalize_queue_and_stock(PL);
-            }
-            break;
-        }
+        combo_window_trans_handle_pts(PL);
     } else {
-        switch ((cmst_buff[PL][cst_read[PL]].routine_num)) {
-        case 0:
-            cmst_buff[PL][cst_read[PL]].move[0] = cmb_window_move_tbl[(cmst_buff[PL][cst_read[PL]].kind)];
-            // CPS3 starts at zero and advances before drawing; the port normally starts at one.
-            cmst_buff[PL][cst_read[PL]].x_posnum[0] = ArcadeBalance_IsEnabled() ? 0 : 1;
-            cmst_buff[PL][cst_read[PL]].routine_num++;
-            break;
-
-        case 1:
-            case1_body(PL);
-            break;
-
-        case 2:
-            if (!case2_body_non_pts(PL)) {
-                finalize_queue_and_stock(PL);
-            }
-            break;
-        }
+        combo_window_trans_handle_non_pts(PL);
     }
 }
 
