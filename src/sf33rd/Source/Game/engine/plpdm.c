@@ -1674,15 +1674,16 @@ static void subtract_dm_vital_aiuchi_process_inner(PLW* wk) {
     }
 }
 
-void get_damage_reaction_data(PLW* wk) {
+static s32 handle_atemi_flag2(PLW* wk) {
     if (wk->atemi_flag == 2) {
         wk->wu.dm_vital = 0;
         damage_atemi_setup(wk, (PLW*)wk->wu.dmg_adrs);
-        return;
+        return 1;
     }
+    return 0;
+}
 
-    subtract_dm_vital(wk);
-
+static void adjust_routine_no_after_88(PLW* wk) {
     if (wk->wu.routine_no[2] == 88) {
         wk->wu.routine_no[2] = check_buttobi_type(wk);
     }
@@ -1694,21 +1695,42 @@ void get_damage_reaction_data(PLW* wk) {
     if (!(((PLW*)wk->wu.target_adrs)->spmv_ng_flag & DIP_AIR_KNOCKDOWNS_DISABLED) && wk->wu.routine_no[2] == 88) {
         wk->wu.routine_no[2] = 91;
     }
+}
 
+static void convert_to_death_state(PLW* wk) {
     if (wk->dead_flag) {
         wk->wu.routine_no[2] = dd_convert[wk->wu.routine_no[2]][wk->wu.dm_attlv];
         if (wk->wu.routine_no[2] > 19 && wk->wu.routine_no[2] < 88 && wk->wu.routine_no[2] != 70) {
             wk->wu.routine_no[2] = check_buttobi_type2(wk);
         }
     }
+}
 
+static s32 handle_atemi_flag1(PLW* wk) {
     if (wk->atemi_flag == 1) {
         if (wk->py->flag) {
             wk->atemi_flag = 0;
         } else {
             damage_atemi_setup(wk, (PLW*)wk->wu.dmg_adrs);
-            return;
+            return 1;
         }
+    }
+    return 0;
+}
+
+void get_damage_reaction_data(PLW* wk) {
+    if (handle_atemi_flag2(wk)) {
+        return;
+    }
+
+    subtract_dm_vital(wk);
+
+    adjust_routine_no_after_88(wk);
+
+    convert_to_death_state(wk);
+
+    if (handle_atemi_flag1(wk)) {
+        return;
     }
 
     wk->as = &dm_reaction_table[wk->wu.routine_no[2]];
