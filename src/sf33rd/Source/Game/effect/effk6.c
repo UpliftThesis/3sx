@@ -145,6 +145,23 @@ void EFFK6_SLIDE_IN(WORK_Other* ewk) {
     }
 }
 
+static void EFFK6_SLIDE_CASE0_SETUP(WORK_Other* ewk) {
+    if (Order_Dir[ewk->wu.dir_old] == 4) {
+        ewk->wu.mvxy.a[0].sp = -0xF0000;
+        ewk->wu.mvxy.d[0].sp = 0;
+    } else {
+        ewk->wu.mvxy.a[0].sp = 0xF0000;
+        ewk->wu.mvxy.d[0].sp = 0;
+    }
+}
+
+static bool EFFK6_SLIDE_UPDATE_POS_AND_CHECK_RANGE(WORK_Other* ewk) {
+    ewk->wu.xyz[0].cal += ewk->wu.mvxy.a[0].sp;
+    ewk->wu.mvxy.a[0].sp += ewk->wu.mvxy.d[0].sp;
+
+    return Ck_Range_Out_S(ewk, ewk->wu.my_family - 1, 64);
+}
+
 void EFFK6_SLIDE_OUT(WORK_Other* ewk) {
     switch (ewk->wu.routine_no[1]) {
     case 0:
@@ -158,21 +175,12 @@ void EFFK6_SLIDE_OUT(WORK_Other* ewk) {
             ewk->wu.routine_no[1]++;
         }
 
-        if (Order_Dir[ewk->wu.dir_old] == 4) {
-            ewk->wu.mvxy.a[0].sp = -0xF0000;
-            ewk->wu.mvxy.d[0].sp = 0;
-        } else {
-            ewk->wu.mvxy.a[0].sp = 0xF0000;
-            ewk->wu.mvxy.d[0].sp = 0;
-        }
+        EFFK6_SLIDE_CASE0_SETUP(ewk);
 
         break;
 
     case 1:
-        ewk->wu.xyz[0].cal += ewk->wu.mvxy.a[0].sp;
-        ewk->wu.mvxy.a[0].sp += ewk->wu.mvxy.d[0].sp;
-
-        if (Ck_Range_Out_S(ewk, ewk->wu.my_family - 1, 64)) {
+        if (EFFK6_SLIDE_UPDATE_POS_AND_CHECK_RANGE(ewk)) {
             ewk->wu.routine_no[1]++;
             ewk->wu.disp_flag = 0;
         }
