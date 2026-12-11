@@ -1054,9 +1054,8 @@ void check_13() { // 🟢
     }
 }
 
-void check_14() { // 🟢
-    waza_ptr->w_int--;
-
+static void check_14_accumulate(void)
+{
     if (waza_ptr->w_lvr == 0x10) {
         if (chk_pl->sw_now & 0x70) {
             waza_ptr->uni0.tame.flag++;
@@ -1064,6 +1063,27 @@ void check_14() { // 🟢
     } else if (chk_pl->sw_now & 0x700) {
         waza_ptr->uni0.tame.flag += 1;
     }
+}
+
+static void check_14_handle_inactive(u16 ivalue)
+{
+    if (waza_ptr->uni0.tame.flag >= 3) {
+        wcp[cmd_id].waza_flag[waza_type[cmd_id]] = wcp[cmd_id].reset[waza_type[cmd_id]];
+        waza_ptr->uni0.tame.flag = 0;
+        waza_ptr->w_int = ivalue;
+        chk_pl->waza_no = waza_type[cmd_id];
+        return;
+    }
+    if (waza_ptr->w_int < 0) {
+        waza_ptr->uni0.tame.flag = 0;
+        waza_ptr->w_int = waza_ptr->free1;
+    }
+}
+
+void check_14() { // 🟢
+    waza_ptr->w_int--;
+
+    check_14_accumulate();
 
     if (wcp[cmd_id].waza_flag[waza_type[cmd_id]]) {
         if (waza_ptr->w_int <= 0) {
@@ -1083,31 +1103,9 @@ void check_14() { // 🟢
             waza_ptr->w_int = waza_ptr->free1;
         }
     } else if (waza_type[cmd_id] & 1) {
-        if (waza_ptr->uni0.tame.flag >= 3) {
-            wcp[cmd_id].waza_flag[waza_type[cmd_id]] = wcp[cmd_id].reset[waza_type[cmd_id]];
-            waza_ptr->uni0.tame.flag = 0;
-            waza_ptr->w_int = 0xA;
-            chk_pl->waza_no = waza_type[cmd_id];
-            return;
-        }
-
-        if (waza_ptr->w_int < 0) {
-            waza_ptr->uni0.tame.flag = 0;
-            waza_ptr->w_int = waza_ptr->free1;
-        }
+        check_14_handle_inactive(0xA);
     } else {
-        if (waza_ptr->uni0.tame.flag >= 3) {
-            wcp[cmd_id].waza_flag[waza_type[cmd_id]] = wcp[cmd_id].reset[waza_type[cmd_id]];
-            waza_ptr->uni0.tame.flag = 0;
-            waza_ptr->w_int = 6;
-            chk_pl->waza_no = waza_type[cmd_id];
-            return;
-        }
-
-        if (waza_ptr->w_int < 0) {
-            waza_ptr->uni0.tame.flag = 0;
-            waza_ptr->w_int = waza_ptr->free1;
-        }
+        check_14_handle_inactive(6);
     }
 }
 
