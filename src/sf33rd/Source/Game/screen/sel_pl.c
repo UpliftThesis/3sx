@@ -174,6 +174,39 @@ s16 Select_Player() {
     return SEL_PL_X;
 }
 
+static void sel_pl_switch_work_case_0(void) {
+    if (Champion) {
+        p1sw_0 = 0;
+    } else {
+        p2sw_0 = 0;
+    }
+}
+
+static void sel_pl_switch_work_case_1(void) {
+    S_No[3]++;
+    Default_Training_Data(0);
+    Record_Data_Tr = 0;
+    Training_Disp_Work_Clear();
+    Menu_Cursor_X[0] = 0;
+    Training_Cursor = 0;
+
+    if (Champion) {
+        p1sw_0 = p2sw_0;
+        p1sw_1 = p2sw_0;
+    } else {
+        p2sw_0 = p1sw_0;
+        p2sw_1 = p1sw_0;
+    }
+}
+
+static void sel_pl_switch_work_case_2(void) {
+    if (Champion) {
+        p1sw_0 = p2sw_0;
+    } else {
+        p2sw_0 = p1sw_0;
+    }
+}
+
 void Switch_Work() {
     if (Mode_Type != MODE_NORMAL_TRAINING && Mode_Type != MODE_PARRY_TRAINING) {
         return;
@@ -181,39 +214,15 @@ void Switch_Work() {
 
     switch (S_No[3]) {
     case 0:
-        if (Champion) {
-            p1sw_0 = 0;
-        } else {
-            p2sw_0 = 0;
-        }
-
+        sel_pl_switch_work_case_0();
         break;
 
     case 1:
-        S_No[3]++;
-        Default_Training_Data(0);
-        Record_Data_Tr = 0;
-        Training_Disp_Work_Clear();
-        Menu_Cursor_X[0] = 0;
-        Training_Cursor = 0;
-
-        if (Champion) {
-            p1sw_0 = p2sw_0;
-            p1sw_1 = p2sw_0;
-        } else {
-            p2sw_0 = p1sw_0;
-            p2sw_1 = p1sw_0;
-        }
-
+        sel_pl_switch_work_case_1();
         break;
 
     case 2:
-        if (Champion) {
-            p1sw_0 = p2sw_0;
-        } else {
-            p2sw_0 = p1sw_0;
-        }
-
+        sel_pl_switch_work_case_2();
         break;
     }
 }
