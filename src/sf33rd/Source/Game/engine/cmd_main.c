@@ -206,6 +206,43 @@ void check_0() { // 🟢
     }
 }
 
+static void process_match_tame_on(void)
+{
+    waza_ptr->free2--;
+    if (!waza_ptr->uni0.tame.flag && waza_ptr->free2 < 0) {
+        waza_ptr->uni0.tame.flag = 1;
+    }
+}
+
+static void process_nonmatch_set(void)
+{
+    if (!waza_ptr->uni0.tame.flag) {
+        waza_ptr->free1--;
+        if (waza_ptr->free1 < 0) {
+            waza_ptr->uni0.tame.flag = 1;
+        }
+    }
+}
+
+static void clear_tame_and_call_cmd(void)
+{
+    waza_ptr->uni0.tame.flag = 0;
+    if (*waza_ptr->w_ptr == 0x1C) {
+        command_ok();
+    } else {
+        check_next();
+    }
+}
+
+static void reset_int_check_type(void)
+{
+    waza_ptr->free2 = waza_ptr->free1;
+    waza_ptr->w_int--;
+    if (waza_ptr->w_int < 0) {
+        waza_ptr->w_type = 0;
+    }
+}
+
 void check_1() { // 🟢
     if (dead_lvr_check()) {
         return;
@@ -215,54 +252,22 @@ void check_1() { // 🟢
 
     if (waza_ptr->w_lvr & 0x8000) {
         if (sw_work == chk_pl->sw_lever) {
-            waza_ptr->free2--;
-
-            if (!waza_ptr->uni0.tame.flag && waza_ptr->free2 < 0) {
-                waza_ptr->uni0.tame.flag = 1;
-            }
+            process_match_tame_on();
         } else {
             if (waza_ptr->uni0.tame.flag) {
-                waza_ptr->uni0.tame.flag = 0;
-
-                if (*waza_ptr->w_ptr == 0x1C) {
-                    command_ok();
-                } else {
-                    check_next();
-                }
+                clear_tame_and_call_cmd();
             } else {
-                waza_ptr->free2 = waza_ptr->free1;
-                waza_ptr->w_int--;
-
-                if (waza_ptr->w_int < 0) {
-                    waza_ptr->w_type = 0;
-                }
+                reset_int_check_type();
             }
         }
     } else {
         if (sw_work & chk_pl->sw_lever) {
-            if (!waza_ptr->uni0.tame.flag) {
-                waza_ptr->free1--;
-
-                if (waza_ptr->free1 < 0) {
-                    waza_ptr->uni0.tame.flag = 1;
-                }
-            }
+            process_nonmatch_set();
         } else {
             if (waza_ptr->uni0.tame.flag) {
-                waza_ptr->uni0.tame.flag = 0;
-
-                if (*waza_ptr->w_ptr == 0x1C) {
-                    command_ok();
-                } else {
-                    check_next();
-                }
+                clear_tame_and_call_cmd();
             } else {
-                waza_ptr->free2 = waza_ptr->free1;
-                waza_ptr->w_int--;
-
-                if (waza_ptr->w_int < 0) {
-                    waza_ptr->w_type = 0;
-                }
+                reset_int_check_type();
             }
         }
     }
