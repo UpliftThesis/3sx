@@ -1080,28 +1080,33 @@ static void check_14_handle_inactive(u16 ivalue)
     }
 }
 
+static void check_14_reset_while_active(void)
+{
+    if (waza_ptr->w_int <= 0) {
+        if (waza_ptr->uni0.tame.flag) {
+            wcp[cmd_id].waza_flag[waza_type[cmd_id]] = wcp[cmd_id].reset[waza_type[cmd_id]];
+            waza_ptr->uni0.tame.flag = 0;
+
+            if (waza_type[cmd_id] & 1) {
+                waza_ptr->w_int = 10;
+            } else {
+                waza_ptr->w_int = 6;
+            }
+            return;
+        }
+
+        waza_ptr->uni0.tame.flag = 0;
+        waza_ptr->w_int = waza_ptr->free1;
+    }
+}
+
 void check_14() { // 🟢
     waza_ptr->w_int--;
 
     check_14_accumulate();
 
     if (wcp[cmd_id].waza_flag[waza_type[cmd_id]]) {
-        if (waza_ptr->w_int <= 0) {
-            if (waza_ptr->uni0.tame.flag) {
-                wcp[cmd_id].waza_flag[waza_type[cmd_id]] = wcp[cmd_id].reset[waza_type[cmd_id]];
-                waza_ptr->uni0.tame.flag = 0;
-
-                if (waza_type[cmd_id] & 1) {
-                    waza_ptr->w_int = 10;
-                } else {
-                    waza_ptr->w_int = 6;
-                }
-                return;
-            }
-
-            waza_ptr->uni0.tame.flag = 0;
-            waza_ptr->w_int = waza_ptr->free1;
-        }
+        check_14_reset_while_active();
     } else if (waza_type[cmd_id] & 1) {
         check_14_handle_inactive(0xA);
     } else {
