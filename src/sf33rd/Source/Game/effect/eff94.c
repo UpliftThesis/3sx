@@ -60,7 +60,7 @@ void effect_94_move(WORK_Other* ewk) {
     }
 }
 
-void eff94_0000(WORK_Other* ewk) {
+static void eff94_000_common(WORK_Other* ewk) {
     switch (ewk->wu.routine_no[2]) {
     case 0:
         if (bg_w.quake_y_index > 3) {
@@ -72,6 +72,15 @@ void eff94_0000(WORK_Other* ewk) {
     case 1:
         ewk->wu.routine_no[2]++;
         set_char_move_init(&ewk->wu, 0, ewk->wu.old_rno[2]);
+        break;
+    }
+}
+
+void eff94_0000(WORK_Other* ewk) {
+    switch (ewk->wu.routine_no[2]) {
+    case 0:
+    case 1:
+        eff94_000_common(ewk);
         break;
 
     case 2:
@@ -249,15 +258,8 @@ void eff94_3000_4(WORK_Other* ewk) {
 void eff94_4000(WORK_Other* ewk) {
     switch (ewk->wu.routine_no[2]) {
     case 0:
-        if (bg_w.quake_y_index > 3) {
-            ewk->wu.routine_no[2]++;
-        }
-
-        break;
-
     case 1:
-        ewk->wu.routine_no[2]++;
-        set_char_move_init(&ewk->wu, 0, ewk->wu.old_rno[2]);
+        eff94_000_common(ewk);
         break;
 
     case 2:
