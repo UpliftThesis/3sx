@@ -381,6 +381,26 @@ void win_lose_work_clear() {
     win_free[1] = 0;
 }
 
+static void set_ms_zero(MotionState *ms, s16 index) {
+    ms->amx = 0;
+    ms->dlx = 0;
+    ms->spx = 0;
+    if (index) {
+        ms->amy = 0;
+        ms->dly = 0;
+        ms->spy = 0;
+    }
+}
+
+static void calc_ms_nonzero(MotionState *ms, s16 index) {
+    ms->amx = ms->x.pl % ms->timer2;
+    ms->spx = ms->dlx = ms->x.pl / ms->timer2;
+    if (index) {
+        ms->amy = ms->x.pl % ms->timer2;
+        ms->spy = ms->dly = ms->x.pl / ms->timer2;
+    }
+}
+
 static void cal_bg_speed_data_calc(s16 index, s16 chase_val, s16 bg_num, s16 tm);
 
 void cal_bg_speed_data_x(s16 bg_num, s16 tm, s16 unk) {
@@ -401,21 +421,9 @@ static void cal_bg_speed_data_calc(s16 index, s16 chase_val, s16 bg_num, s16 tm)
     ms.x.ps.l = 0;
 
     if (!ms.timer) {
-        ms.amx = 0;
-        ms.dlx = 0;
-        ms.spx = 0;
-        if (index) {
-            ms.amy = 0;
-            ms.dly = 0;
-            ms.spy = 0;
-        }
+        set_ms_zero(&ms, index);
     } else {
-        ms.amx = ms.x.pl % ms.timer2;
-        ms.spx = ms.dlx = ms.x.pl / ms.timer2;
-        if (index) {
-            ms.amy = ms.x.pl % ms.timer2;
-            ms.spy = ms.dly = ms.x.pl / ms.timer2;
-        }
+        calc_ms_nonzero(&ms, index);
     }
 
     bg_mvxy.a[index].sp = ms.spx;
