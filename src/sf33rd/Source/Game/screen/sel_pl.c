@@ -124,6 +124,9 @@ void Handicap_3();
 void Handicap_4();
 void Handicap_Vital_Select(s16 PL_id);
 u16 Handicap_Vital_Move_Sub(u16 sw, s16 PL_id);
+static void handicap_add(s16 PL_id);
+static void handicap_sub(s16 PL_id);
+static bool handicap_call_direction(u16 sw, s16 PL_id);
 void Handicap_Stage_Select(s16 PL_id);
 void Handicap_Stage_Move_Sub(u16 sw);
 void Correct_Control_Time(s16 PL_id);
@@ -1955,49 +1958,41 @@ void Handicap_Vital_Select(s16 PL_id) {
     Handicap_Vital_Move_Sub(IO_Result, PL_id);
 }
 
-u16 Handicap_Vital_Move_Sub(u16 sw, s16 PL_id) {
+static void handicap_add(s16 PL_id) {
+    if ((Vital_Handicap[Present_Mode][PL_id] += 1) > 7) {
+        Vital_Handicap[Present_Mode][PL_id] = 7;
+    } else {
+        SE_dir_cursor_move();
+    }
+}
+
+static void handicap_sub(s16 PL_id) {
+    if ((Vital_Handicap[Present_Mode][PL_id] -= 1) < 0) {
+        Vital_Handicap[Present_Mode][PL_id] = 0;
+    } else {
+        SE_dir_cursor_move();
+    }
+}
+
+static bool handicap_call_direction(u16 sw, s16 PL_id) {
     if (PL_id == 0) {
         switch (sw) {
-        case SWK_LEFT:
-            if ((Vital_Handicap[Present_Mode][PL_id] += 1) > 7) {
-                Vital_Handicap[Present_Mode][PL_id] = 7;
-            } else {
-                SE_dir_cursor_move();
-            }
-
-            return SWK_LEFT;
-
-        case SWK_RIGHT:
-            if ((Vital_Handicap[Present_Mode][PL_id] -= 1) < 0) {
-                Vital_Handicap[Present_Mode][PL_id] = 0;
-            } else {
-                SE_dir_cursor_move();
-            }
-
-            return SWK_RIGHT;
+        case SWK_LEFT:  handicap_add(PL_id);   return true;
+        case SWK_RIGHT: handicap_sub(PL_id);   return true;
         }
     } else {
         switch (sw) {
-        case SWK_LEFT:
-            if ((Vital_Handicap[Present_Mode][PL_id] -= 1) < 0) {
-                Vital_Handicap[Present_Mode][PL_id] = 0;
-            } else {
-                SE_dir_cursor_move();
-            }
-
-            return SWK_LEFT;
-
-        case SWK_RIGHT:
-            if ((Vital_Handicap[Present_Mode][PL_id] += 1) > 7) {
-                Vital_Handicap[Present_Mode][PL_id] = 7;
-            } else {
-                SE_dir_cursor_move();
-            }
-
-            return SWK_RIGHT;
+        case SWK_LEFT:  handicap_sub(PL_id);   return true;
+        case SWK_RIGHT: handicap_add(PL_id);   return true;
         }
     }
+    return false;
+}
 
+u16 Handicap_Vital_Move_Sub(u16 sw, s16 PL_id) {
+    if (handicap_call_direction(sw, PL_id)) {
+        return sw;
+    }
     return 0;
 }
 
