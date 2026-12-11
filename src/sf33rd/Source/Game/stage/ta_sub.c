@@ -381,50 +381,45 @@ void win_lose_work_clear() {
     win_free[1] = 0;
 }
 
+static void cal_bg_speed_data_calc(s16 index, s16 chase_val, s16 bg_num, s16 tm);
+
 void cal_bg_speed_data_x(s16 bg_num, s16 tm, s16 unk) {
+    cal_bg_speed_data_calc(0, chase_x, bg_num, tm);
+}
+
+void cal_bg_speed_data_y(s16 bg_num, s16 tm, s16 unk) {
+    cal_bg_speed_data_calc(1, chase_y, bg_num, tm);
+}
+
+static void cal_bg_speed_data_calc(s16 index, s16 chase_val, s16 bg_num, s16 tm) {
     MotionState ms;
 
-    bg_w.bgw[bg_num].chase_xy[0].disp.low = 0;
+    bg_w.bgw[bg_num].chase_xy[index].disp.low = 0;
     ms.timer = tm;
     ms.timer2 = ((ms.timer * (ms.timer - 1)) / 2) + ms.timer;
-    ms.x.ps.h = chase_x - bg_w.bgw[bg_num].chase_xy[0].disp.pos;
+    ms.x.ps.h = chase_val - bg_w.bgw[bg_num].chase_xy[index].disp.pos;
     ms.x.ps.l = 0;
 
     if (!ms.timer) {
         ms.amx = 0;
         ms.dlx = 0;
         ms.spx = 0;
+        if (index) {
+            ms.amy = 0;
+            ms.dly = 0;
+            ms.spy = 0;
+        }
     } else {
         ms.amx = ms.x.pl % ms.timer2;
         ms.spx = ms.dlx = ms.x.pl / ms.timer2;
+        if (index) {
+            ms.amy = ms.x.pl % ms.timer2;
+            ms.spy = ms.dly = ms.x.pl / ms.timer2;
+        }
     }
 
-    bg_mvxy.a[0].sp = ms.spx;
-    bg_mvxy.d[0].sp = ms.dlx;
-    bg_w.bgw[bg_num].chase_xy[0].cal += ms.amx;
-    bg_mvxy.kop[0] = 0;
-}
-
-void cal_bg_speed_data_y(s16 bg_num, s16 tm, s16 unk) {
-    MotionState ms;
-
-    bg_w.bgw[bg_num].chase_xy[1].disp.low = 0;
-    ms.timer = tm;
-    ms.timer2 = ((ms.timer * (ms.timer - 1)) / 2) + ms.timer;
-    ms.y.ps.h = chase_y - bg_w.bgw[bg_num].chase_xy[1].disp.pos;
-    ms.y.ps.l = 0;
-
-    if (!ms.timer) {
-        ms.amy = 0;
-        ms.dly = 0;
-        ms.spy = 0;
-    } else {
-        ms.amy = ms.y.pl % ms.timer2;
-        ms.spy = ms.dly = ms.y.pl / ms.timer2;
-    }
-
-    bg_mvxy.a[1].sp = ms.spy;
-    bg_mvxy.d[1].sp = ms.dly;
-    bg_w.bgw[bg_num].chase_xy[1].cal += ms.amy;
-    bg_mvxy.kop[1] = 0;
+    bg_mvxy.a[index].sp = ms.spx;
+    bg_mvxy.d[index].sp = ms.dlx;
+    bg_w.bgw[bg_num].chase_xy[index].cal += ms.amx;
+    bg_mvxy.kop[index] = 0;
 }
