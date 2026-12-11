@@ -562,9 +562,8 @@ void check_9() { // 🟢
         waza_ptr->w_type = 0;
     }
 
+    sw_work = waza_ptr->w_lvr & 0xF;
     if (waza_ptr->w_lvr & 0x8000) {
-        sw_work = waza_ptr->w_lvr & 0xF;
-
         if (waza_ptr->w_lvr == 0) {
             if (chk_pl->new_lvbt == 0) {
                 if (*waza_ptr->w_ptr == 28) {
@@ -573,6 +572,7 @@ void check_9() { // 🟢
                 }
 
                 check_next();
+                return;
             }
         } else if ((chk_pl->old_lvbt & 0xF) != (chk_pl->new_lvbt & 0xF)) {
             if (chk_pl->sw_lever == sw_work) {
@@ -586,8 +586,13 @@ void check_9() { // 🟢
             }
 
             waza_ptr->w_type = 0;
+            return;
+        } else {
+            return;
         }
-    } else if (waza_ptr->w_lvr == 0) {
+    }
+
+    if (waza_ptr->w_lvr == 0) {
         if (chk_pl->new_lvbt == 0) {
             if (*waza_ptr->w_ptr == 28) {
                 command_ok();
@@ -601,7 +606,10 @@ void check_9() { // 🟢
         if ((chk_pl->old_lvbt & 0xF) != (chk_pl->new_lvbt & 0xF)) {
             waza_ptr->w_type = 0;
         }
-    } else if ((chk_pl->old_lvbt & 0xF) != (chk_pl->new_lvbt & 0xF)) {
+        return;
+    }
+
+    if ((chk_pl->old_lvbt & 0xF) != (chk_pl->new_lvbt & 0xF)) {
         if (chk_pl->sw_lever & waza_ptr->w_lvr) {
             if (*waza_ptr->w_ptr == 28) {
                 command_ok();
