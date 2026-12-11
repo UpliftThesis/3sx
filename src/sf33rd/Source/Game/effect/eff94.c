@@ -28,6 +28,10 @@ const s8 eff94_2000_1_tbl[16] = { 0, 1, 0, 0, 1, 0, 0, 0, 1, 1, 0, 0, 1, 1, 0, 1
 
 const s16 eff94_3000_tbl[4][3] = { { 328, 304, 0 }, { 288, 240, 1 }, { 280, 320, 0 }, { 352, 264, 1 } };
 
+static s32 attack_activation_allowed(void) {
+    return !EXE_flag && !Game_pause && !EXE_obroll;
+}
+
 void effect_94_move(WORK_Other* ewk) {
     void (*const eff94_move_jp[5])(WORK_Other*) = {
         eff94_0000, eff94_1000, eff94_2000, eff94_3000, eff94_4000,
@@ -41,7 +45,7 @@ void effect_94_move(WORK_Other* ewk) {
         break;
 
     case 1:
-        if (!EXE_flag && !Game_pause && !EXE_obroll) {
+        if (attack_activation_allowed()) {
             eff94_move_jp[ewk->wu.routine_no[1]](ewk);
         }
 
