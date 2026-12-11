@@ -150,6 +150,8 @@ void effe2_erase_or_die(WORK* wk);
 static void effE2_case1_inner(WORK_Other* ewk, PLW* mwk);
 static void effE2_case1_handle_0(WORK_Other* ewk, PLW* mwk);
 static void effE2_case1_handle_def(WORK_Other* ewk);
+static void effE2_init_set_charset_id(PLW* wk, WORK_Other* ewk, u8 ff);
+static void effE2_init_set_rl_flag(WORK_Other* ewk, PLW* wk);
 
 void effect_E2_move(WORK_Other* ewk) {
     PLW* mwk = (PLW*)ewk->my_master;
@@ -278,6 +280,24 @@ static void effE2_case1_handle_def(WORK_Other* ewk) {
     sort_push_request8(&ewk->wu);
 }
 
+static void effE2_init_set_rl_flag(WORK_Other* ewk, PLW* wk) {
+    if (wk->wu.rl_flag) {
+        ewk->wu.rl_flag = 0;
+    } else {
+        ewk->wu.rl_flag = 1;
+    }
+}
+
+static void effE2_init_set_charset_id(PLW* wk, WORK_Other* ewk, u8 ff) {
+    if (ff) {
+        if (ewk->wu.char_index & 1) {
+            ewk->wu.charset_id = 4;
+        } else {
+            ewk->wu.charset_id = 5;
+        }
+    }
+}
+
 void effE2_sort_push(WORK* ewk, WORK* mwk) {
     if (ewk->rl_flag) {
         ewk->position_x = mwk->xyz[0].disp.pos + ewk->old_pos[0];
@@ -328,11 +348,7 @@ s32 effect_E2_init(PLW* wk, const s16* data, s16 color_code, u8 ff) {
     ewk->wu.id = 142;
     ewk->wu.work_id = 16;
 
-    if (wk->wu.rl_flag) {
-        ewk->wu.rl_flag = 0;
-    } else {
-        ewk->wu.rl_flag = 1;
-    }
+    effE2_init_set_rl_flag(ewk, wk);
 
     ewk->wu.dir_old = wk->wu.dm_count_up;
     ewk->wu.dm_attribute = wk->wu.dm_attribute;
@@ -355,13 +371,7 @@ s32 effect_E2_init(PLW* wk, const s16* data, s16 color_code, u8 ff) {
     ewk->wu.old_pos[1] = bxt[2] + (bxt[3] >> 1) + data[2];
     ewk->wu.charset_id = 0;
 
-    if (ff) {
-        if (ewk->wu.char_index & 1) {
-            ewk->wu.charset_id = 4;
-        } else {
-            ewk->wu.charset_id = 5;
-        }
-    }
+    effE2_init_set_charset_id(wk, ewk, ff);
 
     ewk->wu.weight_level = ff;
     return 0;
