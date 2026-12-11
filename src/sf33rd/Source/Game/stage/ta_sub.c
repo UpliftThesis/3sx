@@ -86,6 +86,14 @@ static s32 check_pos_in_range_less(s16 pos, s16 work2, s16 work3) {
     return 1;
 }
 
+static s16 _chase_pos(WORK_Other* ewk, s16 index) {
+    if (bg_w.chase_flag & 0xF) {
+        return bg_w.bgw[ewk->wu.my_family - 1].chase_xy[index].disp.pos;
+    } else {
+        return bg_w.bgw[ewk->wu.my_family - 1].wxy[index].disp.pos;
+    }
+}
+
 s32 range_x_check(WORK_Other* ewk) {
     s16 pos_x_work;
     s16 work2;
@@ -113,11 +121,7 @@ s32 range_x_check3(WORK_Other* ewk, s16 optional_range) {
     s16 work2;
     s16 work3;
 
-    if (bg_w.chase_flag & 0xF) {
-        pos_x_work = bg_w.bgw[ewk->wu.my_family - 1].chase_xy[0].disp.pos;
-    } else {
-        pos_x_work = bg_w.bgw[ewk->wu.my_family - 1].wxy[0].disp.pos;
-    }
+    pos_x_work = _chase_pos(ewk, 0);
 
     work2 = pos_x_work - 192 - optional_range;
     work3 = 192 + pos_x_work + optional_range;
