@@ -147,6 +147,8 @@ const s16 thunder_set_pos_SKB[20][4] = { { 2, 5, 1, 23 }, { 2, 5, 1, 23 }, { 2, 
 void effE2_sort_push(WORK* ewk, WORK* mwk);
 void effe2_erase_or_die(WORK* wk);
 
+static void effE2_case1_inner(WORK_Other* ewk, PLW* mwk);
+
 void effect_E2_move(WORK_Other* ewk) {
     PLW* mwk = (PLW*)ewk->my_master;
 
@@ -174,65 +176,7 @@ void effect_E2_move(WORK_Other* ewk) {
             break;
         }
 
-        switch (ewk->wu.routine_no[1]) {
-        case 0:
-            if (EXE_flag == 0 && Game_pause == 0) {
-                char_move(&ewk->wu);
-
-                if (ewk->wu.cg_type) {
-                    if (ewk->wu.cg_type == 0xFF) {
-                        ewk->wu.disp_flag = 0;
-                        ewk->wu.routine_no[0] = 2;
-                        break;
-                    }
-
-                    if (ewk->wu.cg_type == 1) {
-                        ewk->wu.routine_no[1] = 1;
-                        sort_push_request8(&ewk->wu);
-                        break;
-                    }
-                }
-            }
-
-            if (ewk->wu.dir_old != mwk->wu.dm_count_up) {
-                if (ewk->wu.dm_attribute == mwk->wu.dm_attribute) {
-                    ewk->wu.disp_flag = 0;
-                    ewk->wu.routine_no[0] = 2;
-                    break;
-                }
-
-                effe2_erase_or_die(&ewk->wu);
-                break;
-            }
-
-            if (ewk->wu.type != 0 && ewk->wu.type != 32) {
-                if (mwk->wu.xyz[1].disp.pos <= 0) {
-                    effe2_erase_or_die(&ewk->wu);
-                    break;
-                }
-            } else if (mwk->wu.cg_type != 0) {
-                effe2_erase_or_die(&ewk->wu);
-                break;
-            }
-
-            effE2_sort_push(&ewk->wu, &mwk->wu);
-            break;
-
-        default:
-            if (EXE_flag == 0 && Game_pause == 0) {
-                char_move(&ewk->wu);
-
-                if (ewk->wu.cg_type && ewk->wu.cg_type == 0xFF) {
-                    ewk->wu.disp_flag = 0;
-                    ewk->wu.routine_no[0] = 2;
-                    break;
-                }
-            }
-
-            sort_push_request8(&ewk->wu);
-            break;
-        }
-
+        effE2_case1_inner(ewk, mwk);
         break;
 
     case 2:
@@ -242,6 +186,67 @@ void effect_E2_move(WORK_Other* ewk) {
     default:
         all_cgps_put_back(&ewk->wu);
         push_effect_work(&ewk->wu);
+        break;
+    }
+}
+
+static void effE2_case1_inner(WORK_Other* ewk, PLW* mwk) {
+    switch (ewk->wu.routine_no[1]) {
+    case 0:
+        if (EXE_flag == 0 && Game_pause == 0) {
+            char_move(&ewk->wu);
+
+            if (ewk->wu.cg_type) {
+                if (ewk->wu.cg_type == 0xFF) {
+                    ewk->wu.disp_flag = 0;
+                    ewk->wu.routine_no[0] = 2;
+                    break;
+                }
+
+                if (ewk->wu.cg_type == 1) {
+                    ewk->wu.routine_no[1] = 1;
+                    sort_push_request8(&ewk->wu);
+                    break;
+                }
+            }
+        }
+
+        if (ewk->wu.dir_old != mwk->wu.dm_count_up) {
+            if (ewk->wu.dm_attribute == mwk->wu.dm_attribute) {
+                ewk->wu.disp_flag = 0;
+                ewk->wu.routine_no[0] = 2;
+                break;
+            }
+
+            effe2_erase_or_die(&ewk->wu);
+            break;
+        }
+
+        if (ewk->wu.type != 0 && ewk->wu.type != 32) {
+            if (mwk->wu.xyz[1].disp.pos <= 0) {
+                effe2_erase_or_die(&ewk->wu);
+                break;
+            }
+        } else if (mwk->wu.cg_type != 0) {
+            effe2_erase_or_die(&ewk->wu);
+            break;
+        }
+
+        effE2_sort_push(&ewk->wu, &mwk->wu);
+        break;
+
+    default:
+        if (EXE_flag == 0 && Game_pause == 0) {
+            char_move(&ewk->wu);
+
+            if (ewk->wu.cg_type && ewk->wu.cg_type == 0xFF) {
+                ewk->wu.disp_flag = 0;
+                ewk->wu.routine_no[0] = 2;
+                break;
+            }
+        }
+
+        sort_push_request8(&ewk->wu);
         break;
     }
 }
