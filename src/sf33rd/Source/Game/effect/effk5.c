@@ -73,6 +73,7 @@ typedef struct {
 } HitResult;
 
 static HitResult process_hit_entry(WORK* ewk, GOTCP gotcp, MVJ* mvj, u16 now_mf);
+static void handle_case_49_logic(WORK* ewk, u16 cps3, s16 cgd_type);
 
 static void handle_k5_case_0_setup(WORK_Other* ewk, WORK* mwk) {
     MVJ* mvj;
@@ -223,10 +224,7 @@ void get_okuri_time(WORK* ewk, WORK* mwk, MVJ* mvj) {
                 break;
 
             case 49:
-                if ((test_flag == 0) || (ixbfw_cut == 0)) {
-                    ewk->cg_ix += (gotcp.cps[3] - 1) * mwk->cgd_type;
-                }
-
+                handle_case_49_logic(ewk, gotcp.cps[3], mwk->cgd_type);
                 break;
 
             case 50:
@@ -270,6 +268,12 @@ static HitResult process_hit_entry(WORK* ewk, GOTCP gotcp, MVJ* mvj, u16 now_mf)
     result.offset = 0;
     result.hit_ix = 0;
     return result;
+}
+
+static void handle_case_49_logic(WORK* ewk, u16 cps3, s16 cgd_type) {
+    if ((test_flag == 0) || (ixbfw_cut == 0)) {
+        ewk->cg_ix += (cps3 - 1) * cgd_type;
+    }
 }
 
 void K5_decode_new_hit_index(WORK* wk, MVJ* mvj, u16 mf) {
