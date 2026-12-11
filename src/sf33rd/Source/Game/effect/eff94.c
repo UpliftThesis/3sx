@@ -95,62 +95,76 @@ void eff94_0000(WORK_Other* ewk) {
     }
 }
 
+static void eff94_1000_case_0(WORK_Other* ewk);
+static void eff94_1000_case_1(WORK_Other* ewk);
+static void eff94_1000_case_2(WORK_Other* ewk);
+static void eff94_1000_case_3(WORK_Other* ewk);
+
 void eff94_1000(WORK_Other* ewk) {
     switch (ewk->wu.routine_no[2]) {
     case 0:
-        if (bg_w.quake_y_index > 3) {
-            ewk->wu.routine_no[2]++;
-            set_char_move_init(&ewk->wu, 0, ewk->wu.old_rno[2]);
-        }
-
+        eff94_1000_case_0(ewk);
         break;
 
     case 1:
-        char_move(&ewk->wu);
-
-        if (ewk->wu.cg_type == 0xFF) {
-            if (ewk->wu.xyz[0].disp.pos >= 452) {
-                ewk->wu.routine_no[2]++;
-                set_char_move_init(&ewk->wu, 0, 47);
-                ewk->wu.mvxy.a[0].sp = 0x8000;
-                ewk->wu.mvxy.a[1].sp = 0;
-                ewk->wu.mvxy.d[0].sp = 0;
-                ewk->wu.mvxy.d[1].sp = -0x6000;
-                break;
-            }
-
-            ewk->wu.routine_no[2] = 0;
-            set_char_move_init(&ewk->wu, 0, ewk->wu.old_rno[0]);
-            break;
-        }
-
+        eff94_1000_case_1(ewk);
         break;
 
     case 2:
-        char_move(&ewk->wu);
-        add_x_sub(&ewk->wu);
-        add_y_sub(&ewk->wu);
-
-        if (ewk->wu.xyz[1].disp.pos < 11) {
-            ewk->wu.routine_no[2]++;
-            set_char_move_init(&ewk->wu, 0, 48);
-            ewk->wu.xyz[0].disp.pos += 2;
-            ewk->wu.old_rno[1] = 0;
-            break;
-        }
-
+        eff94_1000_case_2(ewk);
         break;
 
     case 3:
-        char_move(&ewk->wu);
-
-        if (ewk->wu.cg_type == 0xFF) {
-            ewk->wu.routine_no[2]++;
-            ewk->wu.disp_flag = 0;
-            ewk->wu.routine_no[0]++;
-        }
-
+        eff94_1000_case_3(ewk);
         break;
+    }
+}
+
+static void eff94_1000_case_0(WORK_Other* ewk) {
+    if (bg_w.quake_y_index > 3) {
+        ewk->wu.routine_no[2]++;
+        set_char_move_init(&ewk->wu, 0, ewk->wu.old_rno[2]);
+    }
+}
+
+static void eff94_1000_case_1(WORK_Other* ewk) {
+    char_move(&ewk->wu);
+
+    if (ewk->wu.cg_type == 0xFF) {
+        if (ewk->wu.xyz[0].disp.pos >= 452) {
+            ewk->wu.routine_no[2]++;
+            set_char_move_init(&ewk->wu, 0, 47);
+            ewk->wu.mvxy.a[0].sp = 0x8000;
+            ewk->wu.mvxy.a[1].sp = 0;
+            ewk->wu.mvxy.d[0].sp = 0;
+            ewk->wu.mvxy.d[1].sp = -0x6000;
+        } else {
+            ewk->wu.routine_no[2] = 0;
+            set_char_move_init(&ewk->wu, 0, ewk->wu.old_rno[0]);
+        }
+    }
+}
+
+static void eff94_1000_case_2(WORK_Other* ewk) {
+    char_move(&ewk->wu);
+    add_x_sub(&ewk->wu);
+    add_y_sub(&ewk->wu);
+
+    if (ewk->wu.xyz[1].disp.pos < 11) {
+        ewk->wu.routine_no[2]++;
+        set_char_move_init(&ewk->wu, 0, 48);
+        ewk->wu.xyz[0].disp.pos += 2;
+        ewk->wu.old_rno[1] = 0;
+    }
+}
+
+static void eff94_1000_case_3(WORK_Other* ewk) {
+    char_move(&ewk->wu);
+
+    if (ewk->wu.cg_type == 0xFF) {
+        ewk->wu.routine_no[2]++;
+        ewk->wu.disp_flag = 0;
+        ewk->wu.routine_no[0]++;
     }
 }
 
