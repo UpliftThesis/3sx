@@ -1016,6 +1016,9 @@ void Sel_PL_3rd() {
     Sel_PL_3rd_Init(ID);
 }
 
+static u16 deley_shoot_case_0(u16 sw, u16 lever, s16 PL_id);
+static u16 deley_shoot_case_1(u16 sw, u16 lever, s16 PL_id);
+
 u16 Deley_Shot_Sub(s16 PL_id) {
     u16 sw;
     u16 lever;
@@ -1031,10 +1034,16 @@ u16 Deley_Shot_Sub(s16 PL_id) {
 
     switch (Deley_Shot_No[PL_id]) {
     case 0:
-        if (!(sw & SWK_ATTACKS)) {
-            break;
-        }
+        return deley_shoot_case_0(sw, lever, PL_id);
+    case 1:
+        return deley_shoot_case_1(sw, lever, PL_id);
+    }
 
+    return lever;
+}
+
+static u16 deley_shoot_case_0(u16 sw, u16 lever, s16 PL_id) {
+    if (sw & SWK_ATTACKS) {
         if (sw == (SWK_WEST | SWK_RIGHT_SHOULDER | SWK_EAST)) {
             return lever | (SWK_WEST | SWK_RIGHT_SHOULDER | SWK_EAST);
         }
@@ -1046,21 +1055,20 @@ u16 Deley_Shot_Sub(s16 PL_id) {
         Color7[PL_id] = sw;
         Deley_Shot_No[PL_id] = 1;
         Deley_Shot_Timer[PL_id] = 3;
+    }
 
-        break;
+    return lever;
+}
 
-    case 1:
-        Color7[PL_id] |= sw;
+static u16 deley_shoot_case_1(u16 sw, u16 lever, s16 PL_id) {
+    Color7[PL_id] |= sw;
 
-        if ((Deley_Shot_Timer[PL_id] -= 1) == 0) {
-            return lever | Color7[PL_id];
-        }
+    if ((Deley_Shot_Timer[PL_id] -= 1) == 0) {
+        return lever | Color7[PL_id];
+    }
 
-        if (Color7[PL_id] == (SWK_WEST | SWK_RIGHT_SHOULDER | SWK_EAST)) {
-            return lever | (SWK_WEST | SWK_RIGHT_SHOULDER | SWK_EAST);
-        }
-
-        break;
+    if (Color7[PL_id] == (SWK_WEST | SWK_RIGHT_SHOULDER | SWK_EAST)) {
+        return lever | (SWK_WEST | SWK_RIGHT_SHOULDER | SWK_EAST);
     }
 
     return lever;
