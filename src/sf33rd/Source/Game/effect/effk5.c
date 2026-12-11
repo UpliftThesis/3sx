@@ -46,6 +46,12 @@ const s8 k5_exc_check[125] = { 1, 2, 0, 2, 2, 2, 2, 1, 1, 1, 2, 2, 1, 2, 1, 2, 1
                                1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 1, 1, 1, 1, 1, 1, 2, 2, 1, 1,
                                1, 2, 2, 1, 1, 1, 1, 1, 1, 2, 2, 2, 1, 2, 2, 2, 1, 2, 2, 2, 2, 2, 2, 2, 2 };
 
+typedef union {
+    u32* cpl;
+    u16* cps;
+    u8* cpc;
+} GOTCP;
+
 // Forward decls
 
 void K5_init_data(WORK* mwk, MVJ* mvj, u16* ixtbl);
@@ -60,6 +66,13 @@ void get_master_table_address(WORK* ewk, WORK* mwk);
 s32 get_cal_work(WORK* wk);
 void K5_decode_new_hit_index(WORK* wk, MVJ* mvj, u16 mf);
 u32 decode_mvsw(u16 flag);
+
+typedef struct {
+    s32 offset;
+    s16 hit_ix;
+} HitResult;
+
+static HitResult process_hit_entry(WORK* ewk, GOTCP gotcp, MVJ* mvj, u16 now_mf);
 
 static void handle_k5_case_0_setup(WORK_Other* ewk, WORK* mwk) {
     MVJ* mvj;
@@ -163,15 +176,8 @@ void K5_main_process(WORK* ewk, WORK* mwk, MVJ* mvj) {
     }
 }
 
-typedef union {
-    u32* cpl;
-    u16* cps;
-    u8* cpc;
-} GOTCP;
-
 void get_okuri_time(WORK* ewk, WORK* mwk, MVJ* mvj) {
     GOTCP gotcp;
-    ST st;
     s16 exc;
     u16 now_mf;
 
@@ -186,21 +192,13 @@ void get_okuri_time(WORK* ewk, WORK* mwk, MVJ* mvj) {
             gotcp.cpl = &mwk->set_char_ad[ewk->cg_ix];
 
             if (gotcp.cps[0] >= 0x100) {
-                st.l = gotcp.cpl[2];
-                st.l *= 8;
-                ewk->cg_hit_ix = st.w.h & 0x1FF;
+                HitResult result = process_hit_entry(ewk, gotcp, mvj, now_mf);
 
-                if (ewk->old_rno[1] == ewk->cg_hit_ix) {
-                    if ((gotcp.cpc[1] != 0xFF) || (gotcp.cpc[1] < 0xC8)) {
-                        ewk->old_rno[0] += gotcp.cpc[1];
-                    }
-
+                if (result.offset == 1) {
                     continue;
                 }
 
-                if (ewk->old_rno[0] >= 2) {
-                    K5_decode_new_hit_index(ewk, mvj, now_mf);
-                    ewk->routine_no[1] = 1;
+                if (result.offset == 2) {
                     return;
                 }
 
@@ -243,6 +241,35 @@ void get_okuri_time(WORK* ewk, WORK* mwk, MVJ* mvj) {
 
     ewk->old_rno[0] = 1;
     ewk->routine_no[1] = 2;
+}
+
+static HitResult process_hit_entry(WORK* ewk, GOTCP gotcp, MVJ* mvj, u16 now_mf) {
+    ST st;
+    HitResult result;
+
+    st.l = gotcp.cpl[2];
+    st.l *= 8;
+    ewk->cg_hit_ix = st.w.h & 0x1FF;
+
+    if (ewk->old_rno[1] == ewk->cg_hit_ix) {
+        if ((gotcp.cpc[1] != 0xFF) || (gotcp.cpc[1] < 0xC8)) {
+            ewk->old_rno[0] += gotcp.cpc[1];
+        }
+
+        result.offset = 1;
+        return result;
+    }
+
+    if (ewk->old_rno[0] >= 2) {
+        K5_decode_new_hit_index(ewk, mvj, now_mf);
+        ewk->routine_no[1] = 1;
+        result.offset = 2;
+        return result;
+    }
+
+    result.offset = 0;
+    result.hit_ix = 0;
+    return result;
 }
 
 void K5_decode_new_hit_index(WORK* wk, MVJ* mvj, u16 mf) {
