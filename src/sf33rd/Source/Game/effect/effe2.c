@@ -203,7 +203,7 @@ static void effE2_case1_inner(WORK_Other* ewk, PLW* mwk) {
     }
 }
 
-static void effE2_case1_handle_0(WORK_Other* ewk, PLW* mwk) {
+static bool effE2_check_exe_and_update(WORK_Other* ewk) {
     if (EXE_flag == 0 && Game_pause == 0) {
         char_move(&ewk->wu);
 
@@ -211,37 +211,55 @@ static void effE2_case1_handle_0(WORK_Other* ewk, PLW* mwk) {
             if (ewk->wu.cg_type == 0xFF) {
                 ewk->wu.disp_flag = 0;
                 ewk->wu.routine_no[0] = 2;
-                return;
+                return true;
             }
 
             if (ewk->wu.cg_type == 1) {
                 ewk->wu.routine_no[1] = 1;
                 sort_push_request8(&ewk->wu);
-                return;
+                return true;
             }
         }
     }
+    return false;
+}
 
+static bool effE2_handle_direction(WORK_Other* ewk, PLW* mwk) {
     if (ewk->wu.dir_old != mwk->wu.dm_count_up) {
         if (ewk->wu.dm_attribute == mwk->wu.dm_attribute) {
             ewk->wu.disp_flag = 0;
             ewk->wu.routine_no[0] = 2;
-            return;
+            return true;
         }
 
         effe2_erase_or_die(&ewk->wu);
-        return;
+        return true;
     }
+    return false;
+}
 
+static bool effE2_check_type_condition(WORK_Other* ewk, PLW* mwk) {
     if (ewk->wu.type != 0 && ewk->wu.type != 32) {
         if (mwk->wu.xyz[1].disp.pos <= 0) {
             effe2_erase_or_die(&ewk->wu);
-            return;
+            return true;
         }
     } else if (mwk->wu.cg_type != 0) {
         effe2_erase_or_die(&ewk->wu);
-        return;
+        return true;
     }
+    return false;
+}
+
+static void effE2_case1_handle_0(WORK_Other* ewk, PLW* mwk) {
+    if (effE2_check_exe_and_update(ewk))
+        return;
+
+    if (effE2_handle_direction(ewk, mwk))
+        return;
+
+    if (effE2_check_type_condition(ewk, mwk))
+        return;
 
     effE2_sort_push(&ewk->wu, &mwk->wu);
 }
