@@ -126,6 +126,8 @@ void Handicap_Vital_Select(s16 PL_id);
 u16 Handicap_Vital_Move_Sub(u16 sw, s16 PL_id);
 static void handicap_add(s16 PL_id);
 static void handicap_sub(s16 PL_id);
+static bool handicap_dispatch_0(u16 sw);
+static bool handicap_dispatch_1(u16 sw);
 static bool handicap_call_direction(u16 sw, s16 PL_id);
 void Handicap_Stage_Select(s16 PL_id);
 void Handicap_Stage_Move_Sub(u16 sw);
@@ -1974,25 +1976,29 @@ static void handicap_sub(s16 PL_id) {
     }
 }
 
-static bool handicap_call_direction(u16 sw, s16 PL_id) {
-    if (PL_id == 0) {
-        switch (sw) {
-        case SWK_LEFT:  handicap_add(PL_id);   return true;
-        case SWK_RIGHT: handicap_sub(PL_id);   return true;
-        }
-    } else {
-        switch (sw) {
-        case SWK_LEFT:  handicap_sub(PL_id);   return true;
-        case SWK_RIGHT: handicap_add(PL_id);   return true;
-        }
+static bool handicap_dispatch_0(u16 sw) {
+    switch (sw) {
+    case SWK_LEFT:  handicap_add(0);   return true;
+    case SWK_RIGHT: handicap_sub(0);   return true;
     }
     return false;
 }
 
-u16 Handicap_Vital_Move_Sub(u16 sw, s16 PL_id) {
-    if (handicap_call_direction(sw, PL_id)) {
-        return sw;
+static bool handicap_dispatch_1(u16 sw) {
+    switch (sw) {
+    case SWK_LEFT:  handicap_sub(1);   return true;
+    case SWK_RIGHT: handicap_add(1);   return true;
     }
+    return false;
+}
+
+static bool handicap_call_direction(u16 sw, s16 PL_id) {
+    if (PL_id == 0) return handicap_dispatch_0(sw);
+    return handicap_dispatch_1(sw);
+}
+
+u16 Handicap_Vital_Move_Sub(u16 sw, s16 PL_id) {
+    if (handicap_call_direction(sw, PL_id)) return sw;
     return 0;
 }
 
