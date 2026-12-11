@@ -168,6 +168,26 @@ void dog24_data_set(WORK_Other* ewk) {
     cal_all_speed_data(&ewk->wu, ewk->wu.old_rno[5], work, ewk->wu.xyz[1].disp.pos, 2, 0);
 }
 
+static void eff24_sp_data_set_unshake(WORK_Other* ewk) {
+    switch (ewk->wu.old_rno[1]) {
+    case 0:
+    case 1:
+        ewk->wu.mvxy.d[1].sp = -0x2000;
+        break;
+
+    case 2:
+    case 3:
+        ewk->wu.mvxy.d[1].sp = -0x4000;
+        break;
+
+    default:
+        ewk->wu.mvxy.d[1].sp = -0x5000;
+        break;
+    }
+
+    cal_initial_speed(&ewk->wu, ewk->wu.old_rno[5], ewk->wu.old_rno[4], ewk->wu.old_rno[2]);
+}
+
 void eff24_sp_data_set(WORK_Other* ewk) {
     s16 work;
 
@@ -175,23 +195,7 @@ void eff24_sp_data_set(WORK_Other* ewk) {
         ewk->wu.old_rno[5] = 12;
         ewk->wu.mvxy.d[0].sp = 0;
 
-        switch (ewk->wu.old_rno[1]) {
-        case 0:
-        case 1:
-            ewk->wu.mvxy.d[1].sp = -0x2000;
-            break;
-
-        case 2:
-        case 3:
-            ewk->wu.mvxy.d[1].sp = -0x4000;
-            break;
-
-        default:
-            ewk->wu.mvxy.d[1].sp = -0x5000;
-            break;
-        }
-
-        cal_initial_speed(&ewk->wu, ewk->wu.old_rno[5], ewk->wu.old_rno[4], ewk->wu.old_rno[2]);
+        eff24_sp_data_set_unshake(ewk);
     } else {
         ewk->wu.old_rno[1] = eff24_quake_index_tbl[bg_w.quake_y_index];
         ewk->wu.mvxy.a[0].sp = eff24_quake_speed_x_tbl[ewk->wu.old_rno[3]][ewk->wu.old_rno[1]];
