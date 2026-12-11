@@ -61,68 +61,77 @@ s32 get_cal_work(WORK* wk);
 void K5_decode_new_hit_index(WORK* wk, MVJ* mvj, u16 mf);
 u32 decode_mvsw(u16 flag);
 
-// Funcs
+static void handle_k5_case_0_setup(WORK_Other* ewk, WORK* mwk) {
+    MVJ* mvj;
+
+    ewk->wu.routine_no[0] += 1;
+
+    if (get_cal_work(&ewk->wu) == -1) {
+        ewk->wu.routine_no[0] = 3;
+        return;
+    }
+
+    // This line is bullshit. Effect K5 needs some space for MVJ manipulation. Instead of allocating
+    // space for that somewhere else they decided to use some of the space dedicated to effect work.
+    // Why did they choose routine_no as the starting offset specifically? They did that because it's
+    // the first var of WORK that is not used for effect scheduling. If they chose an earlier address
+    // that would lead to crashes and infinite loops. Fun times!
+    // There's one more line just like this one down below.
+    mvj = (MVJ*)(((WORK*)ewk->wu.target_adrs)->routine_no);
+
+    init_K5_work(&ewk->wu, mwk, mvj);
+    ewk->wu.old_rno[1] = mwk->cg_hit_ix;
+    get_table_adrs_K5(mwk);
+    K5_init_data(mwk, mvj, (u16*)(&mwk->cg_ja));
+}
+
+static void handle_k5_case_1(WORK_Other* ewk, WORK* mwk) {
+    MVJ* mvj;
+
+    if (ewk->wu.dead_f == 1) {
+        ewk->wu.disp_flag = 0;
+        ewk->wu.routine_no[0] = 2;
+        return;
+    }
+
+    if (((PLW*)mwk)->waku_ram_index != ewk->wu.myself) {
+        ewk->wu.disp_flag = 0;
+        ewk->wu.routine_no[0] = 2;
+        return;
+    }
+
+    get_master_table_address(&ewk->wu, mwk);
+    mvj = (MVJ*)(((WORK*)ewk->wu.target_adrs)->routine_no);
+
+    if (mwk->K5_exec_ok) {
+        mwk->K5_exec_ok = 0;
+
+        if (mwk->K5_init_flag || (ewk->wu.old_rno[1] != mwk->cg_hit_ix)) {
+            mwk->K5_init_flag = 0;
+            ewk->wu.old_rno[1] = mwk->cg_hit_ix;
+            ewk->wu.routine_no[1] = 0;
+            K5_init_data(mwk, mvj, (u16*)(&mwk->cg_ja));
+        }
+
+        K5_main_process(&ewk->wu, mwk, mvj);
+    }
+
+    K5_init_data_copy2((K5Data*)&rambod[mwk->id], mvj, 4);
+    K5_init_data_copy2((K5Data*)&ramhan[mwk->id], mvj + 4, 4);
+    mwk->h_bod = &rambod[mwk->id];
+    mwk->h_han = &ramhan[mwk->id];
+}
 
 void effect_K5_move(WORK_Other* ewk) {
     WORK* mwk = (WORK*)ewk->my_master;
-    MVJ* mvj;
 
     switch (ewk->wu.routine_no[0]) {
     case 0:
-        ewk->wu.routine_no[0] += 1;
-
-        if (get_cal_work(&ewk->wu) == -1) {
-            ewk->wu.routine_no[0] = 3;
-            return;
-        }
-
-        // This line is bullshit. Effect K5 needs some space for MVJ manipulation. Instead of allocating
-        // space for that somewhere else they decided to use some of the space dedicated to effect work.
-        // Why did they choose routine_no as the starting offset specifically? They did that because it's
-        // the first var of WORK that is not used for effect scheduling. If they chose an earlier address
-        // that would lead to crashes and infinite loops. Fun times!
-        // There's one more line just like this one down below.
-        mvj = (MVJ*)(((WORK*)ewk->wu.target_adrs)->routine_no);
-
-        init_K5_work(&ewk->wu, mwk, mvj);
-        ewk->wu.old_rno[1] = mwk->cg_hit_ix;
-        get_table_adrs_K5(mwk);
-        K5_init_data(mwk, mvj, (u16*)(&mwk->cg_ja));
+        handle_k5_case_0_setup(ewk, mwk);
         break;
 
     case 1:
-        if (ewk->wu.dead_f == 1) {
-            ewk->wu.disp_flag = 0;
-            ewk->wu.routine_no[0] = 2;
-            return;
-        }
-
-        if (((PLW*)mwk)->waku_ram_index != ewk->wu.myself) {
-            ewk->wu.disp_flag = 0;
-            ewk->wu.routine_no[0] = 2;
-            return;
-        }
-
-        get_master_table_address(&ewk->wu, mwk);
-        mvj = (MVJ*)(((WORK*)ewk->wu.target_adrs)->routine_no);
-
-        if (mwk->K5_exec_ok) {
-            mwk->K5_exec_ok = 0;
-
-            if (mwk->K5_init_flag || (ewk->wu.old_rno[1] != mwk->cg_hit_ix)) {
-                mwk->K5_init_flag = 0;
-                ewk->wu.old_rno[1] = mwk->cg_hit_ix;
-                ewk->wu.routine_no[1] = 0;
-                K5_init_data(mwk, mvj, (u16*)(&mwk->cg_ja));
-            }
-
-            K5_main_process(&ewk->wu, mwk, mvj);
-        }
-
-        K5_init_data_copy2((K5Data*)&rambod[mwk->id], mvj, 4);
-        K5_init_data_copy2((K5Data*)&ramhan[mwk->id], mvj + 4, 4);
-        mwk->h_bod = &rambod[mwk->id];
-        mwk->h_han = &ramhan[mwk->id];
+        handle_k5_case_1(ewk, mwk);
         break;
 
     case 2:
