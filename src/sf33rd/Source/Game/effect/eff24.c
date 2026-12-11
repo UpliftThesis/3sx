@@ -50,7 +50,7 @@ void effect_24_move(WORK_Other* ewk) {
         break;
 
     case 1:
-        if (!EXE_flag && !Game_pause && !EXE_obroll) {
+        if (!(EXE_flag | Game_pause | EXE_obroll)) {
             eff24_quake_sub(ewk);
         }
 
