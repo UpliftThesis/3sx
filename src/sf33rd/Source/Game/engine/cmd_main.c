@@ -243,6 +243,15 @@ static void reset_int_check_type(void)
     }
 }
 
+static void handle_nonmatch_path(void)
+{
+    if (waza_ptr->uni0.tame.flag) {
+        clear_tame_and_call_cmd();
+    } else {
+        reset_int_check_type();
+    }
+}
+
 void check_1() { // 🟢
     if (dead_lvr_check()) {
         return;
@@ -250,23 +259,17 @@ void check_1() { // 🟢
 
     sw_work = waza_ptr->w_lvr & 0xF;
 
-    if (!(waza_ptr->w_lvr & 0x8000)) {
-        if (sw_work & chk_pl->sw_lever) {
-            process_nonmatch_set();
-        } else if (waza_ptr->uni0.tame.flag) {
-            clear_tame_and_call_cmd();
-        } else {
-            reset_int_check_type();
+    if (waza_ptr->w_lvr & 0x8000) {
+        if (sw_work == chk_pl->sw_lever) {
+            process_match_tame_on();
+            return;
         }
-    } else if (sw_work == chk_pl->sw_lever) {
-        process_match_tame_on();
-    } else {
-        if (waza_ptr->uni0.tame.flag) {
-            clear_tame_and_call_cmd();
-        } else {
-            reset_int_check_type();
-        }
+    } else if (sw_work & chk_pl->sw_lever) {
+        process_nonmatch_set();
+        return;
     }
+
+    handle_nonmatch_path();
 }
 
 void check_2() { // 🟢
