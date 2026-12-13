@@ -15,12 +15,43 @@
 
 // forward declarations
 
+static void effi0_process_routine1(WORK_Other* ewk);
+
 const s16 char_of_koishi[8];
 const s16 num_of_koishi[8];
 const s16 koishi_area_hosei[5];
 const s16 koishi_app_area[8][16];
 const s16 koishi_speed_x[5][8];
 const s16 koishi_speed_y[5][8];
+
+static void effi0_process_routine1(WORK_Other* ewk) {
+    switch (ewk->wu.routine_no[1]) {
+    case 0:
+        add_mvxy_speed(&ewk->wu);
+        cal_mvxy_speed(&ewk->wu);
+        if (ewk->wu.mvxy.a[1].sp <= 0) {
+            ewk->wu.routine_no[1] += 1;
+        }
+        char_move(&ewk->wu);
+        break;
+
+    case 1:
+        add_mvxy_speed(&ewk->wu);
+        cal_mvxy_speed(&ewk->wu);
+        if (ewk->wu.xyz[1].disp.pos <= ewk->wu.next_y) {
+            ewk->wu.routine_no[1] += 1;
+            char_move_wca(&ewk->wu);
+        } else {
+        default:
+            char_move(&ewk->wu);
+            if (ewk->wu.cg_type == 0xFF) {
+                ewk->wu.disp_flag = 0;
+                ewk->wu.routine_no[0] += 1;
+            }
+        }
+        break;
+    }
+}
 
 void effect_I0_move(WORK_Other* ewk) {
     switch (ewk->wu.routine_no[0]) {
@@ -39,32 +70,7 @@ void effect_I0_move(WORK_Other* ewk) {
         }
 
         if ((EXE_flag == 0) && (Game_pause == 0)) {
-            switch (ewk->wu.routine_no[1]) {
-            case 0:
-                add_mvxy_speed(&ewk->wu);
-                cal_mvxy_speed(&ewk->wu);
-                if (ewk->wu.mvxy.a[1].sp <= 0) {
-                    ewk->wu.routine_no[1] += 1;
-                }
-                char_move(&ewk->wu);
-                break;
-
-            case 1:
-                add_mvxy_speed(&ewk->wu);
-                cal_mvxy_speed(&ewk->wu);
-                if (ewk->wu.xyz[1].disp.pos <= ewk->wu.next_y) {
-                    ewk->wu.routine_no[1] += 1;
-                    char_move_wca(&ewk->wu);
-                } else {
-                default:
-                    char_move(&ewk->wu);
-                    if (ewk->wu.cg_type == 0xFF) {
-                        ewk->wu.disp_flag = 0;
-                        ewk->wu.routine_no[0] += 1;
-                    }
-                }
-                break;
-            }
+            effi0_process_routine1(ewk);
         }
         ewk->wu.position_x = ewk->wu.xyz[0].disp.pos;
         ewk->wu.position_y = ewk->wu.xyz[1].disp.pos;
