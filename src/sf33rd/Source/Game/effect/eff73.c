@@ -23,6 +23,53 @@ const s16 eff73_vanish_tbl[8] = { 0x003C, 0x0018, 0x0026, 0x000E, 0x0016, 0x001C
 
 const s16 eff73_survive_tbl[8] = { 0x0000, 0x0001, 0x0002, 0x0003, 0x0003, 0x0002, 0x0001, 0x0000 };
 
+static void process_effect_73_case1(WORK_Other* ewk) {
+    if (!EXE_flag && !Game_pause) {
+        char_move(&ewk->wu);
+        add_x_sub(&ewk->wu);
+        add_y_sub(&ewk->wu);
+        ewk->wu.old_rno[0]--;
+
+        if (ewk->wu.old_rno[0] < 0) {
+            if (ewk->wu.old_rno[1]) {
+                ewk->wu.routine_no[0]++;
+            } else {
+                ewk->wu.routine_no[0] = 99;
+                ewk->wu.disp_flag = 0;
+            }
+        }
+    }
+}
+
+static void process_effect_73_case2(WORK_Other* ewk) {
+    if (!EXE_flag && !Game_pause) {
+        char_move(&ewk->wu);
+        add_x_sub(&ewk->wu);
+        add_y_sub(&ewk->wu);
+
+        if (ewk->wu.xyz[1].disp.pos < 64) {
+            ewk->wu.routine_no[0]++;
+            ewk->wu.mvxy.a[0].sp = eff73_sp_tbl[ewk->wu.type][0];
+            ewk->wu.mvxy.d[0].sp = 0;
+            ewk->wu.mvxy.a[1].sp = 0x30000;
+            ewk->wu.mvxy.d[1].sp = -0x4000;
+        }
+    }
+}
+
+static void process_effect_73_case3(WORK_Other* ewk) {
+    if (!EXE_flag && !Game_pause) {
+        char_move(&ewk->wu);
+        add_x_sub(&ewk->wu);
+        add_y_sub(&ewk->wu);
+
+        if (ewk->wu.xyz[1].disp.pos < 56) {
+            ewk->wu.routine_no[0] = 99;
+            ewk->wu.disp_flag = 0;
+        }
+    }
+}
+
 void effect_73_move(WORK_Other* ewk) {
     if (obr_no_disp_check()) {
         return;
@@ -36,55 +83,17 @@ void effect_73_move(WORK_Other* ewk) {
         break;
 
     case 1:
-        if (!EXE_flag && !Game_pause) {
-            char_move(&ewk->wu);
-            add_x_sub(&ewk->wu);
-            add_y_sub(&ewk->wu);
-            ewk->wu.old_rno[0]--;
-
-            if (ewk->wu.old_rno[0] < 0) {
-                if (ewk->wu.old_rno[1]) {
-                    ewk->wu.routine_no[0]++;
-                } else {
-                    ewk->wu.routine_no[0] = 99;
-                    ewk->wu.disp_flag = 0;
-                }
-            }
-        }
-
+        process_effect_73_case1(ewk);
         disp_pos_trans_entry_r(ewk);
         break;
 
     case 2:
-        if (!EXE_flag && !Game_pause) {
-            char_move(&ewk->wu);
-            add_x_sub(&ewk->wu);
-            add_y_sub(&ewk->wu);
-
-            if (ewk->wu.xyz[1].disp.pos < 64) {
-                ewk->wu.routine_no[0]++;
-                ewk->wu.mvxy.a[0].sp = eff73_sp_tbl[ewk->wu.type][0];
-                ewk->wu.mvxy.d[0].sp = 0;
-                ewk->wu.mvxy.a[1].sp = 0x30000;
-                ewk->wu.mvxy.d[1].sp = -0x4000;
-            }
-        }
-
+        process_effect_73_case2(ewk);
         disp_pos_trans_entry_r(ewk);
         break;
 
     case 3:
-        if (!EXE_flag && !Game_pause) {
-            char_move(&ewk->wu);
-            add_x_sub(&ewk->wu);
-            add_y_sub(&ewk->wu);
-
-            if (ewk->wu.xyz[1].disp.pos < 56) {
-                ewk->wu.routine_no[0] = 99;
-                ewk->wu.disp_flag = 0;
-            }
-        }
-
+        process_effect_73_case3(ewk);
         disp_pos_trans_entry_r(ewk);
         break;
 
