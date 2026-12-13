@@ -29,22 +29,20 @@ static void handle_case_3_direction(WORK_Other* ewk, bool rl_flag);
 static bool handle_case_4_body(WORK_Other* ewk);
 
 void effect_C5_move(WORK_Other* ewk) {
+    if (EXE_flag || Game_pause) return;
+
     switch (ewk->wu.routine_no[0]) {
     case 0:
-        if (!EXE_flag && !Game_pause) {
-            ewk->wu.routine_no[0]++;
-            ewk->wu.disp_flag = 1;
-            set_char_move_init(&ewk->wu, 0, ewk->wu.char_index);
-            Sound_SE(ewk->master_id * 0x300 + 0x134);
-        }
+        ewk->wu.routine_no[0]++;
+        ewk->wu.disp_flag = 1;
+        set_char_move_init(&ewk->wu, 0, ewk->wu.char_index);
+        Sound_SE(ewk->master_id * 0x300 + 0x134);
 
         break;
 
     case 1:
-        if (!EXE_flag && !Game_pause) {
-            if (!handle_case_1_body(ewk)) {
-                add_x_sub(&ewk->wu);
-            }
+        if (!handle_case_1_body(ewk)) {
+            add_x_sub(&ewk->wu);
         }
 
         suzi_sync_pos_set(ewk);
@@ -56,14 +54,12 @@ void effect_C5_move(WORK_Other* ewk) {
         break;
 
     case 3:
-        if (!EXE_flag && !Game_pause) {
-            ewk->wu.old_rno[0]--;
+        ewk->wu.old_rno[0]--;
 
-            if (ewk->wu.old_rno[0] < 0) {
-                ewk->wu.routine_no[0]++;
-                ewk->wu.old_rno[0] = 48;
-                handle_case_3_direction(ewk, ewk->wu.rl_flag);
-            }
+        if (ewk->wu.old_rno[0] < 0) {
+            ewk->wu.routine_no[0]++;
+            ewk->wu.old_rno[0] = 48;
+            handle_case_3_direction(ewk, ewk->wu.rl_flag);
         }
 
         suzi_sync_pos_set(ewk);
@@ -71,10 +67,8 @@ void effect_C5_move(WORK_Other* ewk) {
         break;
 
     case 4:
-        if (!EXE_flag && !Game_pause) {
-            if (!handle_case_4_body(ewk)) {
-                add_x_sub(&ewk->wu);
-            }
+        if (!handle_case_4_body(ewk)) {
+            add_x_sub(&ewk->wu);
         }
 
         suzi_sync_pos_set(ewk);
