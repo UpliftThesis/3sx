@@ -24,6 +24,7 @@
 #include <stdbool.h>
 
 static bool handle_case_1_body(WORK_Other* ewk);
+static void handle_case_2_body(WORK_Other* ewk);
 static void handle_case_3_direction(WORK_Other* ewk, bool rl_flag);
 static bool handle_case_4_body(WORK_Other* ewk);
 
@@ -51,19 +52,7 @@ void effect_C5_move(WORK_Other* ewk) {
         break;
 
     case 2:
-        if (!EXE_flag && !Game_pause) {
-            char_move(&ewk->wu);
-
-            if (ewk->wu.cg_type == 1) {
-                ewk->wu.routine_no[0]++;
-                ewk->wu.old_rno[0] = 20;
-            } else if (ewk->wu.cg_type == 2) {
-                demo_car_flag[ewk->master_id] = 1;
-            }
-        }
-
-        suzi_sync_pos_set(ewk);
-        sort_push_request(&ewk->wu);
+        handle_case_2_body(ewk);
         break;
 
     case 3:
@@ -154,6 +143,22 @@ static bool handle_case_4_body(WORK_Other* ewk) {
         return true; /* advance done, skip add_x_sub */
     }
     return false; /* did not advance, caller runs add_x_sub */
+}
+
+static void handle_case_2_body(WORK_Other* ewk) {
+    if (!EXE_flag && !Game_pause) {
+        char_move(&ewk->wu);
+
+        if (ewk->wu.cg_type == 1) {
+            ewk->wu.routine_no[0]++;
+            ewk->wu.old_rno[0] = 20;
+        } else if (ewk->wu.cg_type == 2) {
+            demo_car_flag[ewk->master_id] = 1;
+        }
+    }
+
+    suzi_sync_pos_set(ewk);
+    sort_push_request(&ewk->wu);
 }
 
 s32 effect_C5_init(PLW* oya, s16 reverse_f) {
