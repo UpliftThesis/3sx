@@ -16,6 +16,7 @@
 // forward declarations
 
 static void effi0_case0_update(WORK_Other* ewk);
+static void effi0_else_default_run(WORK_Other* ewk);
 static void effi0_process_routine1(WORK_Other* ewk);
 
 const s16 char_of_koishi[8];
@@ -34,6 +35,14 @@ static void effi0_case0_update(WORK_Other* ewk) {
     char_move(&ewk->wu);
 }
 
+static void effi0_else_default_run(WORK_Other* ewk) {
+    char_move(&ewk->wu);
+    if (ewk->wu.cg_type == 0xFF) {
+        ewk->wu.disp_flag = 0;
+        ewk->wu.routine_no[0] += 1;
+    }
+}
+
 static void effi0_process_routine1(WORK_Other* ewk) {
     switch (ewk->wu.routine_no[1]) {
     case 0:
@@ -48,11 +57,7 @@ static void effi0_process_routine1(WORK_Other* ewk) {
             char_move_wca(&ewk->wu);
         } else {
         default:
-            char_move(&ewk->wu);
-            if (ewk->wu.cg_type == 0xFF) {
-                ewk->wu.disp_flag = 0;
-                ewk->wu.routine_no[0] += 1;
-            }
+            effi0_else_default_run(ewk);
         }
         break;
     }
