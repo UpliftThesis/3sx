@@ -85,25 +85,17 @@ static void stngauge_active_state_machine(u8 pl) {
         sdat[pl].stimer--;
     }
 
-    if (sdat[pl].g_or_s == 0) {
-        if (No_Trans == 0) {
-            stun_mark_write(pl, sdat[pl].slen);
-            stun_put(pl, sdat[pl].cstn);
-        }
+    if (No_Trans == 0 && sdat[pl].g_or_s == 0) {
+        stun_mark_write(pl, sdat[pl].slen);
+    }
 
-        if (sdat[pl].stimer == 0) {
-            sdat[pl].g_or_s = 1;
-            sdat[pl].stimer = 2;
-        }
-    } else {
-        if (No_Trans == 0) {
-            stun_put(pl, sdat[pl].cstn);
-        }
+    if (No_Trans == 0) {
+        stun_put(pl, sdat[pl].cstn);
+    }
 
-        if (sdat[pl].stimer == 0) {
-            sdat[pl].g_or_s = 0;
-            sdat[pl].stimer = 2;
-        }
+    if (sdat[pl].stimer == 0) {
+        sdat[pl].g_or_s = !sdat[pl].g_or_s;
+        sdat[pl].stimer = 2;
     }
 
     sdat[pl].osflag = sdat[pl].sflag;
