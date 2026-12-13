@@ -15,6 +15,7 @@
 
 // forward declarations
 
+static void effi0_case0_update(WORK_Other* ewk);
 static void effi0_process_routine1(WORK_Other* ewk);
 
 const s16 char_of_koishi[8];
@@ -24,15 +25,19 @@ const s16 koishi_app_area[8][16];
 const s16 koishi_speed_x[5][8];
 const s16 koishi_speed_y[5][8];
 
+static void effi0_case0_update(WORK_Other* ewk) {
+    add_mvxy_speed(&ewk->wu);
+    cal_mvxy_speed(&ewk->wu);
+    if (ewk->wu.mvxy.a[1].sp <= 0) {
+        ewk->wu.routine_no[1] += 1;
+    }
+    char_move(&ewk->wu);
+}
+
 static void effi0_process_routine1(WORK_Other* ewk) {
     switch (ewk->wu.routine_no[1]) {
     case 0:
-        add_mvxy_speed(&ewk->wu);
-        cal_mvxy_speed(&ewk->wu);
-        if (ewk->wu.mvxy.a[1].sp <= 0) {
-            ewk->wu.routine_no[1] += 1;
-        }
-        char_move(&ewk->wu);
+        effi0_case0_update(ewk);
         break;
 
     case 1:
