@@ -61,10 +61,12 @@ void stngauge_cont_main() {
 }
 
 static bool is_gauge_activation_condition(u8 pl) {
-    if ((plw[pl].wu.routine_no[1] == 1) &&
-        (plw[pl].wu.routine_no[2] == 0x19) &&
-        (plw[pl].wu.routine_no[3] != 0)) {
-        return true;
+    if (plw[pl].wu.routine_no[1] == 1) {
+        if (plw[pl].wu.routine_no[2] == 0x19) {
+            if (plw[pl].wu.routine_no[3] != 0) {
+                return true;
+            }
+        }
     }
     if (plw[pl].py->flag == 1) {
         return true;
@@ -108,40 +110,42 @@ static void stngauge_active_state_machine(u8 pl) {
 }
 
 void stngauge_control(u8 pl) {
-    if (!sdat[pl].proccess_dead) {
-        if (plw[pl].dead_flag) {
-            sdat[pl].proccess_dead = 1;
-            sdat[pl].cstn = 0;
-            return;
-        }
+    if (sdat[pl].proccess_dead) {
+        return;
+    }
 
-        if (is_gauge_activation_condition(pl)) {
-            stngauge_active_state_machine(pl);
-            return;
-        }
+    if (plw[pl].dead_flag) {
+        sdat[pl].proccess_dead = 1;
+        sdat[pl].cstn = 0;
+        return;
+    }
 
-        sdat[pl].sflag = 0;
+    if (is_gauge_activation_condition(pl)) {
+        stngauge_active_state_machine(pl);
+        return;
+    }
 
-        if (sdat[pl].osflag == 1) {
-            sdat[pl].osflag = sdat[pl].sflag;
-            sdat[pl].g_or_s = 0;
-            sdat[pl].stimer = 2;
-            sdat[pl].cstn = plw[pl].py->now.quantity.h;
-            sdat[pl].osflag = sdat[pl].sflag;
+    sdat[pl].sflag = 0;
 
-            if (No_Trans == 0) {
-                stun_put(pl, sdat[pl].cstn);
-            }
-            return;
-        }
-
-        if (sdat[pl].cstn != plw[pl].py->now.quantity.h) {
-            sdat[pl].cstn = plw[pl].py->now.quantity.h;
-        }
+    if (sdat[pl].osflag == 1) {
+        sdat[pl].osflag = sdat[pl].sflag;
+        sdat[pl].g_or_s = 0;
+        sdat[pl].stimer = 2;
+        sdat[pl].cstn = plw[pl].py->now.quantity.h;
+        sdat[pl].osflag = sdat[pl].sflag;
 
         if (No_Trans == 0) {
             stun_put(pl, sdat[pl].cstn);
         }
+        return;
+    }
+
+    if (sdat[pl].cstn != plw[pl].py->now.quantity.h) {
+        sdat[pl].cstn = plw[pl].py->now.quantity.h;
+    }
+
+    if (No_Trans == 0) {
+        stun_put(pl, sdat[pl].cstn);
     }
 }
 
