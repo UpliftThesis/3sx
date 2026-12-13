@@ -34,30 +34,30 @@ void stngauge_cont_init() {
     stun_gauge_waku_write(sdat->slen, sdat[1].slen);
 }
 
-void stngauge_cont_main() {
-    u8 i;
+void stngauge_cont_main(void) {
+    if (omop_cockpit == 0) return;
 
-    if (omop_cockpit != 0) {
-        if (gauge_stop_flag[0] == 0) {
-            stngauge_control(0);
-        } else {
-            stun_put(0, sdat->cstn);
-        }
-
-        if (gauge_stop_flag[1] == 0) {
-            stngauge_control(1);
-        } else {
-            stun_put(1, sdat[1].cstn);
-        }
-
-        for (i = 0; i < 2; i++) {
-            if (omop_st_bar_disp[i]) {
-                stun_base_put(i, sdat[i].slen);
-            }
-        }
-
-        stun_gauge_waku_write(sdat->slen, sdat[1].slen);
+    if (gauge_stop_flag[0] == 0) {
+        stngauge_control(0);
+    } else {
+        stun_put(0, sdat->cstn);
     }
+
+    if (gauge_stop_flag[1] == 0) {
+        stngauge_control(1);
+    } else {
+        stun_put(1, sdat[1].cstn);
+    }
+
+    if (omop_st_bar_disp[0]) {
+        stun_base_put(0, sdat->slen);
+    }
+
+    if (omop_st_bar_disp[1]) {
+        stun_base_put(1, sdat[1].slen);
+    }
+
+    stun_gauge_waku_write(sdat->slen, sdat[1].slen);
 }
 
 static bool is_gauge_activation_condition(u8 pl) {
