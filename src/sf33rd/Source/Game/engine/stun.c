@@ -60,6 +60,53 @@ void stngauge_cont_main() {
     }
 }
 
+static bool is_gauge_activation_condition(u8 pl) {
+    if ((plw[pl].wu.routine_no[1] == 1) &&
+        (plw[pl].wu.routine_no[2] == 0x19) &&
+        (plw[pl].wu.routine_no[3] != 0)) {
+        return true;
+    }
+    if (plw[pl].py->flag == 1) {
+        return true;
+    }
+    return false;
+}
+
+static void stngauge_active_state_machine(u8 pl) {
+    sdat[pl].sflag = 1;
+
+    if (sdat[pl].osflag == 0) {
+        sdat[pl].cstn = piyori_type[pl].genkai;
+    }
+
+    if (!EXE_flag && !Game_pause) {
+        sdat[pl].stimer--;
+    }
+
+    if (sdat[pl].g_or_s == 0) {
+        if (No_Trans == 0) {
+            stun_mark_write(pl, sdat[pl].slen);
+            stun_put(pl, sdat[pl].cstn);
+        }
+
+        if (sdat[pl].stimer == 0) {
+            sdat[pl].g_or_s = 1;
+            sdat[pl].stimer = 2;
+        }
+    } else {
+        if (No_Trans == 0) {
+            stun_put(pl, sdat[pl].cstn);
+        }
+
+        if (sdat[pl].stimer == 0) {
+            sdat[pl].g_or_s = 0;
+            sdat[pl].stimer = 2;
+        }
+    }
+
+    sdat[pl].osflag = sdat[pl].sflag;
+}
+
 void stngauge_control(u8 pl) {
     if (!sdat[pl].proccess_dead) {
         if (plw[pl].dead_flag) {
@@ -68,41 +115,8 @@ void stngauge_control(u8 pl) {
             return;
         }
 
-        if (((plw[pl].wu.routine_no[1] == 1) && (plw[pl].wu.routine_no[2] == 0x19) &&
-             (plw[pl].wu.routine_no[3] != 0)) ||
-            (plw[pl].py->flag == 1)) {
-            sdat[pl].sflag = 1;
-
-            if (sdat[pl].osflag == 0) {
-                sdat[pl].cstn = piyori_type[pl].genkai;
-            }
-
-            if (!EXE_flag && !Game_pause) {
-                sdat[pl].stimer--;
-            }
-
-            if (sdat[pl].g_or_s == 0) {
-                if (No_Trans == 0) {
-                    stun_mark_write(pl, sdat[pl].slen);
-                    stun_put(pl, sdat[pl].cstn);
-                }
-
-                if (sdat[pl].stimer == 0) {
-                    sdat[pl].g_or_s = 1;
-                    sdat[pl].stimer = 2;
-                }
-            } else {
-                if (No_Trans == 0) {
-                    stun_put(pl, sdat[pl].cstn);
-                }
-
-                if (sdat[pl].stimer == 0) {
-                    sdat[pl].g_or_s = 0;
-                    sdat[pl].stimer = 2;
-                }
-            }
-
-            sdat[pl].osflag = sdat[pl].sflag;
+        if (is_gauge_activation_condition(pl)) {
+            stngauge_active_state_machine(pl);
             return;
         }
 
