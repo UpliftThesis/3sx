@@ -101,11 +101,13 @@ const PLEF plef_data[165] = { { 0, 0, -1, 0, 1, 0, 0, 1, 0, 0, 0 },       { 13, 
 /* Helper declarations for effect_03_move */
 #include <stdbool.h>
 
-static void effect_03_setup_case_0(WORK_Other* ewk) {
+static void eff03_set_disp_and_routine(WORK_Other* ewk) {
     ewk->wu.routine_no[0]++;
     ewk->wu.disp_flag = plef_data[ewk->wu.type].dspf;
     ewk->wu.blink_timing = ewk->master_id;
+}
 
+static void eff03_select_rl_and_position_x(WORK_Other* ewk) {
     if (plef_data[ewk->wu.type].sel_rl) {
         ewk->wu.rl_flag = ewk->wu.rl_waza;
     }
@@ -115,21 +117,17 @@ static void effect_03_setup_case_0(WORK_Other* ewk) {
     } else {
         ewk->wu.position_x = ewk->wu.xyz[0].disp.pos - plef_data[ewk->wu.type].hx;
     }
+}
 
-    ewk->wu.position_y = ewk->wu.xyz[1].disp.pos + plef_data[ewk->wu.type].hy;
-    ewk->wu.position_z = ewk->wu.xyz[2].disp.pos + plef_data[ewk->wu.type].hz;
-
+static void eff03_adjust_pos_z_and_set_mts(WORK_Other* ewk) {
     if (plef_data[ewk->wu.type].sel_pri) {
         ewk->wu.position_z = plef_data[ewk->wu.type].hz;
     }
 
-    if (plef_data[ewk->wu.type].sel_col) {
-        ewk->wu.my_col_code = plef_data[ewk->wu.type].color | 0x2000;
-    } else {
-        ewk->wu.my_col_code += plef_data[ewk->wu.type].color;
-    }
-
     ewk->wu.my_mts = 14;
+}
+
+static void eff03_apply_char_move_and_ichi(WORK_Other* ewk, s16 px, s16 py, s16 pz) {
     set_char_move_init(&ewk->wu, 0, plef_data[ewk->wu.type].chix);
 
     if (plef_data[ewk->wu.type].ichi) {
@@ -141,16 +139,41 @@ static void effect_03_setup_case_0(WORK_Other* ewk) {
             ewk->wu.xyz[0].disp.pos = -ewk->wu.xyz[0].disp.pos;
         }
     } else {
-        ewk->wu.xyz[0].disp.pos = ewk->wu.position_x;
-        ewk->wu.xyz[1].disp.pos = ewk->wu.position_y;
-        ewk->wu.xyz[2].disp.pos = ewk->wu.position_z;
+        ewk->wu.xyz[0].disp.pos = px;
+        ewk->wu.xyz[1].disp.pos = py;
+        ewk->wu.xyz[2].disp.pos = pz;
     }
+}
 
+static void eff03_set_color_code(WORK_Other* ewk) {
+    if (plef_data[ewk->wu.type].sel_col) {
+        ewk->wu.my_col_code = plef_data[ewk->wu.type].color | 0x2000;
+    } else {
+        ewk->wu.my_col_code += plef_data[ewk->wu.type].color;
+    }
+}
+
+static void eff03_set_mr_size(WORK_Other* ewk) {
     if (ewk->wu.type == 146) {
         ewk->wu.my_mr_flag = 1;
         ewk->wu.my_mr.size.x = 127;
         ewk->wu.my_mr.size.y = 63;
     }
+}
+
+static void effect_03_setup_case_0(WORK_Other* ewk) {
+    eff03_set_disp_and_routine(ewk);
+    eff03_select_rl_and_position_x(ewk);
+
+    ewk->wu.position_y = ewk->wu.xyz[1].disp.pos + plef_data[ewk->wu.type].hy;
+    ewk->wu.position_z = ewk->wu.xyz[2].disp.pos + plef_data[ewk->wu.type].hz;
+
+    eff03_adjust_pos_z_and_set_mts(ewk);
+    eff03_apply_char_move_and_ichi(ewk, ewk->wu.position_x, ewk->wu.position_y, ewk->wu.position_z);
+
+    eff03_set_mr_size(ewk);
+
+    eff03_set_color_code(ewk);
 }
 
 static bool effect_03_case1_exit_guard(WORK_Other* ewk) {
