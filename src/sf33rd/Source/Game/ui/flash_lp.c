@@ -13,20 +13,8 @@
 
 const u8 Lamp_Flash_Data[2][2] = { { 0x07, 0x6F }, { 0x1E, 0x03 } };
 
-void Flash_Lamp() {
-    u8 ix;
-    u8 ix2p;
-    u8 mark;
-    u8 color;
-
-    if (Mode_Type == MODE_NORMAL_TRAINING || Mode_Type == MODE_PARRY_TRAINING) {
-        return;
-    }
-
-    if (omop_cockpit == 0) {
-        return;
-    }
-
+static void flash_lamp_update_switch(void)
+{
     if (!Game_pause) {
         switch (Lamp_No) {
         case 0:
@@ -47,6 +35,13 @@ void Flash_Lamp() {
             break;
         }
     }
+}
+
+static void flash_lamp_render_loop(void)
+{
+    u8 ix;
+    u8 mark;
+    u8 color;
 
     for (ix = 0; ix <= save_w[Present_Mode].Battle_Number[Play_Type]; ix++) {
         mark = flash_win_type[0][ix];
@@ -62,7 +57,6 @@ void Flash_Lamp() {
         }
 
         mark = flash_win_type[1][ix];
-        ix2p = ix + 4;
 
         if (flash_win_type[1][ix] == 0) {
             color = 7;
@@ -71,7 +65,20 @@ void Flash_Lamp() {
         }
 
         if (flash_win_type[1][ix] == sync_win_type[1][ix]) {
-            scfont_sqput(vmark_tbl[ix2p], 4, color, 0, mark * 2, 26, 2, 1, TopHUDPriority);
+            scfont_sqput(vmark_tbl[ix + 4], 4, color, 0, mark * 2, 26, 2, 1, TopHUDPriority);
         }
     }
+}
+
+void Flash_Lamp() {
+    if (Mode_Type == MODE_NORMAL_TRAINING || Mode_Type == MODE_PARRY_TRAINING) {
+        return;
+    }
+
+    if (omop_cockpit == 0) {
+        return;
+    }
+
+    flash_lamp_update_switch();
+    flash_lamp_render_loop();
 }
