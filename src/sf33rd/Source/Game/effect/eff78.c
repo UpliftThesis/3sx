@@ -84,6 +84,25 @@ const s16 eff78_data_tbl[4] = { 416, 71, 912, 64 };
 
 const s16 crow_char_tbl[3][3] = { { 8, 0, 64 }, { 18, -16, 64 }, { 13, 16, 64 } };
 
+typedef struct {
+    s16 index_inc;
+    s16 dir_timer_val;
+    s16 rn2_offset;
+    s8 xsw;
+    s8 ysw;
+} crow_fuss_cfg_t;
+
+static void crow_fuss_set_routine_params(WORK_Other* ewk, const crow_fuss_cfg_t* cfg,
+                                          s16 rn1, s16 rn2) {
+    ewk->wu.routine_no[1]++;
+    set_char_move_init(&ewk->wu, 0, ewk->wu.old_rno[0] + cfg->index_inc);
+    ewk->wu.dir_timer = cfg->dir_timer_val;
+    ewk->wu.old_rno[1] = rn1;
+    ewk->wu.old_rno[2] = rn2;
+    cal_all_speed_data(&ewk->wu, ewk->wu.dir_timer, ewk->wu.old_rno[1],
+                       ewk->wu.old_rno[2] + cfg->rn2_offset, cfg->xsw, cfg->ysw);
+}
+
 static void crow_fuss_case2(WORK_Other* ewk) {
     char_move(&ewk->wu);
     ewk->wu.dir_timer--;
@@ -116,12 +135,10 @@ static void crow_fuss_handle_case1(WORK_Other* ewk) {
     char_move(&ewk->wu);
 
     if (ewk->wu.cg_type == 0xFF) {
-        ewk->wu.routine_no[1]++;
-        set_char_move_init(&ewk->wu, 0, ewk->wu.old_rno[0] + 1);
-        ewk->wu.dir_timer = 28;
-        ewk->wu.old_rno[1] = ewk->wu.xyz[0].disp.pos + crow_char_tbl[ewk->wu.direction][1];
-        ewk->wu.old_rno[2] = ewk->wu.xyz[1].disp.pos + crow_char_tbl[ewk->wu.direction][2];
-        cal_all_speed_data(&ewk->wu, ewk->wu.dir_timer, ewk->wu.old_rno[1], ewk->wu.old_rno[2], 2, 2);
+        s16 rn1 = ewk->wu.xyz[0].disp.pos + crow_char_tbl[ewk->wu.direction][1];
+        s16 rn2 = ewk->wu.xyz[1].disp.pos + crow_char_tbl[ewk->wu.direction][2];
+        const crow_fuss_cfg_t cfg = { 1, 28, 0, 2, 2 };
+        crow_fuss_set_routine_params(ewk, &cfg, rn1, rn2);
     }
 }
 
@@ -138,12 +155,10 @@ static void crow_fuss_handle_case4(WORK_Other* ewk) {
     char_move(&ewk->wu);
 
     if (ewk->wu.cg_type == 0xFF) {
-        ewk->wu.routine_no[1]++;
-        set_char_move_init(&ewk->wu, 0, ewk->wu.old_rno[0] + 3);
-        ewk->wu.dir_timer = 48;
-        ewk->wu.old_rno[1] = eff78_data_tbl[ewk->wu.type << 1];
-        ewk->wu.old_rno[2] = eff78_data_tbl[(ewk->wu.type << 1) + 1];
-        cal_all_speed_data(&ewk->wu, ewk->wu.dir_timer, ewk->wu.old_rno[1], ewk->wu.old_rno[2] + 4, 0, 0);
+        s16 rn1 = eff78_data_tbl[ewk->wu.type << 1];
+        s16 rn2 = eff78_data_tbl[(ewk->wu.type << 1) + 1];
+        const crow_fuss_cfg_t cfg = { 3, 48, 4, 0, 0 };
+        crow_fuss_set_routine_params(ewk, &cfg, rn1, rn2);
     }
 }
 
