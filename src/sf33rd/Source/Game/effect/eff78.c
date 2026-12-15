@@ -182,42 +182,33 @@ static void crow_fuss_handle_case7(WORK_Other* ewk) {
     }
 }
 
+typedef void (*crow_fuss_handler_t)(WORK_Other*);
+
+static void crow_fuss_case0(WORK_Other* ewk) {
+    ewk->wu.routine_no[1]++;
+    ewk->wu.old_rno[0] = crow_char_tbl[ewk->wu.direction][0];
+    set_char_move_init(&ewk->wu, 0, ewk->wu.old_rno[0]);
+}
+
+static const crow_fuss_handler_t crow_fuss_handlers[] = {
+    [0] = crow_fuss_case0,
+    [1] = crow_fuss_handle_case1,
+    [2] = crow_fuss_case2,
+    [3] = crow_fuss_handle_case3,
+    [4] = crow_fuss_handle_case4,
+    [5] = crow_fuss_handle_case5,
+    [6] = crow_fuss_case6,
+    [7] = crow_fuss_handle_case7,
+};
+
 void crow_fuss_move(WORK_Other* ewk) {
-    switch (ewk->wu.routine_no[1]) {
-    case 0:
-        ewk->wu.routine_no[1]++;
-        ewk->wu.old_rno[0] = crow_char_tbl[ewk->wu.direction][0];
-        set_char_move_init(&ewk->wu, 0, ewk->wu.old_rno[0]);
-        break;
+    s16 idx = ewk->wu.routine_no[1];
 
-    case 1:
-        crow_fuss_handle_case1(ewk);
-        break;
-
-    case 2:
-        crow_fuss_case2(ewk);
-        break;
-
-    case 3:
-        crow_fuss_handle_case3(ewk);
-        break;
-
-    case 4:
-        crow_fuss_handle_case4(ewk);
-        break;
-
-    case 5:
-        crow_fuss_handle_case5(ewk);
-        break;
-
-    case 6:
-        crow_fuss_case6(ewk);
-        break;
-
-    case 7:
-        crow_fuss_handle_case7(ewk);
-        break;
+    if (idx < 0 || idx > 7) {
+        return;
     }
+
+    crow_fuss_handlers[idx](ewk);
 }
 
 s32 effect_78_init() {
