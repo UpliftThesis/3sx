@@ -13,6 +13,17 @@
 
 const u8 Lamp_Flash_Data[2][2] = { { 0x07, 0x6F }, { 0x1E, 0x03 } };
 
+static void flash_lamp_case_1_body(void)
+{
+    if (--Lamp_Timer == 0) {
+        if (++Lamp_Index > 1) {
+            Lamp_Index = 0;
+        }
+        Lamp_Color = Lamp_Flash_Data[Lamp_Index][0];
+        Lamp_Timer = Lamp_Flash_Data[Lamp_Index][1];
+    }
+}
+
 static void flash_lamp_update_switch(void)
 {
     if (!Game_pause) {
@@ -21,17 +32,11 @@ static void flash_lamp_update_switch(void)
             Lamp_No = 1;
             Lamp_Index = 1;
             Lamp_Timer = 1;
-            /* fallthrough */
+            flash_lamp_case_1_body();
+            break;
 
         case 1:
-            if (--Lamp_Timer == 0) {
-                if (++Lamp_Index > 1) {
-                    Lamp_Index = 0;
-                }
-                Lamp_Color = Lamp_Flash_Data[Lamp_Index][0];
-                Lamp_Timer = Lamp_Flash_Data[Lamp_Index][1];
-            }
-
+            flash_lamp_case_1_body();
             break;
         }
     }
