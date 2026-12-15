@@ -76,6 +76,34 @@ const s16 eff78_data_tbl[4] = { 416, 71, 912, 64 };
 
 const s16 crow_char_tbl[3][3] = { { 8, 0, 64 }, { 18, -16, 64 }, { 13, 16, 64 } };
 
+static void crow_fuss_case2(WORK_Other* ewk) {
+    char_move(&ewk->wu);
+    ewk->wu.dir_timer--;
+
+    if (ewk->wu.dir_timer < 1) {
+        ewk->wu.routine_no[1]++;
+        ewk->wu.dir_timer = 4;
+        set_char_move_init(&ewk->wu, 0, ewk->wu.old_rno[0] + 2);
+    } else {
+        add_x_sub(&ewk->wu);
+        add_y_sub(&ewk->wu);
+    }
+}
+
+static void crow_fuss_case6(WORK_Other* ewk) {
+    ewk->wu.dir_timer--;
+
+    if (ewk->wu.dir_timer < 1) {
+        ewk->wu.routine_no[1]++;
+        ewk->wu.xyz[0].disp.pos = ewk->wu.old_rno[1];
+        ewk->wu.xyz[1].disp.pos = ewk->wu.old_rno[2];
+        set_char_move_init(&ewk->wu, 0, ewk->wu.old_rno[0] + 4);
+    } else {
+        add_x_sub(&ewk->wu);
+        add_y_sub(&ewk->wu);
+    }
+}
+
 void crow_fuss_move(WORK_Other* ewk) {
     switch (ewk->wu.routine_no[1]) {
     case 0:
@@ -99,18 +127,7 @@ void crow_fuss_move(WORK_Other* ewk) {
         break;
 
     case 2:
-        char_move(&ewk->wu);
-        ewk->wu.dir_timer--;
-
-        if (ewk->wu.dir_timer < 1) {
-            ewk->wu.routine_no[1]++;
-            ewk->wu.dir_timer = 4;
-            set_char_move_init(&ewk->wu, 0, ewk->wu.old_rno[0] + 2);
-        } else {
-            add_x_sub(&ewk->wu);
-            add_y_sub(&ewk->wu);
-        }
-
+        crow_fuss_case2(ewk);
         break;
 
     case 3:
@@ -150,18 +167,7 @@ void crow_fuss_move(WORK_Other* ewk) {
         break;
 
     case 6:
-        ewk->wu.dir_timer--;
-
-        if (ewk->wu.dir_timer < 1) {
-            ewk->wu.routine_no[1]++;
-            ewk->wu.xyz[0].disp.pos = ewk->wu.old_rno[1];
-            ewk->wu.xyz[1].disp.pos = ewk->wu.old_rno[2];
-            set_char_move_init(&ewk->wu, 0, ewk->wu.old_rno[0] + 4);
-        } else {
-            add_x_sub(&ewk->wu);
-            add_y_sub(&ewk->wu);
-        }
-
+        crow_fuss_case6(ewk);
         break;
 
     case 7:
