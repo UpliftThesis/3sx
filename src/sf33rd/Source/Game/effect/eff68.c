@@ -72,6 +72,17 @@ static void effect_68_case_5_body(WORK_Other* ewk) {
     set_char_move_init(&ewk->wu, 0, ewk->wu.char_index);
 }
 
+static void effect_68_case_3_4_update(WORK_Other* ewk) {
+    add_x_sub(&ewk->wu);
+    add_y_sub(&ewk->wu);
+    char_move(&ewk->wu);
+}
+
+static void effect_68_case_2_5_update(WORK_Other* ewk) {
+    add_x_sub(&ewk->wu);
+    add_y_sub(&ewk->wu);
+}
+
 static void effect_68_case_1(WORK_Other* ewk) {
     if (!EXE_flag && !Game_pause) {
         if (effect_68_timer_check(ewk, 50)) {
@@ -88,8 +99,7 @@ static void effect_68_case_2(WORK_Other* ewk) {
             effect_68_case_2_body(ewk);
         }
 
-        add_x_sub(&ewk->wu);
-        add_y_sub(&ewk->wu);
+        effect_68_case_2_5_update(ewk);
     }
 
     disp_pos_trans_entry(ewk);
@@ -101,9 +111,7 @@ static void effect_68_case_3(WORK_Other* ewk) {
             effect_68_case_3_body(ewk);
         }
 
-        add_x_sub(&ewk->wu);
-        add_y_sub(&ewk->wu);
-        char_move(&ewk->wu);
+        effect_68_case_3_4_update(ewk);
     }
 
     disp_pos_trans_entry(ewk);
@@ -115,9 +123,7 @@ static void effect_68_case_4(WORK_Other* ewk) {
             effect_68_case_4_body(ewk);
         }
 
-        add_x_sub(&ewk->wu);
-        add_y_sub(&ewk->wu);
-        char_move(&ewk->wu);
+        effect_68_case_3_4_update(ewk);
     }
 
     disp_pos_trans_entry(ewk);
@@ -129,8 +135,7 @@ static void effect_68_case_5(WORK_Other* ewk) {
             effect_68_case_5_body(ewk);
         }
 
-        add_x_sub(&ewk->wu);
-        add_y_sub(&ewk->wu);
+        effect_68_case_2_5_update(ewk);
     }
 
     disp_pos_trans_entry(ewk);
