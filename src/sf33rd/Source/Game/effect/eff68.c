@@ -23,14 +23,23 @@ static void effect_68_case_0(WORK_Other* ewk) {
     disp_pos_trans_entry(ewk);
 }
 
+static bool effect_68_timer_check(WORK_Other* ewk, s16 reload)
+{
+    ewk->wu.routine_no[4]--;
+
+    if (ewk->wu.routine_no[4] < 1) {
+        ewk->wu.routine_no[4] = reload;
+        return true;
+    }
+    return false;
+}
+
 static void effect_68_case_1(WORK_Other* ewk) {
     if (!EXE_flag && !Game_pause) {
-        ewk->wu.routine_no[4]--;
-
-        if (ewk->wu.routine_no[4] < 1) {
+        if (effect_68_timer_check(ewk, 50)) {
             ewk->wu.routine_no[0]++;
-            ewk->wu.routine_no[4] = 50;
-            cal_all_speed_data(&ewk->wu, ewk->wu.routine_no[4], ewk->wu.old_rno[2], ewk->wu.old_rno[3], 1, 1);
+            cal_all_speed_data(&ewk->wu, ewk->wu.routine_no[4], ewk->wu.old_rno[2],
+                               ewk->wu.old_rno[3], 1, 1);
             ewk->wu.char_index = ewk->wu.routine_no[6];
             set_char_move_init(&ewk->wu, 0, ewk->wu.char_index);
         }
@@ -41,12 +50,10 @@ static void effect_68_case_1(WORK_Other* ewk) {
 
 static void effect_68_case_2(WORK_Other* ewk) {
     if (!EXE_flag && !Game_pause) {
-        ewk->wu.routine_no[4]--;
-
-        if (ewk->wu.routine_no[4] < 1) {
+        if (effect_68_timer_check(ewk, 50)) {
             ewk->wu.routine_no[0]++;
-            ewk->wu.routine_no[4] = 50;
-            cal_delta_speed(&ewk->wu, ewk->wu.routine_no[4], ewk->wu.old_rno[4], ewk->wu.old_rno[5], 2, 2);
+            cal_delta_speed(&ewk->wu, ewk->wu.routine_no[4], ewk->wu.old_rno[4],
+                            ewk->wu.old_rno[5], 2, 2);
             ewk->wu.char_index = ewk->wu.routine_no[6];
             set_char_move_init(&ewk->wu, 0, ewk->wu.char_index);
         }
@@ -60,12 +67,10 @@ static void effect_68_case_2(WORK_Other* ewk) {
 
 static void effect_68_case_3(WORK_Other* ewk) {
     if (!EXE_flag && !Game_pause) {
-        ewk->wu.routine_no[4]--;
-
-        if (ewk->wu.routine_no[4] < 1) {
+        if (effect_68_timer_check(ewk, 40)) {
             ewk->wu.routine_no[0]++;
-            ewk->wu.routine_no[4] = 40;
-            cal_all_speed_data(&ewk->wu, ewk->wu.routine_no[4], ewk->wu.old_rno[6], ewk->wu.old_rno[7], 1, 1);
+            cal_all_speed_data(&ewk->wu, ewk->wu.routine_no[4], ewk->wu.old_rno[6],
+                               ewk->wu.old_rno[7], 1, 1);
         }
 
         add_x_sub(&ewk->wu);
@@ -78,12 +83,10 @@ static void effect_68_case_3(WORK_Other* ewk) {
 
 static void effect_68_case_4(WORK_Other* ewk) {
     if (!EXE_flag && !Game_pause) {
-        ewk->wu.routine_no[4]--;
-
-        if (ewk->wu.routine_no[4] < 1) {
+        if (effect_68_timer_check(ewk, 60)) {
             ewk->wu.routine_no[0]++;
-            ewk->wu.routine_no[4] = 60;
-            cal_delta_speed(&ewk->wu, ewk->wu.routine_no[4], ewk->wu.old_rno[0], ewk->wu.old_rno[1], 2, 2);
+            cal_delta_speed(&ewk->wu, ewk->wu.routine_no[4], ewk->wu.old_rno[0],
+                            ewk->wu.old_rno[1], 2, 2);
             ewk->wu.char_index = ewk->wu.routine_no[5];
             set_char_move_init(&ewk->wu, 0, ewk->wu.char_index);
         }
@@ -98,12 +101,10 @@ static void effect_68_case_4(WORK_Other* ewk) {
 
 static void effect_68_case_5(WORK_Other* ewk) {
     if (!EXE_flag && !Game_pause) {
-        ewk->wu.routine_no[4]--;
-
-        if (ewk->wu.routine_no[4] < 1) {
+        if (effect_68_timer_check(ewk, 50)) {
             ewk->wu.routine_no[0] = 2;
-            ewk->wu.routine_no[4] = 50;
-            cal_all_speed_data(&ewk->wu, ewk->wu.routine_no[4], ewk->wu.old_rno[2], ewk->wu.old_rno[3], 1, 1);
+            cal_all_speed_data(&ewk->wu, ewk->wu.routine_no[4], ewk->wu.old_rno[2],
+                               ewk->wu.old_rno[3], 1, 1);
             ewk->wu.char_index = ewk->wu.routine_no[6];
             set_char_move_init(&ewk->wu, 0, ewk->wu.char_index);
         }
