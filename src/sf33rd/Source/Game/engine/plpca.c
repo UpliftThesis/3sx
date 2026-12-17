@@ -26,6 +26,16 @@ static s32 cat07_running_check(WORK* wk);
 void catch_cg_type_check(PLW* wk);
 void set_char_move_init_ca(PLW* wk, s16 koc, s16 index);
 
+static void catch_case0_handle(PLW* wk, s16 index) {
+    wk->wu.routine_no[3]++;
+    set_char_move_init_ca(wk, 2, index);
+}
+
+static void catch_case1_handle(PLW* wk) {
+    char_move(&wk->wu);
+    catch_cg_type_check(wk);
+}
+
 void (*const plpca_lv_00[9])();
 
 void Player_catch(PLW* wk) { // 🟡
@@ -136,13 +146,11 @@ void Catch_00000(PLW* /* unused */) { // 🟢
 void Catch_01000(PLW* wk) { // 🟢
     switch (wk->wu.routine_no[3]) {
     case 0:
-        wk->wu.routine_no[3]++;
-        set_char_move_init_ca(wk, 2, wk->wu.char_index);
+        catch_case0_handle(wk, wk->wu.char_index);
         break;
 
     case 1:
-        char_move(&wk->wu);
-        catch_cg_type_check(wk);
+        catch_case1_handle(wk);
         break;
     }
 }
@@ -151,13 +159,11 @@ void Catch_01000(PLW* wk) { // 🟢
 void Catch_02000(PLW* wk) { // 🟢
     switch (wk->wu.routine_no[3]) {
     case 0:
-        wk->wu.routine_no[3]++;
-        set_char_move_init_ca(wk, 2, wk->wu.char_index + ((WORK*)wk->wu.hit_adrs)->weight_level);
+        catch_case0_handle(wk, wk->wu.char_index + ((WORK*)wk->wu.hit_adrs)->weight_level);
         break;
 
     case 1:
-        char_move(&wk->wu);
-        catch_cg_type_check(wk);
+        catch_case1_handle(wk);
         break;
     }
 }
