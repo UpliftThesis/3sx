@@ -36,6 +36,17 @@ static void catch_case1_handle(PLW* wk) {
     catch_cg_type_check(wk);
 }
 
+static void catch_common_process(PLW* wk, s16 index_offset) {
+    switch (wk->wu.routine_no[3]) {
+    case 0:
+        catch_case0_handle(wk, wk->wu.char_index + index_offset);
+        break;
+    case 1:
+        catch_case1_handle(wk);
+        break;
+    }
+}
+
 void (*const plpca_lv_00[9])();
 
 void Player_catch(PLW* wk) { // 🟡
@@ -144,28 +155,12 @@ void Catch_00000(PLW* /* unused */) { // 🟢
 
 /// Start and process catch animation
 void Catch_01000(PLW* wk) { // 🟢
-    switch (wk->wu.routine_no[3]) {
-    case 0:
-        catch_case0_handle(wk, wk->wu.char_index);
-        break;
-
-    case 1:
-        catch_case1_handle(wk);
-        break;
-    }
+    catch_common_process(wk, 0);
 }
 
 /// Weight level version of `Catch_01000`
 void Catch_02000(PLW* wk) { // 🟢
-    switch (wk->wu.routine_no[3]) {
-    case 0:
-        catch_case0_handle(wk, wk->wu.char_index + ((WORK*)wk->wu.hit_adrs)->weight_level);
-        break;
-
-    case 1:
-        catch_case1_handle(wk);
-        break;
-    }
+    catch_common_process(wk, ((WORK*)wk->wu.hit_adrs)->weight_level);
 }
 
 void Catch_03000(PLW* wk) { // 🟢
