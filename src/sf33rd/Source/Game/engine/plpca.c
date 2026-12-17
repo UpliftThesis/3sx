@@ -428,6 +428,17 @@ static void subtract_cu_vital_apply_damage(PLW* wk) {
     }
 }
 
+static void apply_piyo_damage_result(PLW* wk) {
+    if (wk->py->flag == 0) {
+        wk->py->now.quantity.h += wk->wu.dm_piyo;
+
+        if (wk->py->now.quantity.h >= wk->py->genkai) {
+            wk->py->now.timer = 0;
+            wk->py->flag = 1;
+        }
+    }
+}
+
 static void subtract_cu_vital_apply_result(PLW* wk) {
     if (wk->wu.vital_new < 0) {
         wk->wu.vital_new = -1;
@@ -438,13 +449,8 @@ static void subtract_cu_vital_apply_result(PLW* wk) {
             set_conclusion_slow();
             round_slow_flag = true;
         }
-    } else if (wk->py->flag == 0) {
-        wk->py->now.quantity.h += wk->wu.dm_piyo;
-
-        if (wk->py->now.quantity.h >= wk->py->genkai) {
-            wk->py->now.timer = 0;
-            wk->py->flag = 1;
-        }
+    } else {
+        apply_piyo_damage_result(wk);
     }
 }
 
