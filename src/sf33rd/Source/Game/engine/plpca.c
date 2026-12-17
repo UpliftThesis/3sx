@@ -26,6 +26,10 @@ static s32 cat07_running_check(WORK* wk);
 void catch_cg_type_check(PLW* wk);
 static bool catch_05000_case1_inner_switch(PLW* wk);
 void set_char_move_init_ca(PLW* wk, s16 koc, s16 index);
+static void catch_case02_handle(PLW* wk);
+static void catch_case03_handle(PLW* wk);
+static void catch_case0809_handle(PLW* wk, PLW* emwk);
+static void catch_case09_handle(PLW* wk);
 
 static void catch_case0_handle(PLW* wk, s16 index) {
     wk->wu.routine_no[3]++;
@@ -498,70 +502,77 @@ void subtract_cu_vital(PLW* wk) {
     wk->wu.dm_piyo = 0;
 }
 
+static void catch_case02_handle(PLW* wk) {
+    PLW* emwk = (PLW*)wk->wu.hit_adrs;
+
+    wk->wu.cg_type = 0;
+    setup_catch_atthit(&wk->wu, &emwk->wu);
+    add_combo_work(wk, emwk);
+    grade_add_clean_hits((WORK_Other*)wk);
+}
+
+static void catch_case03_handle(PLW* wk) {
+    PLW* emwk = (PLW*)wk->wu.hit_adrs;
+
+    wk->wu.cg_type = 4;
+    subtract_cu_vital(emwk);
+    set_catch_hit_mark_pos(&wk->wu, &emwk->wu);
+    effect_02_init(&wk->wu, 0, 1, wk->wu.rl_flag);
+
+    // Port-only controller feedback; CPS3 omits these calls.
+    pp_pulpara_remake_at_hit(wk);
+    pp_pulpara_hit(&wk->wu);
+    pp_pulpara_remake_dm_all(&emwk->wu);
+
+    if (emwk->backup_ok_timer) {
+        emwk->uot_cd_ok_flag = 1;
+        emwk->ukemi_ok_timer = emwk->backup_ok_timer;
+    } else {
+        emwk->uot_cd_ok_flag = 0;
+        emwk->ukemi_ok_timer = 0;
+    }
+
+    emwk->ukemi_success = 0;
+}
+
+static void catch_case09_handle(PLW* wk) {
+    grade_add_nml_nage(&wk->wu);
+    wk->wu.cg_type = 0;
+}
+
+static void catch_case0809_handle(PLW* wk, PLW* emwk) {
+    if (wk->wu.cg_type == 8) {
+        wk->wu.cg_type = 0;
+        emwk->wu.routine_no[1] = wk->wu.cmyd.koc;
+        emwk->wu.routine_no[2] = wk->wu.cmyd.ix;
+        emwk->wu.routine_no[3] = wk->wu.cmyd.pat;
+    }
+    catch_case09_handle(wk);
+}
+
 void catch_cg_type_check(PLW* wk) { // 🟡
     PLW* emwk = (PLW*)wk->wu.hit_adrs;
 
-    switch (wk->wu.cg_type) {
-    case 2:
-        wk->wu.cg_type = 0;
-        setup_catch_atthit(&wk->wu, &emwk->wu);
-        add_combo_work(wk, emwk);
-        grade_add_clean_hits((WORK_Other*)wk);
-        break;
-
-    case 3:
-        wk->wu.cg_type = 4;
-        subtract_cu_vital(emwk);
-        set_catch_hit_mark_pos(&wk->wu, &emwk->wu);
-        effect_02_init(&wk->wu, 0, 1, wk->wu.rl_flag);
-
-        // Port-only controller feedback; CPS3 omits these calls.
-        pp_pulpara_remake_at_hit(wk);
-        pp_pulpara_hit(&wk->wu);
-        pp_pulpara_remake_dm_all(&emwk->wu);
-
-        if (emwk->backup_ok_timer) {
-            emwk->uot_cd_ok_flag = 1;
-            emwk->ukemi_ok_timer = emwk->backup_ok_timer;
-        } else {
-            emwk->uot_cd_ok_flag = 0;
-            emwk->ukemi_ok_timer = 0;
-        }
-
-        emwk->ukemi_success = 0;
-        break;
-
-    case 5:
+    if (wk->wu.cg_type == 2) {
+        catch_case02_handle(wk);
+    } else if (wk->wu.cg_type == 3) {
+        catch_case03_handle(wk);
+    } else if (wk->wu.cg_type == 5) {
         subtract_cu_vital(emwk);
         wk->wu.cg_type = 0;
         emwk->ukemi_ok_timer = 0;
         emwk->uot_cd_ok_flag = 0;
         emwk->ukemi_success = 0;
-        break;
-
-    case 6:
+    } else if (wk->wu.cg_type == 6) {
         wk->wu.cg_type = 0;
         wk->wu.rl_flag ^= 1;
-        break;
-
-    case 7:
+    } else if (wk->wu.cg_type == 7) {
         wk->wu.cg_type = 0;
         wk->wu.routine_no[1] = wk->wu.cmmd.koc;
         wk->wu.routine_no[2] = wk->wu.cmmd.ix;
         wk->wu.routine_no[3] = wk->wu.cmmd.pat;
-        break;
-
-    case 8:
-        wk->wu.cg_type = 0;
-        emwk->wu.routine_no[1] = wk->wu.cmyd.koc;
-        emwk->wu.routine_no[2] = wk->wu.cmyd.ix;
-        emwk->wu.routine_no[3] = wk->wu.cmyd.pat;
-        /* fallthrough */
-
-    case 9:
-        grade_add_nml_nage(&wk->wu);
-        wk->wu.cg_type = 0;
-        break;
+    } else if (wk->wu.cg_type == 8 || wk->wu.cg_type == 9) {
+        catch_case0809_handle(wk, emwk);
     }
 }
 
