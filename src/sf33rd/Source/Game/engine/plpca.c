@@ -310,6 +310,49 @@ void Catch_06000(PLW* wk) { // 🟡
     }
 }
 
+static void catch_07000_case1(PLW* wk) {
+    char_move(&wk->wu);
+
+    if (wk->wu.cg_type == 30) {
+        setup_mvxy_data(&wk->wu, wk->wu.mvxy.index);
+        wk->wu.mvxy.index++;
+        wk->wu.routine_no[3] = 2;
+        wk->wu.cg_type = 0;
+        cat07_running_check(&wk->wu);
+    }
+
+    catch_cg_type_check(wk);
+}
+
+static void catch_07000_case2(PLW* wk) {
+    add_mvxy_speed(&wk->wu);
+    cal_mvxy_speed(&wk->wu);
+    char_move(&wk->wu);
+
+    if (cat07_running_check(&wk->wu) == 0) {
+        catch_cg_type_check(wk);
+    }
+}
+
+static void catch_07000_case3(PLW* wk) {
+    jumping_union_process(&wk->wu, 6);
+
+    if (--wk->wu.dir_timer <= 0) {
+        wk->wu.routine_no[3] = 4;
+    }
+}
+
+static void catch_07000_case4(PLW* wk) {
+    jumping_union_process(&wk->wu, 6);
+
+    if (((PLW*)wk->wu.target_adrs)->micchaku_flag) {
+        char_move_z(&wk->wu);
+        wk->wu.routine_no[3] = 5;
+    }
+
+    catch_cg_type_check(wk);
+}
+
 void Catch_07000(PLW* wk) { // 🟢
     switch (wk->wu.routine_no[3]) {
     case 0:
@@ -321,48 +364,19 @@ void Catch_07000(PLW* wk) { // 🟢
         break;
 
     case 1:
-        char_move(&wk->wu);
-
-        if (wk->wu.cg_type == 30) {
-            setup_mvxy_data(&wk->wu, wk->wu.mvxy.index);
-            wk->wu.mvxy.index++;
-            wk->wu.routine_no[3] = 2;
-            wk->wu.cg_type = 0;
-            cat07_running_check(&wk->wu);
-        }
-
-        catch_cg_type_check(wk);
+        catch_07000_case1(wk);
         break;
 
     case 2:
-        add_mvxy_speed(&wk->wu);
-        cal_mvxy_speed(&wk->wu);
-        char_move(&wk->wu);
-
-        if (cat07_running_check(&wk->wu) == 0) {
-            catch_cg_type_check(wk);
-        }
-
+        catch_07000_case2(wk);
         break;
 
     case 3:
-        jumping_union_process(&wk->wu, 6);
-
-        if (--wk->wu.dir_timer <= 0) {
-            wk->wu.routine_no[3] = 4;
-        }
-
+        catch_07000_case3(wk);
         break;
 
     case 4:
-        jumping_union_process(&wk->wu, 6);
-
-        if (((PLW*)wk->wu.target_adrs)->micchaku_flag) {
-            char_move_z(&wk->wu);
-            wk->wu.routine_no[3] = 5;
-        }
-
-        catch_cg_type_check(wk);
+        catch_07000_case4(wk);
         break;
 
     case 5:
