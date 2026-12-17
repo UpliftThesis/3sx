@@ -30,6 +30,16 @@ static void effect_c6_case1_inner(WORK_Other* ewk, WORK_Other* oya) {
     }
 }
 
+static void effect_c6_case2_inner(WORK_Other* ewk, WORK_Other* oya) {
+    if (!EXE_flag && !Game_pause) {
+        char_move(&ewk->wu);
+        if (ewk->wu.cg_type == 1) {
+            ewk->wu.routine_no[0]++;
+            ewk->wu.disp_flag = 0;
+        }
+    }
+}
+
 void effect_C6_move(WORK_Other* ewk) {
     WORK_Other* oya = (WORK_Other*)ewk->my_master;
 
@@ -48,15 +58,7 @@ void effect_C6_move(WORK_Other* ewk) {
         break;
 
     case 2:
-        if (!EXE_flag && !Game_pause) {
-            char_move(&ewk->wu);
-
-            if (ewk->wu.cg_type == 1) {
-                ewk->wu.routine_no[0]++;
-                ewk->wu.disp_flag = 0;
-            }
-        }
-
+        effect_c6_case2_inner(ewk, oya);
         ewk->wu.xyz[0].cal = oya->wu.xyz[0].cal;
         suzi_sync_pos_set(ewk);
         sort_push_request(&ewk->wu);
