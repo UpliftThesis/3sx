@@ -24,6 +24,7 @@
 void check_nagenuke(PLW* wk, PLW* tk);
 static s32 cat07_running_check(WORK* wk);
 void catch_cg_type_check(PLW* wk);
+static bool catch_05000_case1_inner_switch(PLW* wk);
 void set_char_move_init_ca(PLW* wk, s16 koc, s16 index);
 
 static void catch_case0_handle(PLW* wk, s16 index) {
@@ -237,22 +238,7 @@ void Catch_05000(PLW* wk) { // 🟢
 
     case 1:
         char_move(&wk->wu);
-        switch (wk->wu.cg_type) {
-        case 1:
-            wk->wu.routine_no[3] = 2;
-            wk->wu.cg_type = 0;
-            break;
-
-        case 20:
-            add_to_mvxy_data(&wk->wu, wk->wu.mvxy.index);
-            wk->wu.mvxy.index++;
-            wk->wu.cg_type = 0;
-            break;
-
-        case 22:
-            setup_mvxy_data(&wk->wu, wk->wu.mvxy.index);
-            wk->wu.mvxy.index++;
-            wk->wu.cg_type = 0;
+        if (catch_05000_case1_inner_switch(wk)) {
             break;
         }
 
@@ -282,6 +268,27 @@ void Catch_05000(PLW* wk) { // 🟢
         char_move(&wk->wu);
         catch_cg_type_check(wk);
         break;
+    }
+}
+
+static bool catch_05000_case1_inner_switch(PLW* wk) {
+    switch (wk->wu.cg_type) {
+    case 1:
+        wk->wu.routine_no[3] = 2;
+        wk->wu.cg_type = 0;
+        return true;
+    case 20:
+        add_to_mvxy_data(&wk->wu, wk->wu.mvxy.index);
+        wk->wu.mvxy.index++;
+        wk->wu.cg_type = 0;
+        return false;
+    case 22:
+        setup_mvxy_data(&wk->wu, wk->wu.mvxy.index);
+        wk->wu.mvxy.index++;
+        wk->wu.cg_type = 0;
+        return false;
+    default:
+        return false;
     }
 }
 
