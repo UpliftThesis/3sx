@@ -13,6 +13,17 @@
 
 const u8 Time_Data[5] = { 80, 90, 50, 50, 50 };
 
+static void effect_84_case1_case0_2(WORK_Other* ewk) {
+    Game_pause = 1;
+    ewk->wu.routine_no[1]++;
+
+    if (Bonus_Game_Flag == 20 && bg_w.stage == 20) {
+        ewk->wu.dir_timer = 90;
+    }
+
+    effect_56_init(2, 0);
+}
+
 static void effect_84_case1_case0(WORK_Other* ewk) {
     switch (message_index) {
     case 0:
@@ -28,14 +39,7 @@ static void effect_84_case1_case0(WORK_Other* ewk) {
         break;
 
     case 2:
-        Game_pause = 1;
-        ewk->wu.routine_no[1]++;
-
-        if (Bonus_Game_Flag == 20 && bg_w.stage == 20) {
-            ewk->wu.dir_timer = 90;
-        }
-
-        effect_56_init(2, 0);
+        effect_84_case1_case0_2(ewk);
         break;
 
     case 3:
