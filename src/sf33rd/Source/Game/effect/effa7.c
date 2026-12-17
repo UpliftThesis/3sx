@@ -100,13 +100,9 @@ static void effect_A7_case0_setup(WORK_Other* ewk, const HMDT* tad) {
     ewk->wu.position_z = ewk->wu.xyz[2].disp.pos;
 
     if (tad->status & 0x10) {
-        const EXPLEM* edt;
-
-        if (tad->status & 0x20) {
-            edt = &explem2[tad->emhix][ewk->wu.dir_timer];
-        } else {
-            edt = &explem[tad->myhix];
-        }
+        const EXPLEM* edt = (tad->status & 0x20)
+            ? &explem2[tad->emhix][ewk->wu.dir_timer]
+            : &explem[tad->myhix];
 
         set_char_move_init(&ewk->wu, 0, edt->chix);
     } else {
