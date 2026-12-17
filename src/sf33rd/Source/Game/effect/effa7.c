@@ -17,53 +17,10 @@
 #include "sf33rd/Source/Game/sound/se_data.h"
 #include "sf33rd/Source/Game/stage/bg.h"
 
-void effect_A7_move(WORK_Other* ewk) {
-    const HMDT* tad;
-    const EXPLEM* edt;
+static bool effect_A7_case0_init(WORK_Other* ewk) {
+    const HMDT* tad = &hmdt[ewk->wu.kohm];
 
-    switch (ewk->wu.routine_no[0]) {
-    case 0:
-        ewk->wu.routine_no[0]++;
-        *ewk->wu.char_table = _ef01_char_table;
-        tad = &hmdt[ewk->wu.kohm];
-
-        if (tad->hits == 0) {
-            if (tad->se) {
-                sound_effect_request[tad->se](ewk, tad->se);
-                Last_Called_SE = tad->se;
-            } else {
-                Last_Called_SE = 0;
-            }
-
-            if (tad->quake != 0) {
-                bg_w.quake_y_index = gqdt[tad->quake][1];
-                pp_screen_quake(bg_w.quake_y_index);
-            }
-
-            push_effect_work(&ewk->wu);
-            break;
-        }
-
-        if (tad->status & 8) {
-            ewk->wu.disp_flag = 2;
-        } else {
-            ewk->wu.disp_flag = 1;
-        }
-
-        if (tad->status & 0x40) {
-            if (((WORK*)ewk->wu.target_adrs)->work_id == 1) {
-                ewk->wu.dir_timer = ((PLW*)ewk->wu.target_adrs)->player_number;
-            } else {
-                ewk->wu.dir_timer = ((WORK_Other*)ewk->wu.target_adrs)->master_player;
-            }
-        }
-
-        if (tad->col) {
-            ewk->wu.my_col_code = hcct[tad->col];
-        } else if (tad->status & 0x80) {
-            ewk->wu.my_col_code = ((WORK*)ewk->wu.target_adrs)->my_col_code + 1;
-        }
-
+    if (tad->hits == 0) {
         if (tad->se) {
             sound_effect_request[tad->se](ewk, tad->se);
             Last_Called_SE = tad->se;
@@ -71,96 +28,160 @@ void effect_A7_move(WORK_Other* ewk) {
             Last_Called_SE = 0;
         }
 
-        if (tad->status & 0x10) {
-            if (tad->status & 0x20) {
-                edt = &explem2[tad->emhix][ewk->wu.dir_timer];
-            } else {
-                edt = &explem[tad->myhix];
-            }
-
-            if (ewk->wu.rl_flag) {
-                ewk->wu.xyz[0].disp.pos -= *(s16*)&edt->hx;
-            } else {
-                ewk->wu.xyz[0].disp.pos += *(s16*)&edt->hx;
-            }
-
-            ewk->wu.xyz[1].disp.pos += *(s16*)&edt->hy;
+        if (tad->quake != 0) {
+            bg_w.quake_y_index = gqdt[tad->quake][1];
+            pp_screen_quake(bg_w.quake_y_index);
         }
 
-        if (tad->status & 2) {
-            ewk->wu.xyz[0].disp.pos += random_16() - 7;
-            ewk->wu.xyz[1].disp.pos += (random_16() & 7) - 3;
-        }
+        push_effect_work(&ewk->wu);
+        return true;
+    }
 
-        ewk->wu.scr_mv_x = gqdt[tad->quake][0];
-        ewk->wu.scr_mv_y = gqdt[tad->quake][1];
-        ewk->wu.position_x = ewk->wu.xyz[0].disp.pos;
-        ewk->wu.position_y = ewk->wu.xyz[1].disp.pos;
-        ewk->wu.position_z = ewk->wu.xyz[2].disp.pos;
+    return false;
+}
 
-        if (tad->status & 0x10) {
-            set_char_move_init(&ewk->wu, 0, edt->chix);
+static void effect_A7_case0_status(WORK_Other* ewk, const HMDT* tad) {
+    if (tad->status & 8) {
+        ewk->wu.disp_flag = 2;
+    } else {
+        ewk->wu.disp_flag = 1;
+    }
+
+    if (tad->status & 0x40) {
+        if (((WORK*)ewk->wu.target_adrs)->work_id == 1) {
+            ewk->wu.dir_timer = ((PLW*)ewk->wu.target_adrs)->player_number;
         } else {
-            ewk->wu.dir_old = 0;
+            ewk->wu.dir_timer = ((WORK_Other*)ewk->wu.target_adrs)->master_player;
+        }
+    }
 
-            if (tad->dir) {
-                ewk->wu.dir_old = hit_mark_dir_table[ewk->wu.direction];
+    if (tad->col) {
+        ewk->wu.my_col_code = hcct[tad->col];
+    } else if (tad->status & 0x80) {
+        ewk->wu.my_col_code = ((WORK*)ewk->wu.target_adrs)->my_col_code + 1;
+    }
 
-                if (ewk->wu.dir_old < 0) {
-                    ewk->wu.rl_flag = 1;
-                    ewk->wu.dir_old = -ewk->wu.dir_old;
-                }
+    if (tad->se) {
+        sound_effect_request[tad->se](ewk, tad->se);
+        Last_Called_SE = tad->se;
+    } else {
+        Last_Called_SE = 0;
+    }
+
+    if (tad->status & 0x10) {
+        const EXPLEM* edt;
+
+        if (tad->status & 0x20) {
+            edt = &explem2[tad->emhix][ewk->wu.dir_timer];
+        } else {
+            edt = &explem[tad->myhix];
+        }
+
+        if (ewk->wu.rl_flag) {
+            ewk->wu.xyz[0].disp.pos -= *(s16*)&edt->hx;
+        } else {
+            ewk->wu.xyz[0].disp.pos += *(s16*)&edt->hx;
+        }
+
+        ewk->wu.xyz[1].disp.pos += *(s16*)&edt->hy;
+    }
+}
+
+static void effect_A7_case0_setup(WORK_Other* ewk, const HMDT* tad) {
+    if (tad->status & 2) {
+        ewk->wu.xyz[0].disp.pos += random_16() - 7;
+        ewk->wu.xyz[1].disp.pos += (random_16() & 7) - 3;
+    }
+
+    ewk->wu.scr_mv_x = gqdt[tad->quake][0];
+    ewk->wu.scr_mv_y = gqdt[tad->quake][1];
+    ewk->wu.position_x = ewk->wu.xyz[0].disp.pos;
+    ewk->wu.position_y = ewk->wu.xyz[1].disp.pos;
+    ewk->wu.position_z = ewk->wu.xyz[2].disp.pos;
+
+    if (tad->status & 0x10) {
+        const EXPLEM* edt;
+
+        if (tad->status & 0x20) {
+            edt = &explem2[tad->emhix][ewk->wu.dir_timer];
+        } else {
+            edt = &explem[tad->myhix];
+        }
+
+        set_char_move_init(&ewk->wu, 0, edt->chix);
+    } else {
+        ewk->wu.dir_old = 0;
+
+        if (tad->dir) {
+            ewk->wu.dir_old = hit_mark_dir_table[ewk->wu.direction];
+
+            if (ewk->wu.dir_old < 0) {
+                ewk->wu.rl_flag = 1;
+                ewk->wu.dir_old = -ewk->wu.dir_old;
             }
-
-            set_char_move_init(&ewk->wu, 0, tad->hits + ewk->wu.dir_old);
         }
 
-        if (ewk->wu.char_index == 75) {
-            ewk->wu.my_mr_flag = 1;
-            ewk->wu.my_mr.size.x = 127;
-            ewk->wu.my_mr.size.y = 63;
-            ewk->wu.my_col_code |= (ewk->master_id == 1) * 16;
-        }
+        set_char_move_init(&ewk->wu, 0, tad->hits + ewk->wu.dir_old);
+    }
 
-        if (!Pause_Hit_Marks) {
-            sort_push_request8(&ewk->wu);
-        }
+    if (ewk->wu.char_index == 75) {
+        ewk->wu.my_mr_flag = 1;
+        ewk->wu.my_mr.size.x = 127;
+        ewk->wu.my_mr.size.y = 63;
+        ewk->wu.my_col_code |= (ewk->master_id == 1) * 16;
+    }
 
-        break;
+    if (!Pause_Hit_Marks) {
+        sort_push_request8(&ewk->wu);
+    }
+}
 
-    case 1:
-        if (ewk->wu.dead_f == 1 || Suicide[6] != 0) {
+static void effect_A7_case1(WORK_Other* ewk) {
+    if (ewk->wu.dead_f == 1 || Suicide[6] != 0) {
+        ewk->wu.disp_flag = 0;
+        ewk->wu.routine_no[0]++;
+        return;
+    }
+
+    if (Pause_Hit_Marks) {
+        return;
+    }
+
+    if (EXE_flag == 0 && Game_pause == 0) {
+        char_move(&ewk->wu);
+
+        if (ewk->wu.cg_type == 0xFF) {
             ewk->wu.disp_flag = 0;
             ewk->wu.routine_no[0]++;
+            return;
+        }
+
+        if (ewk->wu.scr_mv_x && --ewk->wu.scr_mv_x == 0) {
+            bg_w.quake_y_index = ewk->wu.scr_mv_y;
+            pp_screen_quake(bg_w.quake_y_index);
+        }
+    }
+
+    sort_push_request8(&ewk->wu);
+}
+
+void effect_A7_move(WORK_Other* ewk) {
+    switch (ewk->wu.routine_no[0]) {
+    case 0:
+        ewk->wu.routine_no[0]++;
+        *ewk->wu.char_table = _ef01_char_table;
+        if (effect_A7_case0_init(ewk)) {
             break;
         }
-
-        if (Pause_Hit_Marks) {
-            break;
-        }
-
-        if (EXE_flag == 0 && Game_pause == 0) {
-            char_move(&ewk->wu);
-
-            if (ewk->wu.cg_type == 0xFF) {
-                ewk->wu.disp_flag = 0;
-                ewk->wu.routine_no[0]++;
-                break;
-            }
-
-            if (ewk->wu.scr_mv_x && --ewk->wu.scr_mv_x == 0) {
-                bg_w.quake_y_index = ewk->wu.scr_mv_y;
-                pp_screen_quake(bg_w.quake_y_index);
-            }
-        }
-
-        sort_push_request8(&ewk->wu);
+        effect_A7_case0_status(ewk, &hmdt[ewk->wu.kohm]);
+        effect_A7_case0_setup(ewk, &hmdt[ewk->wu.kohm]);
         break;
-
+    case 1:
+        effect_A7_case1(ewk);
+        break;
     case 2:
         ewk->wu.routine_no[0] = 3;
         break;
-
     default:
         push_effect_work(&ewk->wu);
         break;
