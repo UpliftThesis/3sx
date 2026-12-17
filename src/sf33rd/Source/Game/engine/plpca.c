@@ -21,6 +21,7 @@
 #include "sf33rd/Source/Game/system/sysdir.h"
 #include "sf33rd/Source/Game/ui/sc_sub.h"
 
+static bool check_nagenuke_early_exit(PLW* tk);
 void check_nagenuke(PLW* wk, PLW* tk);
 static s32 cat07_running_check(WORK* wk);
 void catch_cg_type_check(PLW* wk);
@@ -107,6 +108,10 @@ void Player_catch(PLW* wk) { // 🟡
     }
 }
 
+static bool check_nagenuke_early_exit(PLW* tk) {
+    return !tk->cat_break_reserve && tk->hazusenai_flag;
+}
+
 /// Check throw break and adjust state accordingly
 /// @param wk Throwing player object
 /// @param tk Thrown player object
@@ -115,7 +120,7 @@ void check_nagenuke(PLW* wk, PLW* tk) { // 🟢
         return;
     }
 
-    if (!tk->cat_break_reserve && tk->hazusenai_flag) {
+    if (check_nagenuke_early_exit(tk)) {
         return;
     }
 
