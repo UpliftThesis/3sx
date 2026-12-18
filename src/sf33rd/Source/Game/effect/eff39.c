@@ -149,12 +149,22 @@ static void eff39_slide_in_update_collision(WORK_Other* ewk) {
 }
 
 static bool eff39_slide_out_case1_update(WORK_Other* ewk) {
-    ewk->wu.xyz[0].cal += ewk->wu.mvxy.a[0].sp;
-    ewk->wu.mvxy.a[0].sp += ewk->wu.mvxy.d[0].sp;
+    if (ewk->wu.disp_flag == 0) {
+        ewk->wu.routine_no[1] = 99;
+    } else {
+        if (--Order_Timer[ewk->wu.dir_old]) {
+            return true;
+        }
 
-    if (Ck_Range_Out_S(ewk, ewk->wu.my_family - 1, 48)) {
         ewk->wu.routine_no[6]++;
-        ewk->wu.disp_flag = 0;
+    }
+
+    if (Order_Dir[ewk->wu.dir_old] == 4) {
+        ewk->wu.mvxy.a[0].sp = -0xF0000;
+        ewk->wu.mvxy.d[0].sp = 0;
+    } else {
+        ewk->wu.mvxy.a[0].sp = 0xF0000;
+        ewk->wu.mvxy.d[0].sp = 0;
     }
 
     return false;
@@ -163,29 +173,19 @@ static bool eff39_slide_out_case1_update(WORK_Other* ewk) {
 void EFF39_SLIDE_OUT(WORK_Other* ewk) {
     switch (ewk->wu.routine_no[6]) {
     case 0:
-        if (ewk->wu.disp_flag == 0) {
-            ewk->wu.routine_no[1] = 99;
-        } else {
-            if (--Order_Timer[ewk->wu.dir_old]) {
-                break;
-            }
-
-            ewk->wu.routine_no[6]++;
-        }
-
-        if (Order_Dir[ewk->wu.dir_old] == 4) {
-            ewk->wu.mvxy.a[0].sp = -0xF0000;
-            ewk->wu.mvxy.d[0].sp = 0;
-        } else {
-            ewk->wu.mvxy.a[0].sp = 0xF0000;
-            ewk->wu.mvxy.d[0].sp = 0;
+        if (eff39_slide_out_case1_update(ewk)) {
+            break;
         }
 
         break;
 
     case 1:
-        if (eff39_slide_out_case1_update(ewk)) {
-            break;
+        ewk->wu.xyz[0].cal += ewk->wu.mvxy.a[0].sp;
+        ewk->wu.mvxy.a[0].sp += ewk->wu.mvxy.d[0].sp;
+
+        if (Ck_Range_Out_S(ewk, ewk->wu.my_family - 1, 48)) {
+            ewk->wu.routine_no[6]++;
+            ewk->wu.disp_flag = 0;
         }
 
         break;
