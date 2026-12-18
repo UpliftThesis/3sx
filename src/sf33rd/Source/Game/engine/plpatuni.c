@@ -13,8 +13,11 @@
 #include "sf33rd/Source/Game/engine/pls02.h"
 
 #include <SDL3/SDL.h>
+#include <stdbool.h>
 
 void att_ahj_table_reader(PLW* wk);
+static void handle_metareb_case0(PLW* wk);
+static bool handle_metareb_case1_cgtype40(PLW* wk);
 
 void Att_DUMMY(PLW* /* unused */) {}
 
@@ -59,29 +62,47 @@ const s16 metareb_pos[20][2] = { { 1, 9 },  { 14, 19 }, { 5, 31 }, { 8, 24 },  {
                                  { 6, 35 }, { 15, 24 }, { 6, 26 }, { 8, 24 },  { 5, 31 },  { 4, 32 }, { 1, 9 },
                                  { 5, 30 }, { 1, 23 },  { 6, 22 }, { 13, 25 }, { -4, 22 }, { 0, 17 } };
 
+static void handle_metareb_case0(PLW* wk) {
+    wk->wu.routine_no[3] = 1;
+    wk->wu.rl_flag = wk->wu.rl_waza;
+    reset_mvxy_data(&wk->wu);
+
+    if (wk->wu.xyz[1].disp.pos < 3) {
+        wk->wu.xyz[1].disp.pos = -8;
+    } else {
+        wk->wu.xyz[1].disp.pos -= metareb_pos[wk->player_number][1];
+
+        if (wk->wu.rl_flag) {
+            wk->wu.xyz[0].disp.pos += metareb_pos[wk->player_number][0];
+        } else {
+            wk->wu.xyz[0].disp.pos -= metareb_pos[wk->player_number][0];
+        }
+    }
+
+    set_char_move_init(&wk->wu, 5, 1);
+    wk->metamor_over = 0;
+}
+
+static bool handle_metareb_case1_cgtype40(PLW* wk) {
+    if (wk->wu.cg_type == 40) {
+        wk->wu.routine_no[3] = 2;
+        wk->wu.mvxy.a[0].sp = 0;
+        wk->wu.mvxy.a[1].sp = 0;
+        wk->wu.mvxy.d[0].sp = 0;
+        wk->wu.mvxy.d[1].sp = -0x8000;
+        wk->wu.mvxy.kop[0] = wk->wu.mvxy.kop[1] = 0;
+        wk->scr_pos_set_flag = 1;
+        return true;
+    }
+    return false;
+}
+
 void Att_METAMOR_REBIRTH(PLW* wk) {
     wk->scr_pos_set_flag = 0;
 
     switch (wk->wu.routine_no[3]) {
     case 0:
-        wk->wu.routine_no[3] = 1;
-        wk->wu.rl_flag = wk->wu.rl_waza;
-        reset_mvxy_data(&wk->wu);
-
-        if (wk->wu.xyz[1].disp.pos < 3) {
-            wk->wu.xyz[1].disp.pos = -8;
-        } else {
-            wk->wu.xyz[1].disp.pos -= metareb_pos[wk->player_number][1];
-
-            if (wk->wu.rl_flag) {
-                wk->wu.xyz[0].disp.pos += metareb_pos[wk->player_number][0];
-            } else {
-                wk->wu.xyz[0].disp.pos -= metareb_pos[wk->player_number][0];
-            }
-        }
-
-        set_char_move_init(&wk->wu, 5, 1);
-        wk->metamor_over = 0;
+        handle_metareb_case0(wk);
         break;
 
     case 1:
@@ -94,15 +115,7 @@ void Att_METAMOR_REBIRTH(PLW* wk) {
             break;
         }
 
-        if (wk->wu.cg_type == 40) {
-            wk->wu.routine_no[3] = 2;
-            wk->wu.mvxy.a[0].sp = 0;
-            wk->wu.mvxy.a[1].sp = 0;
-            wk->wu.mvxy.d[0].sp = 0;
-            wk->wu.mvxy.d[1].sp = -0x8000;
-            wk->wu.mvxy.kop[0] = wk->wu.mvxy.kop[1] = 0;
-            wk->scr_pos_set_flag = 1;
-        }
+        if (handle_metareb_case1_cgtype40(wk)) break;
 
         break;
 
