@@ -18,6 +18,9 @@
 void att_ahj_table_reader(PLW* wk);
 static void handle_metareb_case0(PLW* wk);
 static bool handle_metareb_case1_cgtype40(PLW* wk);
+static void att_tenshin_case1(PLW* wk);
+static void att_tenshin_case2(PLW* wk);
+static void att_tenshin_case4(PLW* wk);
 
 void Att_DUMMY(PLW* /* unused */) {}
 
@@ -534,53 +537,11 @@ void Att_TENSHINSENKYUUTAI(PLW* wk) {
         break;
 
     case 1:
-        char_move(&wk->wu);
-
-        switch (wk->wu.cg_type) {
-        case 20:
-            setup_mvxy_data(&wk->wu, wk->wu.mvxy.index);
-            wk->wu.mvxy.index++;
-            wk->wu.cg_type = 0;
-            break;
-
-        case 40:
-            reset_mvxy_data(&wk->wu);
-            wk->wu.cg_type = 0;
-            break;
-
-        case 50:
-            wk->wu.routine_no[3] = 4;
-            wk->wu.cg_type = 0;
-            break;
-
-        case 30:
-            wk->wu.mvxy.index = wk->as->data_ix;
-            setup_mvxy_data(&wk->wu, wk->wu.mvxy.index);
-            wk->wu.mvxy.index++;
-            wk->wu.routine_no[3] = 2;
-            wk->wu.cg_type = 0;
-            break;
-        }
-
-        add_mvxy_speed(&wk->wu);
-        cal_mvxy_speed(&wk->wu);
-
-        if (wk->wu.routine_no[3] != 4 && wk->hos_fi_flag | wk->hos_em_flag) {
-            char_move_cmj4(&wk->wu);
-            wk->wu.routine_no[3] = 4;
-        }
-
+        att_tenshin_case1(wk);
         break;
 
     case 2:
-        jumping_union_process(&wk->wu, 3);
-
-        if (wk->wu.routine_no[3] != 3 && wk->wu.cg_type == 30) {
-            setup_mvxy_data(&wk->wu, wk->wu.mvxy.index);
-            wk->wu.mvxy.index++;
-            wk->wu.cg_type = 0;
-        }
-
+        att_tenshin_case2(wk);
         break;
 
     case 3:
@@ -588,33 +549,85 @@ void Att_TENSHINSENKYUUTAI(PLW* wk) {
         break;
 
     case 4:
-        char_move(&wk->wu);
-
-        switch (wk->wu.cg_type) {
-        case 20:
-            setup_mvxy_data(&wk->wu, wk->wu.mvxy.index);
-            wk->wu.mvxy.index++;
-            wk->wu.cg_type = 0;
-            break;
-
-        case 40:
-            reset_mvxy_data(&wk->wu);
-            wk->wu.cg_type = 0;
-            break;
-
-        case 30:
-            wk->wu.mvxy.index = wk->as->data_ix;
-            setup_mvxy_data(&wk->wu, wk->wu.mvxy.index);
-            wk->wu.mvxy.index++;
-            wk->wu.routine_no[3] = 2;
-            wk->wu.cg_type = 0;
-            break;
-        }
-
-        add_mvxy_speed(&wk->wu);
-        cal_mvxy_speed(&wk->wu);
+        att_tenshin_case4(wk);
         break;
     }
+}
+
+static void att_tenshin_case1(PLW* wk) {
+    char_move(&wk->wu);
+
+    switch (wk->wu.cg_type) {
+    case 20:
+        setup_mvxy_data(&wk->wu, wk->wu.mvxy.index);
+        wk->wu.mvxy.index++;
+        wk->wu.cg_type = 0;
+        break;
+
+    case 40:
+        reset_mvxy_data(&wk->wu);
+        wk->wu.cg_type = 0;
+        break;
+
+    case 50:
+        wk->wu.routine_no[3] = 4;
+        wk->wu.cg_type = 0;
+        break;
+
+    case 30:
+        wk->wu.mvxy.index = wk->as->data_ix;
+        setup_mvxy_data(&wk->wu, wk->wu.mvxy.index);
+        wk->wu.mvxy.index++;
+        wk->wu.routine_no[3] = 2;
+        wk->wu.cg_type = 0;
+        break;
+    }
+
+    add_mvxy_speed(&wk->wu);
+    cal_mvxy_speed(&wk->wu);
+
+    if (wk->wu.routine_no[3] != 4 && wk->hos_fi_flag | wk->hos_em_flag) {
+        char_move_cmj4(&wk->wu);
+        wk->wu.routine_no[3] = 4;
+    }
+}
+
+static void att_tenshin_case2(PLW* wk) {
+    jumping_union_process(&wk->wu, 3);
+
+    if (wk->wu.routine_no[3] != 3 && wk->wu.cg_type == 30) {
+        setup_mvxy_data(&wk->wu, wk->wu.mvxy.index);
+        wk->wu.mvxy.index++;
+        wk->wu.cg_type = 0;
+    }
+}
+
+static void att_tenshin_case4(PLW* wk) {
+    char_move(&wk->wu);
+
+    switch (wk->wu.cg_type) {
+    case 20:
+        setup_mvxy_data(&wk->wu, wk->wu.mvxy.index);
+        wk->wu.mvxy.index++;
+        wk->wu.cg_type = 0;
+        break;
+
+    case 40:
+        reset_mvxy_data(&wk->wu);
+        wk->wu.cg_type = 0;
+        break;
+
+    case 30:
+        wk->wu.mvxy.index = wk->as->data_ix;
+        setup_mvxy_data(&wk->wu, wk->wu.mvxy.index);
+        wk->wu.mvxy.index++;
+        wk->wu.routine_no[3] = 2;
+        wk->wu.cg_type = 0;
+        break;
+    }
+
+    add_mvxy_speed(&wk->wu);
+    cal_mvxy_speed(&wk->wu);
 }
 
 void Att_CHOUCHUURENGEKI(PLW* wk) {
