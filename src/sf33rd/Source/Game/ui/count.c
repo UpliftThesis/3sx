@@ -26,6 +26,12 @@ u8 counter_color;
 bool mugen_flag;
 s8 hoji_counter;
 
+static void call_counter_write_if_first(u8 type) {
+    if (type == 0) {
+        counter_write(4);
+    }
+}
+
 void count_cont_init(u8 type) {
     Counter_hi = save_w[Present_Mode].Time_Limit; // FIXME: use a consistent value in netplay
 
@@ -45,9 +51,7 @@ void count_cont_init(u8 type) {
         math_counter_hi /= 10;
         math_counter_low = Counter_hi - (math_counter_hi * 10);
 
-        if (type == 0) {
-            counter_write(4);
-        }
+        call_counter_write_if_first(type);
     }
 
     flash_r_num = 0;
