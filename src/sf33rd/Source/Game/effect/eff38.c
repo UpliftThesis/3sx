@@ -62,24 +62,40 @@ void EFF38_SUDDENLY(WORK_Other* ewk) {
     }
 }
 
+static bool eff38_slide_in_38_handle_guard(WORK_Other* ewk) {
+    if (Order[ewk->wu.dir_old] != 1) {
+        if (ewk->master_id == 0) {
+            ewk->wu.hit_quake = bg_w.bgw[ewk->wu.my_family - 1].wxy[0].disp.pos - 128;
+            ewk->wu.xyz[1].disp.pos = ewk->wu.vital_new = bg_w.bgw[ewk->wu.my_family - 1].wxy[1].disp.pos + 32;
+        } else {
+            ewk->wu.hit_quake = bg_w.bgw[ewk->wu.my_family - 1].wxy[0].disp.pos + 128;
+            ewk->wu.xyz[1].disp.pos = ewk->wu.vital_new = bg_w.bgw[ewk->wu.my_family - 1].wxy[1].disp.pos - 32;
+        }
+        Order[ewk->wu.dir_old] = 1;
+        return true;
+    }
+    return false;
+}
+
+static bool eff38_slide_in_38_should_exit(WORK_Other* ewk) {
+    if (0 < ewk->wu.mvxy.a[0].sp) {
+        if (ewk->wu.hit_quake <= ewk->wu.xyz[0].disp.pos) {
+            return true;
+        }
+    } else if (ewk->wu.hit_quake >= ewk->wu.xyz[0].disp.pos) {
+        return true;
+    }
+    return false;
+}
+
 void EFF38_SLIDE_IN(WORK_Other* ewk) {
     u16 cut = Cut_Cut_Sub(3);
 
     switch (ewk->wu.routine_no[6]) {
     case 0:
-        if (Order[ewk->wu.dir_old] != 1) {
-            if (ewk->master_id == 0) {
-                ewk->wu.hit_quake = bg_w.bgw[ewk->wu.my_family - 1].wxy[0].disp.pos - 128;
-                ewk->wu.xyz[1].disp.pos = ewk->wu.vital_new = bg_w.bgw[ewk->wu.my_family - 1].wxy[1].disp.pos + 32;
-            } else {
-                ewk->wu.hit_quake = bg_w.bgw[ewk->wu.my_family - 1].wxy[0].disp.pos + 128;
-                ewk->wu.xyz[1].disp.pos = ewk->wu.vital_new = bg_w.bgw[ewk->wu.my_family - 1].wxy[1].disp.pos - 32;
-            }
-
-            Order[ewk->wu.dir_old] = 1;
+        if (eff38_slide_in_38_handle_guard(ewk)) {
             break;
         }
-
         if (--Order_Timer[ewk->wu.dir_old] == 0) {
             ewk->wu.routine_no[6]++;
             ewk->wu.disp_flag = 1;
@@ -92,11 +108,7 @@ void EFF38_SLIDE_IN(WORK_Other* ewk) {
         ewk->wu.xyz[0].cal += ewk->wu.mvxy.a[0].sp * cut;
         ewk->wu.mvxy.a[0].sp += ewk->wu.mvxy.d[0].sp;
 
-        if (0 < ewk->wu.mvxy.a[0].sp) {
-            if (ewk->wu.hit_quake <= ewk->wu.xyz[0].disp.pos) {
-                Exit_Slide_in_38(ewk);
-            }
-        } else if (ewk->wu.hit_quake >= ewk->wu.xyz[0].disp.pos) {
+        if (eff38_slide_in_38_should_exit(ewk)) {
             Exit_Slide_in_38(ewk);
         }
 
