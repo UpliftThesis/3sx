@@ -284,52 +284,65 @@ void Att_SENPUUKYAKU2(PLW* wk) {
     }
 }
 
+static void abisegeri_case0(PLW* wk) {
+    wk->wu.routine_no[3]++;
+    wk->wu.rl_flag = wk->wu.rl_waza;
+    hoken_muriyari_chakuchi(wk);
+    set_char_move_init(&wk->wu, 5, wk->as->char_ix);
+    setup_mvxy_data(&wk->wu, wk->as->r_no);
+}
+
+static void abisegeri_case1(PLW* wk) {
+    char_move(&wk->wu);
+
+    if (wk->wu.cg_type == 20) {
+        wk->wu.routine_no[3]++;
+        wk->wu.cg_type = 0;
+        add_mvxy_speed(&wk->wu);
+    }
+}
+
+static void abisegeri_case2(PLW* wk) {
+    jumping_union_process(&wk->wu, 3);
+
+    if (wk->wu.routine_no[3] == 3) {
+        if (wk->wu.mvxy.kop[0] == 2) {
+            wk->wu.mvxy.kop[0] = 1;
+        }
+
+        wk->wu.mvxy.d[1].sp = 0;
+        wk->wu.mvxy.a[1].sp = 0;
+    }
+}
+
+static void abisegeri_case3(PLW* wk) {
+    cal_mvxy_speed(&wk->wu);
+    add_mvxy_speed(&wk->wu);
+    char_move(&wk->wu);
+
+    if (wk->wu.cg_type == 64 || wk->wu.cg_type == 0xFF) {
+        wk->wu.routine_no[3]++;
+        wk->wu.mvxy.d[0].sp = 0;
+        wk->wu.mvxy.a[0].sp = 0;
+    }
+}
+
 void Att_ABISEGERI(PLW* wk) {
     switch (wk->wu.routine_no[3]) {
     case 0:
-        wk->wu.routine_no[3]++;
-        wk->wu.rl_flag = wk->wu.rl_waza;
-        hoken_muriyari_chakuchi(wk);
-        set_char_move_init(&wk->wu, 5, wk->as->char_ix);
-        setup_mvxy_data(&wk->wu, wk->as->r_no);
+        abisegeri_case0(wk);
         break;
 
     case 1:
-        char_move(&wk->wu);
-
-        if (wk->wu.cg_type == 20) {
-            wk->wu.routine_no[3]++;
-            wk->wu.cg_type = 0;
-            add_mvxy_speed(&wk->wu);
-        }
-
+        abisegeri_case1(wk);
         break;
 
     case 2:
-        jumping_union_process(&wk->wu, 3);
-
-        if (wk->wu.routine_no[3] == 3) {
-            if (wk->wu.mvxy.kop[0] == 2) {
-                wk->wu.mvxy.kop[0] = 1;
-            }
-
-            wk->wu.mvxy.d[1].sp = 0;
-            wk->wu.mvxy.a[1].sp = 0;
-        }
-
+        abisegeri_case2(wk);
         break;
 
     case 3:
-        cal_mvxy_speed(&wk->wu);
-        add_mvxy_speed(&wk->wu);
-        char_move(&wk->wu);
-
-        if (wk->wu.cg_type == 64 || wk->wu.cg_type == 0xFF) {
-            wk->wu.routine_no[3]++;
-            wk->wu.mvxy.d[0].sp = 0;
-            wk->wu.mvxy.a[0].sp = 0;
-        }
-
+        abisegeri_case3(wk);
         break;
 
     default:
