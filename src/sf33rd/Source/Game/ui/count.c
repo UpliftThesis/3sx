@@ -215,8 +215,24 @@ void bcount_cont_init() {
     Time_Stop = 0;
 }
 
+static bool bcount_early_check(void) {
+    if (Break_Into != 0) {
+        return true;
+    }
+    if (sa_stop_check() != 0) {
+        return true;
+    }
+    if (Time_Stop != 0) {
+        return true;
+    }
+    if (Allow_a_battle_f == 0) {
+        return true;
+    }
+    return false;
+}
+
 void bcount_cont_main() {
-    if (Break_Into != 0 || sa_stop_check() || Time_Stop != 0 || Allow_a_battle_f == 0) {
+    if (bcount_early_check()) {
         return;
     }
 
