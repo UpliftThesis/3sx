@@ -213,17 +213,18 @@ static void eff38_shift_case0_setup(WORK_Other* ewk) {
     }
 }
 
+static void eff38_shift_handle_case0(WORK_Other* ewk) {
+    if (--Order_Timer[ewk->wu.dir_old] != 0) {
+        return;
+    }
+    ewk->wu.routine_no[1]++;
+    eff38_shift_case0_setup(ewk);
+}
+
 void EFF38_SHIFT(WORK_Other* ewk) {
     switch (ewk->wu.routine_no[1]) {
     case 0:
-        if (--Order_Timer[ewk->wu.dir_old] != 0) {
-            break;
-        }
-
-        ewk->wu.routine_no[1]++;
-
-        eff38_shift_case0_setup(ewk);
-
+        eff38_shift_handle_case0(ewk);
         break;
 
     case 1:
