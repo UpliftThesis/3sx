@@ -25,6 +25,7 @@ static void eff39_slide_in_case0_setup(WORK_Other* ewk);
 static bool eff39_slide_in_should_stop(WORK_Other* ewk);
 static void eff39_slide_in_update_collision(WORK_Other* ewk);
 static bool eff39_slide_out_case1_update(WORK_Other* ewk);
+static void eff39_move_case1(WORK_Other* ewk);
 
 void EFF39_WAIT(WORK_Other* ewk);
 void EFF39_SUDDENLY(WORK_Other* ewk);
@@ -231,16 +232,7 @@ void EFF39_MOVE(WORK_Other* ewk) {
         /* fallthrough */
 
     case 1:
-        if (ewk->wu.dir_step != ID_of_Face[Cursor_Y[ewk->master_id]][Cursor_X[ewk->master_id]]) {
-            ewk->wu.dir_step = ID_of_Face[Cursor_Y[ewk->master_id]][Cursor_X[ewk->master_id]];
-            ewk->wu.dir_step += chkNameAkuma(ewk->wu.dir_step, 9);
-            ewk->wu.xyz[0].disp.pos =
-                bg_w.bgw[ewk->wu.my_family - 1].wxy[0].disp.pos + Get_Pos39(ewk, ewk->wu.dir_step, 0);
-            ewk->wu.xyz[1].disp.pos =
-                bg_w.bgw[ewk->wu.my_family - 1].wxy[1].disp.pos + Get_Pos39(ewk, ewk->wu.dir_step, 1);
-            set_char_move_init2(&ewk->wu, 0, ewk->wu.char_index, ewk->wu.dir_step + 1, 0);
-        }
-
+        eff39_move_case1(ewk);
         if (Sel_PL_Complete[ewk->master_id]) {
             ewk->wu.routine_no[1]++;
         }
@@ -249,6 +241,18 @@ void EFF39_MOVE(WORK_Other* ewk) {
 
     case 2:
         break;
+    }
+}
+
+static void eff39_move_case1(WORK_Other* ewk) {
+    if (ewk->wu.dir_step != ID_of_Face[Cursor_Y[ewk->master_id]][Cursor_X[ewk->master_id]]) {
+        ewk->wu.dir_step = ID_of_Face[Cursor_Y[ewk->master_id]][Cursor_X[ewk->master_id]];
+        ewk->wu.dir_step += chkNameAkuma(ewk->wu.dir_step, 9);
+        ewk->wu.xyz[0].disp.pos =
+            bg_w.bgw[ewk->wu.my_family - 1].wxy[0].disp.pos + Get_Pos39(ewk, ewk->wu.dir_step, 0);
+        ewk->wu.xyz[1].disp.pos =
+            bg_w.bgw[ewk->wu.my_family - 1].wxy[1].disp.pos + Get_Pos39(ewk, ewk->wu.dir_step, 1);
+        set_char_move_init2(&ewk->wu, 0, ewk->wu.char_index, ewk->wu.dir_step + 1, 0);
     }
 }
 
