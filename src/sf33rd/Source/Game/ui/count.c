@@ -110,39 +110,18 @@ void count_cont_main() {
     counter_write(counter_color);
 }
 
-void counter_control() {
-    if (Counter_hi == 0) {
-        if (No_Trans == 0) {
-            counter_write(counter_color);
-        }
-        return;
-    }
-
-    if (flash_r_num) {
-        if (Counter_hi == 10 && Counter_low == hoji_counter) {
-            flash_timer = 0;
-            counter_flash(1);
-        } else if (Counter_hi < 11) {
-            counter_flash(1);
-        } else {
-            counter_flash(0);
-        }
-    } else if (Counter_hi == 30 && Counter_low == hoji_counter) {
-        flash_r_num = 1;
-        flash_timer = 0;
-        counter_flash(0);
-    }
-
+static bool counter_control_tick(void) {
     if (Counter_low != 0) {
         Counter_low -= 1;
-
         if (No_Trans == 0) {
             counter_write(counter_color);
         }
-
-        return;
+        return true;
     }
+    return false;
+}
 
+static void counter_control_update(void) {
     Counter_low = hoji_counter;
     Counter_hi -= 1;
 
@@ -158,6 +137,46 @@ void counter_control() {
     if (No_Trans == 0) {
         counter_write(counter_color);
     }
+}
+
+static void counter_control_flash_when_set(void) {
+    if (Counter_hi == 10 && Counter_low == hoji_counter) {
+        flash_timer = 0;
+        counter_flash(1);
+    } else if (Counter_hi < 11) {
+        counter_flash(1);
+    } else {
+        counter_flash(0);
+    }
+}
+
+static void counter_control_flash_when_unset(void) {
+    if (Counter_hi == 30 && Counter_low == hoji_counter) {
+        flash_r_num = 1;
+        flash_timer = 0;
+        counter_flash(0);
+    }
+}
+
+void counter_control() {
+    if (Counter_hi == 0) {
+        if (No_Trans == 0) {
+            counter_write(counter_color);
+        }
+        return;
+    }
+
+    if (flash_r_num) {
+        counter_control_flash_when_set();
+    } else {
+        counter_control_flash_when_unset();
+    }
+
+    if (counter_control_tick()) {
+        return;
+    }
+
+    counter_control_update();
 }
 
 void counter_write(u8 atr) {
