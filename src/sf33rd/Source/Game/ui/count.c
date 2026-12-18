@@ -59,48 +59,54 @@ void count_cont_init(u8 type) {
     counter_color = 4;
 }
 
-void count_cont_main() {
+static bool count_cont_main_early_checks(void) {
     if (Bonus_Game_Flag) {
-        return;
+        return true;
     }
-
     if (count_end) {
         counter_write(4);
-        return;
+        return true;
     }
-
 #if DEBUG
     if (debug_config.time_stop) {
         counter_write(counter_color);
-        return;
+        return true;
     }
 #endif
+    return false;
+}
 
+static bool count_cont_main_game_checks(void) {
     if (Allow_a_battle_f == 0 || Demo_Time_Stop != 0) {
         counter_write(counter_color);
-        return;
+        return true;
     }
-
     if (Break_Into) {
         counter_write(counter_color);
-        return;
+        return true;
     }
-
     if (sa_stop_check() != 0) {
         counter_write(counter_color);
-        return;
+        return true;
     }
-
     if (mugen_flag) {
         counter_write(4);
+        return true;
+    }
+    return false;
+}
+
+void count_cont_main() {
+    if (count_cont_main_early_checks()) {
         return;
     }
-
+    if (count_cont_main_game_checks()) {
+        return;
+    }
     if (!EXE_flag && !Game_pause) {
         counter_control();
         return;
     }
-
     counter_write(counter_color);
 }
 
