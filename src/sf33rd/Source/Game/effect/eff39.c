@@ -24,6 +24,7 @@
 static void eff39_slide_in_case0_setup(WORK_Other* ewk);
 static bool eff39_slide_in_should_stop(WORK_Other* ewk);
 static void eff39_slide_in_update_collision(WORK_Other* ewk);
+static bool eff39_slide_out_case1_update(WORK_Other* ewk);
 
 void EFF39_WAIT(WORK_Other* ewk);
 void EFF39_SUDDENLY(WORK_Other* ewk);
@@ -147,6 +148,18 @@ static void eff39_slide_in_update_collision(WORK_Other* ewk) {
     }
 }
 
+static bool eff39_slide_out_case1_update(WORK_Other* ewk) {
+    ewk->wu.xyz[0].cal += ewk->wu.mvxy.a[0].sp;
+    ewk->wu.mvxy.a[0].sp += ewk->wu.mvxy.d[0].sp;
+
+    if (Ck_Range_Out_S(ewk, ewk->wu.my_family - 1, 48)) {
+        ewk->wu.routine_no[6]++;
+        ewk->wu.disp_flag = 0;
+    }
+
+    return false;
+}
+
 void EFF39_SLIDE_OUT(WORK_Other* ewk) {
     switch (ewk->wu.routine_no[6]) {
     case 0:
@@ -171,12 +184,8 @@ void EFF39_SLIDE_OUT(WORK_Other* ewk) {
         break;
 
     case 1:
-        ewk->wu.xyz[0].cal += ewk->wu.mvxy.a[0].sp;
-        ewk->wu.mvxy.a[0].sp += ewk->wu.mvxy.d[0].sp;
-
-        if (Ck_Range_Out_S(ewk, ewk->wu.my_family - 1, 48)) {
-            ewk->wu.routine_no[6]++;
-            ewk->wu.disp_flag = 0;
+        if (eff39_slide_out_case1_update(ewk)) {
+            break;
         }
 
         break;
