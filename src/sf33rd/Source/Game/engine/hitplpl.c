@@ -15,6 +15,16 @@ typedef enum {
     DEC_BREAK
 } decision_t;
 
+static bool should_continue_player_at_vs_player_dm(s16 ix2, s16 ix) {
+    if (ix != hs[ix2].my_hit) {
+        return false;
+    }
+    if (!(hs[ix2].flag.results & 1)) {
+        return false;
+    }
+    return ix == hs[ix2].dm_me;
+}
+
 static decision_t decision_player_at_vs_player_dm(PLW* as, PLW* ds) {
     if (as->wu.att.dipsw & 0x40) {
         if (!(ds->wu.att.dipsw & 0x40)) {
@@ -65,15 +75,7 @@ void player_at_vs_player_dm(s16 ix2, s16 ix) {
     s8 gddir;
 
     while (1) {
-        if (ix != hs[ix2].my_hit) {
-            continue;
-        };
-
-        if (!(hs[ix2].flag.results & 1)) {
-            break;
-        }
-
-        if (ix != hs[ix2].dm_me) {
+        if (!should_continue_player_at_vs_player_dm(ix2, ix)) {
             break;
         }
 
