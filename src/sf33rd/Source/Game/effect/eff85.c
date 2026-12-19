@@ -29,6 +29,11 @@ static void eff85_case0_init(WORK_Other* ewk, s16 index) {
     set_char_move_init(&ewk->wu, 0, index);
 }
 
+static void eff85_add_sub(WORK_Other* ewk) {
+    add_x_sub(&ewk->wu);
+    add_y_sub(&ewk->wu);
+}
+
 static void eff85_case1_process(WORK_Other* ewk, s16 mode) {
     char_move(&ewk->wu);
     if (ewk->wu.cg_type == 0xFF) {
@@ -131,8 +136,7 @@ void eff85_3000(WORK_Other* ewk) {
             break;
         }
 
-        add_x_sub(&ewk->wu);
-        add_y_sub(&ewk->wu);
+        eff85_add_sub(ewk);
         break;
     }
 }
@@ -174,8 +178,7 @@ void eff85_7000(WORK_Other* ewk) {
             break;
         }
 
-        add_x_sub(&ewk->wu);
-        add_y_sub(&ewk->wu);
+        eff85_add_sub(ewk);
         break;
     }
 }
