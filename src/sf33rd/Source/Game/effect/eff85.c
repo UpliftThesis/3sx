@@ -18,6 +18,12 @@
 
 const s16 eff85_char_index_tbl[9] = { 0, 30, 0, 32, 29, 33, 0, 0, 0 };
 
+static bool eff85_process_timer(WORK_Other* ewk) {
+    char_move(&ewk->wu);
+    ewk->wu.dir_timer--;
+    return ewk->wu.dir_timer > 0;
+}
+
 static void eff85_case0_init(WORK_Other* ewk, s16 index) {
     ewk->wu.routine_no[2]++;
     set_char_move_init(&ewk->wu, 0, index);
@@ -117,10 +123,7 @@ void eff85_3000(WORK_Other* ewk) {
         break;
 
     case 1:
-        char_move(&ewk->wu);
-        ewk->wu.dir_timer--;
-
-        if (ewk->wu.dir_timer <= 0) {
+        if (!eff85_process_timer(ewk)) {
             ewk->wu.routine_no[1]++;
             ewk->wu.routine_no[2] = 0;
             ewk->wu.xyz[0].cal = 0x1900000;
