@@ -75,8 +75,10 @@ void eff85_0100(WORK_Other* ewk) {
     void (*const eff85_move_tbl[9])(WORK_Other*) = { eff85_1000,   eff85_common, eff85_3000, eff85_common, eff85_5000,
                                                      eff85_common, eff85_7000,   eff85_8000, eff85_9000 };
 
-    if (eff85_is_exe_flag_clear() && eff85_is_not_paused() && eff85_is_not_obroll()) {
-        eff85_move_tbl[ewk->wu.routine_no[1]](ewk);
+    if (eff85_is_exe_flag_clear()) {
+        if (eff85_is_not_paused() && eff85_is_not_obroll()) {
+            eff85_move_tbl[ewk->wu.routine_no[1]](ewk);
+        }
     }
 
     disp_pos_trans_entry(ewk);
