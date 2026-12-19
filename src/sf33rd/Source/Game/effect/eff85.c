@@ -18,6 +18,23 @@
 
 const s16 eff85_char_index_tbl[9] = { 0, 30, 0, 32, 29, 33, 0, 0, 0 };
 
+static void eff85_case0_init(WORK_Other* ewk, s16 index) {
+    ewk->wu.routine_no[2]++;
+    set_char_move_init(&ewk->wu, 0, index);
+}
+
+static void eff85_case1_process(WORK_Other* ewk, s16 mode) {
+    char_move(&ewk->wu);
+    if (ewk->wu.cg_type == 0xFF) {
+        if (mode == 0) {
+            ewk->wu.routine_no[1]++;
+        } else {
+            ewk->wu.routine_no[1] = 0;
+        }
+        ewk->wu.routine_no[2] = 0;
+    }
+}
+
 void effect_85_move(WORK_Other* ewk) {
     void (*const eff85_jp_tbl[3])(WORK_Other*) = { eff85_0000, eff85_0100, eff85_0200 };
     eff85_jp_tbl[ewk->wu.routine_no[0]](ewk);
@@ -79,18 +96,11 @@ void eff85_1000(WORK_Other* ewk) {
 void eff85_common(WORK_Other* ewk) {
     switch (ewk->wu.routine_no[2]) {
     case 0:
-        ewk->wu.routine_no[2]++;
-        set_char_move_init(&ewk->wu, 0, eff85_char_index_tbl[ewk->wu.routine_no[1]]);
+        eff85_case0_init(ewk, eff85_char_index_tbl[ewk->wu.routine_no[1]]);
         break;
 
     case 1:
-        char_move(&ewk->wu);
-
-        if (ewk->wu.cg_type == 0xFF) {
-            ewk->wu.routine_no[1]++;
-            ewk->wu.routine_no[2] = 0;
-        }
-
+        eff85_case1_process(ewk, 0);
         break;
     }
 }
@@ -127,8 +137,7 @@ void eff85_3000(WORK_Other* ewk) {
 void eff85_5000(WORK_Other* ewk) {
     switch (ewk->wu.routine_no[2]) {
     case 0:
-        ewk->wu.routine_no[2]++;
-        set_char_move_init(&ewk->wu, 0, eff85_char_index_tbl[ewk->wu.routine_no[1]]);
+        eff85_case0_init(ewk, eff85_char_index_tbl[ewk->wu.routine_no[1]]);
         break;
 
     case 1:
@@ -136,13 +145,7 @@ void eff85_5000(WORK_Other* ewk) {
             break;
         }
 
-        char_move(&ewk->wu);
-
-        if (ewk->wu.cg_type == 0xFF) {
-            ewk->wu.routine_no[1]++;
-            ewk->wu.routine_no[2] = 0;
-        }
-
+        eff85_case1_process(ewk, 0);
         break;
     }
 }
@@ -177,18 +180,11 @@ void eff85_7000(WORK_Other* ewk) {
 void eff85_8000(WORK_Other* ewk) {
     switch (ewk->wu.routine_no[2]) {
     case 0:
-        ewk->wu.routine_no[2]++;
-        set_char_move_init(&ewk->wu, 0, 35);
+        eff85_case0_init(ewk, 35);
         break;
 
     case 1:
-        char_move(&ewk->wu);
-
-        if (ewk->wu.cg_type == 0xFF) {
-            ewk->wu.routine_no[1] = 0;
-            ewk->wu.routine_no[2] = 0;
-        }
-
+        eff85_case1_process(ewk, 1);
         break;
     }
 }
