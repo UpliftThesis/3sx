@@ -82,13 +82,13 @@ void player_at_vs_player_dm(s16 ix2, s16 ix) {
             if (dec == DEC_TWO) {
                 goto two;
             }
-            if (dec == DEC_CONTINUE) {
-                hs[ix2].flag.results &= 0x1101;
-                hs[ix].flag.results &= 0x1110;
-                return;
+            if (dec != DEC_CONTINUE) {
+                break;
             }
+            hs[ix2].flag.results &= 0x1101;
+            hs[ix].flag.results &= 0x1110;
+            return;
         }
-        break;
 
     two:
         hs[ix2].flag.results &= 0x1110;
