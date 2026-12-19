@@ -50,6 +50,10 @@ static bool i3_effect_advance_condition(WORK_Other* ewk, WORK* mwk) {
     return false;
 }
 
+static bool i3_effect_is_paused(void) {
+    return EXE_flag != 0 || Game_pause != 0;
+}
+
 void effect_I3_move(WORK_Other* ewk) {
     WORK* mwk = (WORK*)ewk->my_master;
 
@@ -68,7 +72,7 @@ void effect_I3_move(WORK_Other* ewk) {
             break;
         }
 
-        if (EXE_flag != 0 || Game_pause != 0) {
+        if (i3_effect_is_paused()) {
             break;
         }
 
