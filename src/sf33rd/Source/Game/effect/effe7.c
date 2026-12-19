@@ -56,6 +56,28 @@ static bool check_dead_and_exit(WORK_Other* ewk, PLW* mwk) {
     return false;
 }
 
+static bool should_exit_early(WORK_Other* ewk) {
+    if (EXE_flag != 0) {
+        return false;
+    }
+    if (Game_pause != 0) {
+        return false;
+    }
+    if (--ewk->wu.dir_timer <= 0) {
+        ewk->wu.disp_flag = 0;
+        ewk->wu.routine_no[0]++;
+        return true;
+    }
+    return false;
+}
+
+static u16 calc_extra_col(WORK_Other* ewk, PLW* mwk, s16 pricol) {
+    if (ewk->wu.olc_work_ix[2] && mwk->metamorphose) {
+        return after_image_color[ewk->wu.old_rno[4] + pricol][(ewk->master_id + 1) & 1];
+    }
+    return after_image_color[ewk->wu.old_rno[4] + pricol][ewk->master_id];
+}
+
 static void update_game_logic(WORK_Other* ewk, PLW* mwk) {
     s16 pricol;
 
@@ -73,9 +95,7 @@ static void update_game_logic(WORK_Other* ewk, PLW* mwk) {
             ewk->wu.cg_flip = mwk->wu.cg_flip;
         }
 
-        if (EXE_flag == 0 && Game_pause == 0 && --ewk->wu.dir_timer <= 0) {
-            ewk->wu.disp_flag = 0;
-            ewk->wu.routine_no[0]++;
+        if (should_exit_early(ewk)) {
             return;
         }
 
@@ -89,11 +109,7 @@ static void update_game_logic(WORK_Other* ewk, PLW* mwk) {
         }
 
         if (ewk->wu.old_rno[4]) {
-            if (ewk->wu.olc_work_ix[2] && mwk->metamorphose) {
-                ewk->wu.extra_col = after_image_color[ewk->wu.old_rno[4] + pricol][(ewk->master_id + 1) & 1];
-            } else {
-                ewk->wu.extra_col = after_image_color[ewk->wu.old_rno[4] + pricol][ewk->master_id];
-            }
+            ewk->wu.extra_col = calc_extra_col(ewk, mwk, pricol);
         } else {
             ewk->wu.extra_col = mwk->wu.current_colcd;
         }
