@@ -17,6 +17,33 @@
 
 void effect_j6_hit_sub(WORK_Other* ewk);
 
+static void effect_J6_case_0(WORK_Other* ewk) {
+    ewk->wu.routine_no[0]++;
+    ewk->wu.disp_flag = 1;
+
+    if (eff_hit_flag[ewk->wu.type]) {
+        ewk->wu.routine_no[0] = 4;
+        set_char_move_init(&ewk->wu, 0, 3);
+    } else {
+        set_char_move_init(&ewk->wu, 0, 4);
+    }
+}
+
+static void effect_J6_case_1(WORK_Other* ewk, WORK_Other* oya_ptr) {
+    if (oya_ptr->wu.routine_no[0] >= 2) {
+        ewk->wu.routine_no[0]++;
+    }
+    disp_pos_trans_entry_r(ewk);
+}
+
+static void effect_J6_case_2(WORK_Other* ewk) {
+    if (EXE_flag) return;
+    if (Game_pause) return;
+    if (EXE_obroll) return;
+    effect_j6_hit_sub(ewk);
+    disp_pos_trans_entry_r(ewk);
+}
+
 void effect_J6_move(WORK_Other* ewk) {
     WORK_Other* oya_ptr;
 
@@ -28,32 +55,15 @@ void effect_J6_move(WORK_Other* ewk) {
 
     switch (ewk->wu.routine_no[0]) {
     case 0:
-        ewk->wu.routine_no[0]++;
-        ewk->wu.disp_flag = 1;
-
-        if (eff_hit_flag[ewk->wu.type]) {
-            ewk->wu.routine_no[0] = 4;
-            set_char_move_init(&ewk->wu, 0, 3);
-        } else {
-            set_char_move_init(&ewk->wu, 0, 4);
-        }
-
+        effect_J6_case_0(ewk);
         break;
 
     case 1:
-        if (oya_ptr->wu.routine_no[0] >= 2) {
-            ewk->wu.routine_no[0]++;
-        }
-
-        disp_pos_trans_entry_r(ewk);
+        effect_J6_case_1(ewk, oya_ptr);
         break;
 
     case 2:
-        if (!EXE_flag && !Game_pause && !EXE_obroll) {
-            effect_j6_hit_sub(ewk);
-        }
-
-        disp_pos_trans_entry_r(ewk);
+        effect_J6_case_2(ewk);
         break;
 
     case 3:
