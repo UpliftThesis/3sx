@@ -97,8 +97,10 @@ void effect_19_move(WORK_Other* ewk) {
         break;
 
     case 1:
-        if (!EXE_flag && !Game_pause && !EXE_obroll) {
-            eff19_quake_sub(ewk);
+        if (!EXE_flag && !Game_pause) {
+            if (!EXE_obroll) {
+                eff19_quake_sub(ewk);
+            }
         }
 
         disp_pos_trans_entry_r(ewk);
