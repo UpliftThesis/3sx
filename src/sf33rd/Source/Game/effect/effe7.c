@@ -15,6 +15,7 @@
 static bool check_dead_and_exit(WORK_Other* ewk, PLW* mwk);
 static void update_game_logic(WORK_Other* ewk, PLW* mwk);
 void effe7_get_zanzou_data(WORK_Other* ewk);
+static void init_effect_work(WORK_Other* ewk, WORK_Other* ek);
 
 void effect_E7_move(WORK_Other* ewk) {
     PLW* mwk = (PLW*)ewk->my_master;
@@ -131,15 +132,7 @@ void effe7_get_zanzou_data(WORK_Other* ewk) {
     ewk->wu.cg_flip = zanzou_table[ewk->master_id]->cg_flp;
 }
 
-s32 effect_E7_init(WORK_Other* ek, PLW* mk) {
-    WORK_Other* ewk;
-    s16 ix;
-
-    if ((ix = pull_effect_work(3)) == -1) {
-        return -1;
-    }
-
-    ewk = (WORK_Other*)frw[ix];
+static void init_effect_work(WORK_Other* ewk, WORK_Other* ek) {
     ewk->wu.be_flag = 1;
     ewk->wu.disp_flag = ek->wu.disp_flag;
     ewk->wu.id = 147;
@@ -149,7 +142,18 @@ s32 effect_E7_init(WORK_Other* ek, PLW* mk) {
     } else {
         ewk->wu.work_id = 16;
     }
+}
 
+s32 effect_E7_init(WORK_Other* ek, PLW* mk) {
+    WORK_Other* ewk;
+    s16 ix;
+
+    if ((ix = pull_effect_work(3)) == -1) {
+        return -1;
+    }
+
+    ewk = (WORK_Other*)frw[ix];
+    init_effect_work(ewk, ek);
     effect_e7_e8_init_union(ewk, ek, mk);
     return 0;
 }
