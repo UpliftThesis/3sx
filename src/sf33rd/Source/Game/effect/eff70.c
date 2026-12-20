@@ -18,6 +18,7 @@ void Setup_Eff70(WORK_Other* ewk);
 
 static bool complete_face_check(WORK_Other* ewk);
 static bool sizes_are_nonpositive(WORK_Other* ewk);
+static bool is_players_ready(WORK_Other* ewk);
 
 void effect_70_move(WORK_Other* ewk) {
     if (Suicide[0] == 1) {
@@ -50,7 +51,7 @@ void effect_70_move(WORK_Other* ewk) {
         /* fallthrough */
 
     case 2:
-        if (Play_Type == 1 && Sel_PL_Complete[0] & 0x8000 && Sel_PL_Complete[1] & 0x8000) {
+        if (is_players_ready(ewk)) {
             ewk->wu.routine_no[0]++;
             ewk->wu.dir_timer = 30;
         }
@@ -109,6 +110,10 @@ static bool complete_face_check(WORK_Other* ewk) {
 
 static bool sizes_are_nonpositive(WORK_Other* ewk) {
     return ewk->wu.my_mr.size.x <= 0 && ewk->wu.my_mr.size.y <= 0;
+}
+
+static bool is_players_ready(WORK_Other* ewk) {
+    return Play_Type == 1 && Sel_PL_Complete[0] & 0x8000 && Sel_PL_Complete[1] & 0x8000;
 }
 
 s32 effect_70_init(s16 id) {
