@@ -60,9 +60,19 @@ static void effect_c0_case1_execute(WORK_Other* ewk, PLW* mwk, s16 hok) {
     sort_push_request8(&ewk->wu);
 }
 
+static void effect_c0_case1_execute_body(WORK_Other* ewk, PLW* mwk) {
+    s16 hok;
+    if (mwk->cp->lgp > 13) {
+        hok = 3;
+    } else {
+        hok = hok_table_ef[mwk->cp->lgp / 2];
+    }
+
+    effect_c0_case1_execute(ewk, mwk, hok);
+}
+
 void effect_C0_move(WORK_Other* ewk) {
     PLW* mwk = (PLW*)ewk->my_master;
-    s16 hok;
 
     switch (ewk->wu.routine_no[0]) {
     case 0:
@@ -76,13 +86,7 @@ void effect_C0_move(WORK_Other* ewk) {
     case 1:
         if (effect_c0_case1_check(ewk, mwk)) break;
         if (effect_c0_case1_exenot_started(mwk) && effect_c0_case1_sa_not_stopped(mwk)) {
-            if (mwk->cp->lgp > 13) {
-                hok = 3;
-            } else {
-                hok = hok_table_ef[mwk->cp->lgp / 2];
-            }
-
-            effect_c0_case1_execute(ewk, mwk, hok);
+            effect_c0_case1_execute_body(ewk, mwk);
         }
 
         break;
