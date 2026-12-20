@@ -27,6 +27,63 @@ const s8 effect_19_m_tbl[16] = { 1, 0, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 1 
 
 const s8 effect_19_l_tbl[16] = { 1, 1, 1, 0, 1, 1, 0, 1, 0, 0, 1, 1, 0, 1, 0, 1 };
 
+static void eff19_quake_sub_case_0(WORK_Other* ewk) {
+    if (bg_w.quake_y_index <= 2) {
+        return;
+    }
+
+    s16 work = random_16();
+    s8 fall_go;
+
+    if (bg_w.quake_y_index < 8) {
+        fall_go = effect_19_s_tbl[work];
+    } else if (bg_w.quake_y_index > 14) {
+        fall_go = effect_19_l_tbl[work];
+    } else {
+        fall_go = effect_19_m_tbl[work];
+    }
+
+    if (fall_go) {
+        ewk->wu.routine_no[1]++;
+        ewk->wu.routine_no[2] = 0;
+        ewk->wu.mvxy.a[1].sp = 0;
+        ewk->wu.mvxy.d[1].sp = -0x6000;
+        ewk->wu.old_rno[0] = eff19_wait_tbl[work];
+    } else {
+        ewk->wu.routine_no[1]++;
+        ewk->wu.routine_no[2] = 1;
+        ewk->wu.old_rno[0] = 60;
+    }
+}
+
+static void eff19_quake_sub_case_1(WORK_Other* ewk) {
+    if (ewk->wu.routine_no[2]) {
+        ewk->wu.old_rno[0]--;
+
+        if (ewk->wu.old_rno[0] >= 0) {
+            return;
+        }
+
+        ewk->wu.routine_no[1] = 0;
+        set_char_move_init(&ewk->wu, 0, 6);
+        return;
+    }
+
+    ewk->wu.old_rno[0]--;
+
+    if (ewk->wu.old_rno[0] < 0) {
+        ewk->wu.routine_no[1]++;
+    }
+}
+
+static void eff19_quake_sub_case_2(WORK_Other* ewk) {
+    add_y_sub(ewk);
+
+    if (ewk->wu.xyz[1].disp.pos < 66) {
+        ewk->wu.routine_no[1]++;
+    }
+}
+
 void effect_19_move(WORK_Other* ewk) {
     if (obr_no_disp_check()) {
         return;
@@ -55,68 +112,17 @@ void effect_19_move(WORK_Other* ewk) {
 }
 
 void eff19_quake_sub(WORK_Other* ewk) {
-    s16 work;
-    s8 fall_go;
-
     switch (ewk->wu.routine_no[1]) {
     case 0:
-        if (bg_w.quake_y_index <= 2) {
-            break;
-        }
-
-        work = random_16();
-
-        if (bg_w.quake_y_index < 8) {
-            fall_go = effect_19_s_tbl[work];
-        } else if (bg_w.quake_y_index > 14) {
-            fall_go = effect_19_l_tbl[work];
-        } else {
-            fall_go = effect_19_m_tbl[work];
-        }
-
-        if (fall_go) {
-            ewk->wu.routine_no[1]++;
-            ewk->wu.routine_no[2] = 0;
-            ewk->wu.mvxy.a[1].sp = 0;
-            ewk->wu.mvxy.d[1].sp = -0x6000;
-            ewk->wu.old_rno[0] = eff19_wait_tbl[work];
-            break;
-        }
-
-        ewk->wu.routine_no[1]++;
-        ewk->wu.routine_no[2] = 1;
-        ewk->wu.old_rno[0] = 60;
+        eff19_quake_sub_case_0(ewk);
         break;
 
     case 1:
-        if (ewk->wu.routine_no[2]) {
-            ewk->wu.old_rno[0]--;
-
-            if (ewk->wu.old_rno[0] >= 0) {
-                break;
-            }
-
-            ewk->wu.routine_no[1] = 0;
-            set_char_move_init(&ewk->wu, 0, 6);
-            break;
-        }
-
-        ewk->wu.old_rno[0]--;
-
-        if (ewk->wu.old_rno[0] < 0) {
-            ewk->wu.routine_no[1]++;
-        }
-
+        eff19_quake_sub_case_1(ewk);
         break;
 
     case 2:
-        add_y_sub(ewk);
-
-        if (ewk->wu.xyz[1].disp.pos < 66) {
-            ewk->wu.routine_no[1]++;
-            break;
-        }
-
+        eff19_quake_sub_case_2(ewk);
         break;
 
     case 3:
