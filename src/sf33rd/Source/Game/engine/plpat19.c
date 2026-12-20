@@ -82,20 +82,24 @@ static void att_sa_d_r_a_case1(PLW* wk) {
     }
 }
 
-static void att_sa_d_r_a_case2(PLW* wk) {
-    jumping_union_process(&wk->wu, 3);
-    if ((wk->wu.routine_no[3] != 3) && (wk->wu.cg_type == 20)) {
+static void att_sa_d_r_a_case_common(PLW* wk, s16 index) {
+    if ((wk->wu.routine_no[3] != index) && (wk->wu.cg_type == 20)) {
         setup_mvxy_data(&wk->wu, wk->wu.mvxy.index);
         wk->wu.mvxy.index++;
         wk->wu.cg_type = 0;
     }
-    if (wk->wu.routine_no[3] == 3) {
+    if (wk->wu.routine_no[3] == index) {
         if (wk->wu.mvxy.kop[0] == 2) {
             wk->wu.mvxy.kop[0] = 1;
         }
         wk->wu.mvxy.d[1].sp = 0;
         wk->wu.mvxy.a[1].sp = 0;
     }
+}
+
+static void att_sa_d_r_a_case2(PLW* wk) {
+    jumping_union_process(&wk->wu, 3);
+    att_sa_d_r_a_case_common(wk, 3);
 }
 
 static void att_sa_d_r_a_case3(PLW* wk, PLW* emwk) {
@@ -133,18 +137,7 @@ static void att_sa_d_r_a_case3(PLW* wk, PLW* emwk) {
 
 static void att_sa_d_r_a_case4(PLW* wk) {
     jumping_union_process(&wk->wu, 5);
-    if ((wk->wu.routine_no[3] != 5) && (wk->wu.cg_type == 20)) {
-        setup_mvxy_data(&wk->wu, wk->wu.mvxy.index);
-        wk->wu.mvxy.index++;
-        wk->wu.cg_type = 0;
-    }
-    if (wk->wu.routine_no[3] == 5) {
-        if (wk->wu.mvxy.kop[0] == 2) {
-            wk->wu.mvxy.kop[0] = 1;
-        }
-        wk->wu.mvxy.d[1].sp = 0;
-        wk->wu.mvxy.a[1].sp = 0;
-    }
+    att_sa_d_r_a_case_common(wk, 5);
 }
 
 static void att_sa_d_r_a_end(PLW* wk) {
