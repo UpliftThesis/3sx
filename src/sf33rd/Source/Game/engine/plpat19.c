@@ -67,112 +67,115 @@ const s16 dra_em_tall[20][2] = { { 24, 16 }, { 28, 16 }, { 16, 16 }, { 16, 16 },
                                  { 18, 16 }, { 28, 16 }, { 25, 16 }, { 16, 16 }, { 16, 16 }, { 16, 16 }, { 24, 16 },
                                  { 16, 16 }, { 16, 16 }, { 16, 16 }, { 24, 16 }, { 20, 16 }, { 20, 16 } };
 
+static void att_sa_d_r_a_case0(PLW* wk) {
+    wk->wu.routine_no[3]++;
+    set_char_move_init(&wk->wu, 5, wk->as->char_ix);
+    wk->wu.mvxy.index = wk->as->r_no;
+}
+
+static void att_sa_d_r_a_case1(PLW* wk) {
+    char_move(&wk->wu);
+    if (wk->wu.cg_type == 20) {
+        setup_mvxy_data(&wk->wu, wk->wu.mvxy.index);
+        wk->wu.cg_type = 0;
+        wk->wu.routine_no[3]++;
+    }
+}
+
+static void att_sa_d_r_a_case2(PLW* wk) {
+    jumping_union_process(&wk->wu, 3);
+    if ((wk->wu.routine_no[3] != 3) && (wk->wu.cg_type == 20)) {
+        setup_mvxy_data(&wk->wu, wk->wu.mvxy.index);
+        wk->wu.mvxy.index++;
+        wk->wu.cg_type = 0;
+    }
+    if (wk->wu.routine_no[3] == 3) {
+        if (wk->wu.mvxy.kop[0] == 2) {
+            wk->wu.mvxy.kop[0] = 1;
+        }
+        wk->wu.mvxy.d[1].sp = 0;
+        wk->wu.mvxy.a[1].sp = 0;
+    }
+}
+
+static void att_sa_d_r_a_case3(PLW* wk, PLW* emwk) {
+    char_move(&wk->wu);
+    add_mvxy_speed(&wk->wu);
+    cal_mvxy_speed(&wk->wu);
+    if (wk->wu.cg_type == 20) {
+        setup_mvxy_data(&wk->wu, wk->wu.mvxy.index);
+        wk->wu.mvxy.index++;
+        wk->wu.cg_type = 0;
+    }
+    if (wk->wu.cg_type == 21) {
+        reset_mvxy_data(&wk->wu);
+        wk->wu.routine_no[3] = 5;
+        wk->wu.cg_type = 0;
+    }
+    if (wk->wu.cg_type == 30) {
+        wk->wu.cg_type = 0;
+        wk->wu.routine_no[3]++;
+        setup_mvxy_data(&wk->wu, wk->wu.mvxy.index);
+        wk->wu.mvxy.index++;
+        emwk = (PLW*)wk->wu.target_adrs;
+        wk->wu.xyz[0].disp.pos = emwk->wu.xyz[0].disp.pos;
+        wk->wu.xyz[1].disp.pos = emwk->wu.xyz[1].disp.pos + -224;
+        if (wk->wu.xyz[1].disp.pos < 0) {
+            wk->wu.xyz[1].disp.pos = 0;
+        }
+    }
+    if ((wk->wu.cg_type == 64) || (wk->wu.cg_type == 0xFF)) {
+        wk->wu.routine_no[3] = 5;
+        wk->wu.mvxy.d[0].sp = 0;
+        wk->wu.mvxy.a[0].sp = 0;
+    }
+}
+
+static void att_sa_d_r_a_case4(PLW* wk) {
+    jumping_union_process(&wk->wu, 5);
+    if ((wk->wu.routine_no[3] != 5) && (wk->wu.cg_type == 20)) {
+        setup_mvxy_data(&wk->wu, wk->wu.mvxy.index);
+        wk->wu.mvxy.index++;
+        wk->wu.cg_type = 0;
+    }
+    if (wk->wu.routine_no[3] == 5) {
+        if (wk->wu.mvxy.kop[0] == 2) {
+            wk->wu.mvxy.kop[0] = 1;
+        }
+        wk->wu.mvxy.d[1].sp = 0;
+        wk->wu.mvxy.a[1].sp = 0;
+    }
+}
+
+static void att_sa_d_r_a_end(PLW* wk) {
+    char_move(&wk->wu);
+}
+
 void Att_SA__D_R_A(PLW* wk) {
     PLW* emwk;
 
     switch (wk->wu.routine_no[3]) {
     case 0:
-        wk->wu.routine_no[3]++;
-        set_char_move_init(&wk->wu, 5, wk->as->char_ix);
-        wk->wu.mvxy.index = wk->as->r_no;
+        att_sa_d_r_a_case0(wk);
         break;
-
     case 1:
-        char_move(&wk->wu);
-
-        if (wk->wu.cg_type == 20) {
-            setup_mvxy_data(&wk->wu, wk->wu.mvxy.index);
-            wk->wu.cg_type = 0;
-            wk->wu.routine_no[3]++;
-        }
-
+        att_sa_d_r_a_case1(wk);
         break;
-
     case 2:
-        jumping_union_process(&wk->wu, 3);
-
-        if ((wk->wu.routine_no[3] != 3) && (wk->wu.cg_type == 20)) {
-            setup_mvxy_data(&wk->wu, wk->wu.mvxy.index);
-            wk->wu.mvxy.index++;
-            wk->wu.cg_type = 0;
-        }
-
-        if (wk->wu.routine_no[3] == 3) {
-            if (wk->wu.mvxy.kop[0] == 2) {
-                wk->wu.mvxy.kop[0] = 1;
-            }
-
-            wk->wu.mvxy.d[1].sp = 0;
-            wk->wu.mvxy.a[1].sp = 0;
-        }
-
+        att_sa_d_r_a_case2(wk);
         break;
-
     case 3:
-        char_move(&wk->wu);
-        add_mvxy_speed(&wk->wu);
-        cal_mvxy_speed(&wk->wu);
-
-        if (wk->wu.cg_type == 20) {
-            setup_mvxy_data(&wk->wu, wk->wu.mvxy.index);
-            wk->wu.mvxy.index++;
-            wk->wu.cg_type = 0;
-        }
-
-        if (wk->wu.cg_type == 21) {
-            reset_mvxy_data(&wk->wu);
-            wk->wu.routine_no[3] = 5;
-            wk->wu.cg_type = 0;
-        }
-
-        if (wk->wu.cg_type == 30) {
-            wk->wu.cg_type = 0;
-            wk->wu.routine_no[3]++;
-            setup_mvxy_data(&wk->wu, wk->wu.mvxy.index);
-            wk->wu.mvxy.index++;
-            emwk = (PLW*)wk->wu.target_adrs;
-            wk->wu.xyz[0].disp.pos = emwk->wu.xyz[0].disp.pos;
-            wk->wu.xyz[1].disp.pos = emwk->wu.xyz[1].disp.pos + -224;
-
-            if (wk->wu.xyz[1].disp.pos < 0) {
-                wk->wu.xyz[1].disp.pos = 0;
-            }
-        }
-
-        if ((wk->wu.cg_type == 64) || (wk->wu.cg_type == 0xFF)) {
-            wk->wu.routine_no[3] = 5;
-            wk->wu.mvxy.d[0].sp = 0;
-            wk->wu.mvxy.a[0].sp = 0;
-        }
-
+        emwk = 0;
+        att_sa_d_r_a_case3(wk, emwk);
         break;
-
     case 4:
-        jumping_union_process(&wk->wu, 5);
-
-        if ((wk->wu.routine_no[3] != 5) && (wk->wu.cg_type == 20)) {
-            setup_mvxy_data(&wk->wu, wk->wu.mvxy.index);
-            wk->wu.mvxy.index++;
-            wk->wu.cg_type = 0;
-        }
-
-        if (wk->wu.routine_no[3] == 5) {
-            if (wk->wu.mvxy.kop[0] == 2) {
-                wk->wu.mvxy.kop[0] = 1;
-            }
-
-            wk->wu.mvxy.d[1].sp = 0;
-            wk->wu.mvxy.a[1].sp = 0;
-        }
-
+        att_sa_d_r_a_case4(wk);
         break;
-
     case 5:
-        char_move(&wk->wu);
+        att_sa_d_r_a_end(wk);
         break;
-
     default:
-        char_move(&wk->wu);
+        att_sa_d_r_a_end(wk);
     }
 }
 
