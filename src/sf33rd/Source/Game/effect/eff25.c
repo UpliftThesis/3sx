@@ -25,6 +25,13 @@ const s16* scr_obj_data25[1] = { eff25_data_0000 };
 void (*eff25_jp_tbl[10])(WORK_Other* ewk) = { eff25_00, eff25_00, eff25_02, eff25_02, eff25_04,
                                               eff25_04, eff25_06, eff25_06, eff25_08, eff25_08 };
 
+static void effect_25_move_case0(WORK_Other* ewk) {
+    if (!EXE_flag && !Game_pause) {
+        eff25_jp_tbl[ewk->wu.old_rno[2]](ewk);
+    }
+    disp_pos_trans_entry_rs(ewk);
+}
+
 void effect_25_move(WORK_Other* ewk) {
     if (compel_dead_check(ewk)) {
         ewk->wu.routine_no[0] = 99;
@@ -34,11 +41,7 @@ void effect_25_move(WORK_Other* ewk) {
 
     switch (ewk->wu.routine_no[0]) {
     case 0:
-        if (!EXE_flag && !Game_pause) {
-            eff25_jp_tbl[ewk->wu.old_rno[2]](ewk);
-        }
-
-        disp_pos_trans_entry_rs(ewk);
+        effect_25_move_case0(ewk);
         break;
 
     case 1:
