@@ -28,6 +28,14 @@ void fight_vanish(WORK_Other* ewk);
 static void effect_B3_process(WORK_Other* ewk);
 static void effect_B3_pos_trans(WORK_Other* ewk);
 static void effect_B3_hide(WORK_Other* ewk);
+static void effect_B3_routine1(WORK_Other* ewk);
+static void effect_B3_routine2(WORK_Other* ewk);
+static void effect_B3_routine356(WORK_Other* ewk);
+static void effect_B3_routine4(WORK_Other* ewk);
+static void effect_B3_routine7(WORK_Other* ewk);
+static void effect_B3_routine8(WORK_Other* ewk);
+static void effect_B3_routine91099(WORK_Other* ewk);
+static void effect_B3_routine_default(WORK_Other* ewk);
 
 // Funcs
 
@@ -57,41 +65,73 @@ static void effect_B3_hide(WORK_Other* ewk) {
 static void effect_B3_process(WORK_Other* ewk) {
     switch (oya_adrs->wu.routine_no[0]) {
     case 1:
-        round_move_init(ewk);
+        effect_B3_routine1(ewk);
         break;
 
     case 2:
-        round_move(ewk);
+        effect_B3_routine2(ewk);
         break;
 
     case 3:
     case 5:
     case 6:
-        effect_B3_pos_trans(ewk);
+        effect_B3_routine356(ewk);
         break;
 
     case 4:
-        fight_move(ewk);
+        effect_B3_routine4(ewk);
         break;
 
     case 7:
-        fight_col_move(ewk);
+        effect_B3_routine7(ewk);
         break;
 
     case 8:
-        fight_vanish(ewk);
+        effect_B3_routine8(ewk);
         break;
 
     case 9:
     case 10:
     case 99:
-        effect_B3_hide(ewk);
+        effect_B3_routine91099(ewk);
         break;
 
     default:
-        push_effect_work(&ewk->wu);
+        effect_B3_routine_default(ewk);
         break;
     }
+}
+
+static void effect_B3_routine1(WORK_Other* ewk) {
+    round_move_init(ewk);
+}
+
+static void effect_B3_routine2(WORK_Other* ewk) {
+    round_move(ewk);
+}
+
+static void effect_B3_routine356(WORK_Other* ewk) {
+    effect_B3_pos_trans(ewk);
+}
+
+static void effect_B3_routine4(WORK_Other* ewk) {
+    fight_move(ewk);
+}
+
+static void effect_B3_routine7(WORK_Other* ewk) {
+    fight_col_move(ewk);
+}
+
+static void effect_B3_routine8(WORK_Other* ewk) {
+    fight_vanish(ewk);
+}
+
+static void effect_B3_routine91099(WORK_Other* ewk) {
+    effect_B3_hide(ewk);
+}
+
+static void effect_B3_routine_default(WORK_Other* ewk) {
+    push_effect_work(&ewk->wu);
 }
 
 void round_move_init(WORK_Other* ewk) {
