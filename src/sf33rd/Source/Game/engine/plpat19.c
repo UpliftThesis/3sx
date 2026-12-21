@@ -491,52 +491,62 @@ void Att_pl19_TOKUSHUKOUDOU(PLW* wk) {
     }
 }
 
-void Att_AIR_A_X_E(PLW* wk) {
-    switch (wk->wu.routine_no[3]) {
-    case 0:
+static void att_air_ax_e_case0(PLW* wk) {
+    wk->wu.routine_no[3]++;
+    set_char_move_init(&wk->wu, 5, wk->as->char_ix);
+    wk->wu.mvxy.index = wk->as->r_no;
+
+    if (wk->wu.mvxy.d[1].sp >= 0) {
+        wk->wu.mvxy.d[1].sp = wk->wu.move_xy_table[64];
+        wk->wu.mvxy.d[1].sp <<= 8;
+    }
+
+    wk->wu.mvxy.kop[1] = 0;
+}
+
+static void att_air_ax_e_case1(PLW* wk) {
+    char_move(&wk->wu);
+
+    if (wk->wu.cg_type == 1) {
         wk->wu.routine_no[3]++;
-        set_char_move_init(&wk->wu, 5, wk->as->char_ix);
-        wk->wu.mvxy.index = wk->as->r_no;
+    }
 
-        if (wk->wu.mvxy.d[1].sp >= 0) {
-            wk->wu.mvxy.d[1].sp = wk->wu.move_xy_table[64];
-            wk->wu.mvxy.d[1].sp <<= 8;
-        }
+    if (wk->wu.cg_type == 20) {
+        setup_mvxy_data(&wk->wu, wk->wu.mvxy.index);
+        wk->wu.cg_type = 0;
+        wk->wu.mvxy.index++;
+    }
+}
 
-        wk->wu.mvxy.kop[1] = 0;
-        break;
+static void att_air_ax_e_case2(PLW* wk) {
+    jumping_union_process(&wk->wu, 3);
 
-    case 1:
-        char_move(&wk->wu);
-
-        if (wk->wu.cg_type == 1) {
-            wk->wu.routine_no[3]++;
-        }
-
+    if (wk->wu.routine_no[3] != 3) {
         if (wk->wu.cg_type == 20) {
-            setup_mvxy_data(&wk->wu, wk->wu.mvxy.index);
+            add_to_mvxy_data(&wk->wu, wk->wu.mvxy.index);
             wk->wu.cg_type = 0;
             wk->wu.mvxy.index++;
         }
 
+        if (wk->wu.cg_type == 30) {
+            setup_mvxy_data(&wk->wu, wk->as->data_ix);
+            wk->wu.cg_type = 0;
+        }
+    }
+}
+
+void Att_AIR_A_X_E(PLW* wk) {
+    switch (wk->wu.routine_no[3]) {
+    case 0:
+        att_air_ax_e_case0(wk);
+        break;
+
+    case 1:
+        att_air_ax_e_case1(wk);
         break;
 
     case 2:
-        jumping_union_process(&wk->wu, 3);
-
-        if (wk->wu.routine_no[3] != 3) {
-            if (wk->wu.cg_type == 20) {
-                add_to_mvxy_data(&wk->wu, wk->wu.mvxy.index);
-                wk->wu.cg_type = 0;
-                wk->wu.mvxy.index++;
-            }
-
-            if (wk->wu.cg_type == 30) {
-                setup_mvxy_data(&wk->wu, wk->as->data_ix);
-                wk->wu.cg_type = 0;
-            }
-        }
-
+        att_air_ax_e_case2(wk);
         break;
 
     case 3:
