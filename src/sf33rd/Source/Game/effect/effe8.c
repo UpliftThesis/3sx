@@ -14,6 +14,46 @@
 void effe8_zanzou_process(WORK_Other* ewk, PLW* mwk);
 void effE8_trans(WORK_Other* ewk, PLW* mwk);
 
+static bool is_main_routine_active(WORK* mtwk) {
+    if (mtwk->routine_no[0] != 4) return false;
+    if (mtwk->routine_no[1] != 1) return false;
+    return mtwk->routine_no[3] < 2;
+}
+
+static void handle_case1(WORK_Other* ewk, WORK_Other* cwk, PLW* mwk) {
+    if (ewk->wu.dead_f == 1) {
+        ewk->wu.disp_flag = 0;
+        ewk->wu.routine_no[0] = 2;
+        return;
+    }
+
+    if (Game_pause == 0x81) {
+        effE8_trans(ewk, mwk);
+        return;
+    }
+
+    switch (ewk->wu.routine_no[1]) {
+    case 0:
+        if (cwk->wu.routine_no[0] != 1 || cwk->wu.routine_no[1] != 1) {
+            ewk->wu.routine_no[1] = 1;
+        }
+        effe8_zanzou_process(ewk, mwk);
+        effE8_trans(ewk, mwk);
+        break;
+
+    default:
+        ewk->wu.type -= ewk->wu.rl_waza;
+        if (ewk->wu.type <= 0) {
+            ewk->wu.disp_flag = 0;
+            ewk->wu.routine_no[0] = 2;
+        } else {
+            effe8_zanzou_process(ewk, mwk);
+            effE8_trans(ewk, mwk);
+        }
+        break;
+    }
+}
+
 void effect_E8_move(WORK_Other* ewk) {
     PLW* mwk = (PLW*)ewk->my_master;
     WORK_Other* cwk = (WORK_Other*)ewk->wu.target_adrs;
@@ -35,48 +75,14 @@ void effect_E8_move(WORK_Other* ewk) {
         break;
 
     case 1:
-        if (ewk->wu.dead_f == 1) {
-            ewk->wu.disp_flag = 0;
-            ewk->wu.routine_no[0] = 2;
-            break;
-        }
-
-        if (Game_pause == 0x81) {
-            effE8_trans(ewk, mwk);
-            break;
-        }
-
-        switch (ewk->wu.routine_no[1]) {
-        case 0:
-            if (cwk->wu.routine_no[0] != 1 || cwk->wu.routine_no[1] != 1) {
-                ewk->wu.routine_no[1] = 1;
-            }
-
-            effe8_zanzou_process(ewk, mwk);
-            effE8_trans(ewk, mwk);
-            break;
-
-        default:
-            ewk->wu.type -= ewk->wu.rl_waza;
-
-            if (ewk->wu.type <= 0) {
-                ewk->wu.disp_flag = 0;
-                ewk->wu.routine_no[0] = 2;
-            } else {
-                effe8_zanzou_process(ewk, mwk);
-                effE8_trans(ewk, mwk);
-            }
-
-            break;
-        }
-
+        handle_case1(ewk, cwk, mwk);
         break;
 
     case 2:
         if (pcon_rno[0] != 2) {
             mtwk = (WORK*)mwk->wu.target_adrs;
 
-            if (mtwk->routine_no[0] == 4 && mtwk->routine_no[1] == 1 && mtwk->routine_no[3] < 2) {
+            if (is_main_routine_active(mtwk)) {
                 break;
             }
         }
