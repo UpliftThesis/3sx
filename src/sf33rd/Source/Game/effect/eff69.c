@@ -166,11 +166,21 @@ void EFF69_SUDDENLY(WORK_Other* ewk) {
     }
 }
 
+static s32 is_effect_69_allowed(s16 dir_old) {
+    if (dir_old != 3 && dir_old != 4) {
+        return 0;
+    }
+    if (Present_Mode != 4 && Present_Mode != 5) {
+        return 0;
+    }
+    return 1;
+}
+
 s32 effect_69_init(s16 dir_old) {
     WORK_Other* ewk;
     s16 ix;
 
-    if ((dir_old == 3 || dir_old == 4) && (Present_Mode == 4 || Present_Mode == 5)) {
+    if (is_effect_69_allowed(dir_old)) {
         return 0;
     }
 
