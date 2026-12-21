@@ -63,43 +63,30 @@ static void effect_B3_hide(WORK_Other* ewk) {
 }
 
 static void effect_B3_process(WORK_Other* ewk) {
-    switch (oya_adrs->wu.routine_no[0]) {
-    case 1:
-        effect_B3_routine1(ewk);
-        break;
-
-    case 2:
-        effect_B3_routine2(ewk);
-        break;
-
-    case 3:
-    case 5:
-    case 6:
-        effect_B3_routine356(ewk);
-        break;
-
-    case 4:
-        effect_B3_routine4(ewk);
-        break;
-
-    case 7:
-        effect_B3_routine7(ewk);
-        break;
-
-    case 8:
-        effect_B3_routine8(ewk);
-        break;
-
-    case 9:
-    case 10:
-    case 99:
-        effect_B3_routine91099(ewk);
-        break;
-
-    default:
-        effect_B3_routine_default(ewk);
-        break;
+    static const struct {
+        s16 routine;
+        void (*func)(WORK_Other*);
+    } table[] = {
+        { 1, effect_B3_routine1 },
+        { 2, effect_B3_routine2 },
+        { 3, effect_B3_routine356 },
+        { 4, effect_B3_routine4 },
+        { 5, effect_B3_routine356 },
+        { 6, effect_B3_routine356 },
+        { 7, effect_B3_routine7 },
+        { 8, effect_B3_routine8 },
+        { 9, effect_B3_routine91099 },
+        { 10, effect_B3_routine91099 },
+        { 99, effect_B3_routine91099 },
+    };
+    int i;
+    for (i = 0; i < (int)(sizeof(table) / sizeof(table[0])); i++) {
+        if (table[i].routine == oya_adrs->wu.routine_no[0]) {
+            table[i].func(ewk);
+            return;
+        }
     }
+    effect_B3_routine_default(ewk);
 }
 
 static void effect_B3_routine1(WORK_Other* ewk) {
