@@ -24,6 +24,50 @@ const s16 flash_0002[10] = { 0, 2, 300, 431, 64, 83, 2, 0, 0, 2 };
 
 const s16* flash_obj_data61[3] = { flash_0000, flash_0001, flash_0002 };
 
+static bool effect_60_case1_dead_check(WORK_Other* ewk) {
+    if (compel_dead_check(ewk)) {
+        ewk->wu.routine_no[0]++;
+        ewk->wu.disp_flag = 0;
+        return true;
+    }
+    return false;
+}
+
+static void effect_60_case1_update_logic(WORK_Other* ewk) {
+    if (ewk->wu.type < 3) {
+        ewk->wu.disp_flag = 1;
+        char_move(&ewk->wu);
+    } else {
+        ewk->wu.old_rno[1]--;
+
+        if (ewk->wu.old_rno[1] <= 0) {
+            ewk->wu.disp_flag ^= 1;
+            ewk->wu.old_rno[1] = ewk->wu.old_rno[0];
+
+            if (ewk->wu.hit_stop) {
+                char_move(&ewk->wu);
+            }
+        }
+    }
+}
+
+static s32 is_effect_60_update_allowed(void) {
+    if (EXE_flag) return 0;
+    if (Game_pause) return 0;
+    if (EXE_obroll) return 0;
+    return 1;
+}
+
+static void effect_60_case1(WORK_Other* ewk) {
+    if (effect_60_case1_dead_check(ewk)) {
+        return;
+    }
+    if (is_effect_60_update_allowed()) {
+        effect_60_case1_update_logic(ewk);
+    }
+    disp_pos_trans_entry_rs(ewk);
+}
+
 void effect_60_move(WORK_Other* ewk) {
     switch (ewk->wu.routine_no[0]) {
     case 0:
@@ -33,31 +77,7 @@ void effect_60_move(WORK_Other* ewk) {
         break;
 
     case 1:
-        if (compel_dead_check(ewk)) {
-            ewk->wu.routine_no[0]++;
-            ewk->wu.disp_flag = 0;
-            break;
-        }
-
-        if (!EXE_flag && !Game_pause && !EXE_obroll) {
-            if (ewk->wu.type < 3) {
-                ewk->wu.disp_flag = 1;
-                char_move(&ewk->wu);
-            } else {
-                ewk->wu.old_rno[1]--;
-
-                if (ewk->wu.old_rno[1] <= 0) {
-                    ewk->wu.disp_flag ^= 1;
-                    ewk->wu.old_rno[1] = ewk->wu.old_rno[0];
-
-                    if (ewk->wu.hit_stop) {
-                        char_move(&ewk->wu);
-                    }
-                }
-            }
-        }
-
-        disp_pos_trans_entry_rs(ewk);
+        effect_60_case1(ewk);
         break;
 
     case 2:

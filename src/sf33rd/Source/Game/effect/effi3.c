@@ -12,6 +12,48 @@
 
 const I3_Data i3_data[6] = { { 3, 2, 0 }, { 1, 1, 0 }, { 2, 0, 0 }, { 2, 0, 0 }, { 2, 0, 0 }, { 2, 0, 0 } };
 
+static void i3_effect_update_dir_timer(WORK_Other* ewk) {
+    switch (i3_data[ewk->wu.type].sour) {
+    case 1:
+        if ((ewk->wu.dir_timer = ewk->wu.hit_stop) < 0) {
+            ewk->wu.dir_timer = -ewk->wu.dir_timer;
+        }
+
+        break;
+
+    case 2:
+        ewk->wu.dir_timer = ewk->wu.cg_type;
+        break;
+
+    default:
+        ewk->wu.dir_timer = i3_data[ewk->wu.type].tm;
+        break;
+    }
+}
+
+static bool i3_effect_should_early_exit(WORK_Other* ewk) {
+    return ewk->wu.dead_f == 1 || Suicide[0] != 0;
+}
+
+static bool i3_effect_advance_condition(WORK_Other* ewk, WORK* mwk) {
+    if (i3_data[ewk->wu.type].flag & 1 && --ewk->wu.dir_timer < 0) {
+        return true;
+    }
+    if (i3_data[ewk->wu.type].flag & 2) {
+        if (ewk->wu.now_koc != mwk->now_koc) {
+            return true;
+        }
+        if (ewk->wu.char_index != mwk->char_index) {
+            return true;
+        }
+    }
+    return false;
+}
+
+static bool i3_effect_is_paused(void) {
+    return EXE_flag != 0 || Game_pause != 0;
+}
+
 void effect_I3_move(WORK_Other* ewk) {
     WORK* mwk = (WORK*)ewk->my_master;
 
@@ -20,38 +62,21 @@ void effect_I3_move(WORK_Other* ewk) {
         ewk->wu.routine_no[0]++;
         bg_stop = 1;
 
-        switch (i3_data[ewk->wu.type].sour) {
-        case 1:
-            if ((ewk->wu.dir_timer = ewk->wu.hit_stop) < 0) {
-                ewk->wu.dir_timer = -ewk->wu.dir_timer;
-            }
-
-            break;
-
-        case 2:
-            ewk->wu.dir_timer = ewk->wu.cg_type;
-            break;
-
-        default:
-            ewk->wu.dir_timer = i3_data[ewk->wu.type].tm;
-            break;
-        }
+        i3_effect_update_dir_timer(ewk);
 
         /* fallthrough */
 
     case 1:
-        if (ewk->wu.dead_f == 1 || Suicide[0] != 0) {
+        if (i3_effect_should_early_exit(ewk)) {
             ewk->wu.routine_no[0]++;
             break;
         }
 
-        if (EXE_flag != 0 || Game_pause != 0) {
+        if (i3_effect_is_paused()) {
             break;
         }
 
-        if ((i3_data[ewk->wu.type].flag & 1 && --ewk->wu.dir_timer < 0) ||
-            (i3_data[ewk->wu.type].flag & 2 &&
-             (ewk->wu.now_koc != mwk->now_koc || ewk->wu.char_index != mwk->char_index))) {
+        if (i3_effect_advance_condition(ewk, mwk)) {
             ewk->wu.routine_no[0] = 2;
         }
 
