@@ -11,6 +11,7 @@
 #include "sf33rd/Source/Game/engine/plpatuni.h"
 #include "sf33rd/Source/Game/engine/pls01.h"
 #include "sf33rd/Source/Game/engine/pls02.h"
+#include <stdbool.h>
 
 void (*const pl20_exatt_table[18])(PLW*);
 
@@ -81,17 +82,8 @@ void Att_PL20_AT1(PLW* wk) {
     }
 }
 
-void Att_PL20_AT2(PLW* wk) {
+static void att_pl20_at2_routine_switch(PLW* wk) {
     switch (wk->wu.routine_no[3]) {
-    case 0:
-        wk->wu.routine_no[3]++;
-        wk->wu.rl_flag = wk->wu.rl_waza;
-        hoken_muriyari_chakuchi(wk);
-        set_char_move_init(&wk->wu, 5, wk->as->char_ix);
-        setup_mvxy_data(&wk->wu, wk->as->r_no);
-        wk->wu.mvxy.index++;
-        break;
-
     case 1:
         char_move(&wk->wu);
 
@@ -142,6 +134,27 @@ void Att_PL20_AT2(PLW* wk) {
             reset_mvxy_data(&wk->wu);
         }
 
+        break;
+    }
+}
+
+void Att_PL20_AT2(PLW* wk) {
+    switch (wk->wu.routine_no[3]) {
+    case 0:
+        wk->wu.routine_no[3]++;
+        wk->wu.rl_flag = wk->wu.rl_waza;
+        hoken_muriyari_chakuchi(wk);
+        set_char_move_init(&wk->wu, 5, wk->as->char_ix);
+        setup_mvxy_data(&wk->wu, wk->as->r_no);
+        wk->wu.mvxy.index++;
+        break;
+
+    case 1:
+    case 2:
+    case 3:
+    case 4:
+    case 5:
+        att_pl20_at2_routine_switch(wk);
         break;
 
     default:
@@ -232,12 +245,13 @@ void Att_PL20_TOKUSHUKOUDOU(PLW* wk) {
     case 1:
         char_move(&wk->wu);
 
-        if (wk->wu.cg_type == 40) {
+        switch (wk->wu.cg_type) {
+        case 40:
             wk->wu.cg_type = 0;
             add_sp_arts_gauge_tokushu(wk);
-        }
+            break;
 
-        if (wk->wu.cg_type == 64) {
+        case 64:
             wk->wu.routine_no[3]++;
             wk->tk_kizetsu += 6;
 
@@ -246,6 +260,7 @@ void Att_PL20_TOKUSHUKOUDOU(PLW* wk) {
             }
 
             grade_add_personal_action(wk->wu.id);
+            break;
         }
 
         break;

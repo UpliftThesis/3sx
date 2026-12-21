@@ -18,6 +18,90 @@ void pl06_extra_attack(PLW* wk) {
     pl06_exatt_table[wk->wu.routine_no[2] - 16](wk);
 }
 
+static void handle_case1(PLW* wk) {
+    char_move(&wk->wu);
+
+    switch (wk->wu.cg_type) {
+    case 20:
+        setup_mvxy_data(&wk->wu, wk->wu.mvxy.index);
+        wk->wu.mvxy.index++;
+        wk->wu.cg_type = 0;
+        break;
+
+    case 30:
+        wk->wu.mvxy.index = wk->as->data_ix;
+        setup_mvxy_data(&wk->wu, wk->wu.mvxy.index);
+        wk->wu.mvxy.index++;
+        wk->wu.routine_no[3] = 2;
+        wk->wu.cg_type = 0;
+        break;
+
+    case 40:
+        reset_mvxy_data(&wk->wu);
+        wk->wu.cg_type = 0;
+        break;
+
+    case 60:
+        wk->wu.routine_no[3] = 4;
+        wk->wu.cg_type = 0;
+        break;
+
+    case 70:
+        setup_mvxy_data(&wk->wu, wk->wu.mvxy.index);
+        wk->wu.mvxy.index++;
+        wk->wu.routine_no[3] = 4;
+        wk->wu.cg_type = 0;
+        break;
+    }
+
+    add_mvxy_speed(&wk->wu);
+    cal_mvxy_speed(&wk->wu);
+}
+
+static void handle_case4(PLW* wk) {
+    char_move(&wk->wu);
+
+    switch (wk->wu.cg_type) {
+    case 20:
+        setup_mvxy_data(&wk->wu, wk->wu.mvxy.index);
+        wk->wu.mvxy.index++;
+        wk->wu.cg_type = 0;
+        break;
+
+    case 30:
+        wk->wu.mvxy.index = wk->as->data_ix;
+        setup_mvxy_data(&wk->wu, wk->wu.mvxy.index);
+        wk->wu.mvxy.index++;
+        wk->wu.routine_no[3] = 2;
+        wk->wu.cg_type = 0;
+        break;
+
+    case 40:
+        reset_mvxy_data(&wk->wu);
+        wk->wu.cg_type = 0;
+        break;
+
+    case 50:
+        wk->wu.routine_no[3] = 1;
+        wk->wu.cg_type = 0;
+        break;
+
+    case 71:
+        reset_mvxy_data(&wk->wu);
+        wk->wu.cg_type = 0;
+        wk->wu.routine_no[3] = 1;
+        break;
+    }
+
+    add_mvxy_speed(&wk->wu);
+    cal_mvxy_speed(&wk->wu);
+
+    if (wk->wu.routine_no[3] != 1 && wk->hos_fi_flag | wk->hos_em_flag) {
+        char_move_cmj4(&wk->wu);
+        wk->wu.routine_no[3] = 1;
+    }
+}
+
 void Att_PL06_HASHIRI_NAGE(PLW* wk) {
     switch (wk->wu.routine_no[3]) {
     case 0:
@@ -30,43 +114,7 @@ void Att_PL06_HASHIRI_NAGE(PLW* wk) {
         break;
 
     case 1:
-        char_move(&wk->wu);
-
-        switch (wk->wu.cg_type) {
-        case 20:
-            setup_mvxy_data(&wk->wu, wk->wu.mvxy.index);
-            wk->wu.mvxy.index++;
-            wk->wu.cg_type = 0;
-            break;
-
-        case 30:
-            wk->wu.mvxy.index = wk->as->data_ix;
-            setup_mvxy_data(&wk->wu, wk->wu.mvxy.index);
-            wk->wu.mvxy.index++;
-            wk->wu.routine_no[3] = 2;
-            wk->wu.cg_type = 0;
-            break;
-
-        case 40:
-            reset_mvxy_data(&wk->wu);
-            wk->wu.cg_type = 0;
-            break;
-
-        case 60:
-            wk->wu.routine_no[3] = 4;
-            wk->wu.cg_type = 0;
-            break;
-
-        case 70:
-            setup_mvxy_data(&wk->wu, wk->wu.mvxy.index);
-            wk->wu.mvxy.index++;
-            wk->wu.routine_no[3] = 4;
-            wk->wu.cg_type = 0;
-            break;
-        }
-
-        add_mvxy_speed(&wk->wu);
-        cal_mvxy_speed(&wk->wu);
+        handle_case1(wk);
         break;
 
     case 2:
@@ -86,48 +134,40 @@ void Att_PL06_HASHIRI_NAGE(PLW* wk) {
         break;
 
     case 4:
-        char_move(&wk->wu);
+        handle_case4(wk);
+        break;
+    }
+}
 
-        switch (wk->wu.cg_type) {
-        case 20:
-            setup_mvxy_data(&wk->wu, wk->wu.mvxy.index);
-            wk->wu.mvxy.index++;
-            wk->wu.cg_type = 0;
-            break;
+static void handle_tokushukou_inner_switch(PLW* wk) {
+    switch (wk->wu.cg_type) {
+    case 20:
+        wk->wu.cg_type = 0;
+        wk->tk_nage += 8;
 
-        case 30:
-            wk->wu.mvxy.index = wk->as->data_ix;
-            setup_mvxy_data(&wk->wu, wk->wu.mvxy.index);
-            wk->wu.mvxy.index++;
-            wk->wu.routine_no[3] = 2;
-            wk->wu.cg_type = 0;
-            break;
-
-        case 40:
-            reset_mvxy_data(&wk->wu);
-            wk->wu.cg_type = 0;
-            break;
-
-        case 50:
-            wk->wu.routine_no[3] = 1;
-            wk->wu.cg_type = 0;
-            break;
-
-        case 71:
-            reset_mvxy_data(&wk->wu);
-            wk->wu.cg_type = 0;
-            wk->wu.routine_no[3] = 1;
-            break;
+        if (wk->tk_nage > 8) {
+            wk->tk_nage = 8;
         }
 
-        add_mvxy_speed(&wk->wu);
-        cal_mvxy_speed(&wk->wu);
+        break;
 
-        if (wk->wu.routine_no[3] != 1 && wk->hos_fi_flag | wk->hos_em_flag) {
-            char_move_cmj4(&wk->wu);
-            wk->wu.routine_no[3] = 1;
+    case 30:
+        wk->wu.cg_type = 0;
+        wk->tk_dageki += 6;
+        wk->tk_konjyou += 2;
+
+        if (wk->tk_dageki > 6) {
+            wk->tk_dageki = 6;
         }
 
+        if (wk->tk_konjyou > 8) {
+            wk->tk_konjyou = 8;
+        }
+
+        break;
+
+    case 64:
+        grade_add_personal_action(wk->wu.id);
         break;
     }
 }
@@ -151,36 +191,7 @@ void Att_PL06_TOKUSHUKOUDOU(PLW* wk) {
             add_sp_arts_gauge_tokushu(wk);
         }
 
-        switch (wk->wu.cg_type) {
-        case 20:
-            wk->wu.cg_type = 0;
-            wk->tk_nage += 8;
-
-            if (wk->tk_nage > 8) {
-                wk->tk_nage = 8;
-            }
-
-            break;
-
-        case 30:
-            wk->wu.cg_type = 0;
-            wk->tk_dageki += 6;
-            wk->tk_konjyou += 2;
-
-            if (wk->tk_dageki > 6) {
-                wk->tk_dageki = 6;
-            }
-
-            if (wk->tk_konjyou > 8) {
-                wk->tk_konjyou = 8;
-            }
-
-            break;
-
-        case 64:
-            grade_add_personal_action(wk->wu.id);
-            break;
-        }
+        handle_tokushukou_inner_switch(wk);
 
         break;
     }

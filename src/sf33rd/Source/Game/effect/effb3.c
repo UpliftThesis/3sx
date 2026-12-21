@@ -25,6 +25,17 @@ void round_move(WORK_Other* ewk);
 void fight_move(WORK_Other* ewk);
 void fight_col_move(WORK_Other* ewk);
 void fight_vanish(WORK_Other* ewk);
+static void effect_B3_process(WORK_Other* ewk);
+static void effect_B3_pos_trans(WORK_Other* ewk);
+static void effect_B3_hide(WORK_Other* ewk);
+static void effect_B3_routine1(WORK_Other* ewk);
+static void effect_B3_routine2(WORK_Other* ewk);
+static void effect_B3_routine356(WORK_Other* ewk);
+static void effect_B3_routine4(WORK_Other* ewk);
+static void effect_B3_routine7(WORK_Other* ewk);
+static void effect_B3_routine8(WORK_Other* ewk);
+static void effect_B3_routine91099(WORK_Other* ewk);
+static void effect_B3_routine_default(WORK_Other* ewk);
 
 // Funcs
 
@@ -38,45 +49,76 @@ void effect_B3_move(WORK_Other* ewk) {
 
     ewk->wu.old_rno[1] = oya_adrs->wu.routine_no[0];
 
-    switch (oya_adrs->wu.routine_no[0]) {
-    case 1:
-        round_move_init(ewk);
-        break;
+    effect_B3_process(ewk);
+}
 
-    case 2:
-        round_move(ewk);
-        break;
+static void effect_B3_pos_trans(WORK_Other* ewk) {
+    ewk->wu.my_mr.size.x = oya_adrs->wu.my_mr.size.x;
+    ewk->wu.my_mr.size.y = oya_adrs->wu.my_mr.size.y;
+    disp_pos_trans_entry5(ewk);
+}
 
-    case 3:
-    case 5:
-    case 6:
-        ewk->wu.my_mr.size.x = oya_adrs->wu.my_mr.size.x;
-        ewk->wu.my_mr.size.y = oya_adrs->wu.my_mr.size.y;
-        disp_pos_trans_entry5(ewk);
-        break;
+static void effect_B3_hide(WORK_Other* ewk) {
+    ewk->wu.disp_flag = 0;
+}
 
-    case 4:
-        fight_move(ewk);
-        break;
-
-    case 7:
-        fight_col_move(ewk);
-        break;
-
-    case 8:
-        fight_vanish(ewk);
-        break;
-
-    case 9:
-    case 10:
-    case 99:
-        ewk->wu.disp_flag = 0;
-        break;
-
-    default:
-        push_effect_work(&ewk->wu);
-        break;
+static void effect_B3_process(WORK_Other* ewk) {
+    static const struct {
+        s16 routine;
+        void (*func)(WORK_Other*);
+    } table[] = {
+        { 1, effect_B3_routine1 },
+        { 2, effect_B3_routine2 },
+        { 3, effect_B3_routine356 },
+        { 4, effect_B3_routine4 },
+        { 5, effect_B3_routine356 },
+        { 6, effect_B3_routine356 },
+        { 7, effect_B3_routine7 },
+        { 8, effect_B3_routine8 },
+        { 9, effect_B3_routine91099 },
+        { 10, effect_B3_routine91099 },
+        { 99, effect_B3_routine91099 },
+    };
+    int i;
+    for (i = 0; i < (int)(sizeof(table) / sizeof(table[0])); i++) {
+        if (table[i].routine == oya_adrs->wu.routine_no[0]) {
+            table[i].func(ewk);
+            return;
+        }
     }
+    effect_B3_routine_default(ewk);
+}
+
+static void effect_B3_routine1(WORK_Other* ewk) {
+    round_move_init(ewk);
+}
+
+static void effect_B3_routine2(WORK_Other* ewk) {
+    round_move(ewk);
+}
+
+static void effect_B3_routine356(WORK_Other* ewk) {
+    effect_B3_pos_trans(ewk);
+}
+
+static void effect_B3_routine4(WORK_Other* ewk) {
+    fight_move(ewk);
+}
+
+static void effect_B3_routine7(WORK_Other* ewk) {
+    fight_col_move(ewk);
+}
+
+static void effect_B3_routine8(WORK_Other* ewk) {
+    fight_vanish(ewk);
+}
+
+static void effect_B3_routine91099(WORK_Other* ewk) {
+    effect_B3_hide(ewk);
+}
+
+static void effect_B3_routine_default(WORK_Other* ewk) {
+    push_effect_work(&ewk->wu);
 }
 
 void round_move_init(WORK_Other* ewk) {
