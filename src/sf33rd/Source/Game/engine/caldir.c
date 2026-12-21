@@ -713,49 +713,76 @@ const u8
           31, 30, 30, 30, 30, 30, 29, 29, 29, 29, 29, 28, 28, 28, 28, 28, 28, 27, 27, 27, 27, 27, 27, 27 }
     };
 
-s16 caldir_pos_256(s16 x1, s16 x2, s16 y1, s16 y2) {
+typedef struct _DirAdjustCtx {
+    s16 x1;
+    s16 x2;
+    s16 y1;
+    s16 y2;
+    s16 tent;
     s16 yhan;
-    s16 tent = yhan = 0;
+} DirAdjustCtx;
 
-    switch (((y1 -= x1) < 0) + (((y2 -= x2) < 0) << 1)) {
+static void do_switch_adjustments(DirAdjustCtx *c) {
+    switch (((c->y1 -= c->x1) < 0) + (((c->y2 -= c->x2) < 0) << 1)) {
     case 1:
-        y1 = -y1;
-        yhan = 1;
+        c->y1 = -c->y1;
+        c->yhan = 1;
         break;
 
     case 2:
-        y2 = -y2;
-        yhan = 1;
-        tent = 0x80;
+        c->y2 = -c->y2;
+        c->yhan = 1;
+        c->tent = 0x80;
         break;
 
     case 3:
-        y1 = -y1;
-        y2 = -y2;
-        tent = 0x80;
+        c->y1 = -c->y1;
+        c->y2 = -c->y2;
+        c->tent = 0x80;
         break;
     }
+}
 
-    if (y1 > y2) {
-        while (y1 >= 0x80) {
-            y1 >>= 1;
-            y2 >>= 1;
-        }
+static void do_normalize_y1_large(s16 *y1, s16 *y2) {
+    while (*y1 >= 0x80) {
+        *y1 >>= 1;
+        *y2 >>= 1;
+    }
+}
+
+static void do_normalize_y2_large(s16 *y1, s16 *y2) {
+    while (*y2 >= 0x80) {
+        *y1 >>= 1;
+        *y2 >>= 1;
+    }
+}
+
+s16 caldir_pos_256(s16 x1, s16 x2, s16 y1, s16 y2) {
+    DirAdjustCtx c;
+
+    c.x1 = x1;
+    c.x2 = x2;
+    c.y1 = y1;
+    c.y2 = y2;
+    c.tent = 0;
+    c.yhan = 0;
+
+    do_switch_adjustments(&c);
+
+    if (c.y1 > c.y2) {
+        do_normalize_y1_large(&c.y1, &c.y2);
     } else {
-        while (y2 >= 0x80) {
-            y1 >>= 1;
-            y2 >>= 1;
-        }
+        do_normalize_y2_large(&c.y1, &c.y2);
     }
 
-    tent += dir_sel_table[y1][y2];
+    c.tent += dir_sel_table[c.y1][c.y2];
 
-    if (yhan) {
-        tent = -tent;
-        tent &= 0xFF;
+    if (c.yhan) {
+        c.tent = -c.tent;
+        c.tent &= 0xFF;
     }
 
-    return tent;
+    return c.tent;
 }
 
 s16 caldir_pos_032(s16 x1, s16 x2, s16 y1, s16 y2) {
@@ -783,15 +810,9 @@ s16 cal_move_quantity2(s16 x1, s16 x2, s16 y1, s16 y2) {
     x2 = y2;
 
     if (y1 > y2) {
-        while (y1 >= 0x80) {
-            y1 >>= 1;
-            y2 >>= 1;
-        }
+        do_normalize_y1_large(&y1, &y2);
     } else {
-        while (y2 >= 0x80) {
-            y1 >>= 1;
-            y2 >>= 1;
-        }
+        do_normalize_y2_large(&y1, &y2);
     }
 
     kakudo = dir_sel_table[y1][y2];
@@ -814,36 +835,31 @@ s16 cal_move_quantity3(WORK* wk, s16 tm) {
     return ps.ry.h;
 }
 
-void cmsd_all_x_speed_data(MotionState* cc) {
-    switch (cc->swx) {
+static void cmsd_all_speed_data(MotionState* cc, s8 sw_field,
+                                void (*func0)(MotionState*),
+                                void (*func1)(MotionState*),
+                                void (*func2)(MotionState*)) {
+    switch (sw_field) {
     case 1:
-        cmsd_swx_1(cc);
+        func1(cc);
         break;
 
     case 2:
-        cmsd_swx_2(cc);
+        func2(cc);
         break;
 
     default:
-        cmsd_swx_0(cc);
+        func0(cc);
         break;
     }
 }
 
+void cmsd_all_x_speed_data(MotionState* cc) {
+    cmsd_all_speed_data(cc, cc->swx, cmsd_swx_0, cmsd_swx_1, cmsd_swx_2);
+}
+
 void cmsd_all_y_speed_data(MotionState* cc) {
-    switch (cc->swy) {
-    case 1:
-        cmsd_swy_1(cc);
-        break;
-
-    case 2:
-        cmsd_swy_2(cc);
-        break;
-
-    default:
-        cmsd_swy_0(cc);
-        break;
-    }
+    cmsd_all_speed_data(cc, cc->swy, cmsd_swy_0, cmsd_swy_1, cmsd_swy_2);
 }
 
 void cmsd_swx_0(MotionState* cc) {
@@ -894,12 +910,40 @@ void cmsd_y_initial_speed(MotionState* cc) {
     cc->amy %= cc->timer;
 }
 
+typedef struct {
+    s32 *speed;
+    s32 *adj;
+    s32 *delta;
+    s32 *pos;
+} _DeltaCtx;
+
+static void _calc_delta_speed(_DeltaCtx *ctx, s32 timer, s32 timer2) {
+    s32 accel = *ctx->pos - (timer * (*ctx->speed));
+    *ctx->adj = accel % timer2;
+    *ctx->delta = accel / timer2;
+    *ctx->speed += *ctx->delta;
+}
+
+typedef struct {
+    s32* speed;
+    s32* adj;
+    s32* delta;
+    s32* pos;
+} CMSDDeltaFields;
+
+static void cmsd_apply_delta_fields(const CMSDDeltaFields* f, s32 timer, s32 timer2) {
+    _DeltaCtx dctx;
+    dctx.speed = f->speed;
+    dctx.adj = f->adj;
+    dctx.delta = f->delta;
+    dctx.pos = f->pos;
+    _calc_delta_speed(&dctx, timer, timer2);
+}
+
 void cmsd_x_delta_speed(MotionState* cc) {
     if (cc->spx != 0) {
-        cc->amx = cc->x.pl - (cc->timer * cc->spx);
-        cc->dlx = cc->amx / cc->timer2;
-        cc->amx %= cc->timer2;
-        cc->spx += cc->dlx;
+        const CMSDDeltaFields f = { &cc->spx, &cc->amx, &cc->dlx, &cc->x.pl };
+        cmsd_apply_delta_fields(&f, cc->timer, cc->timer2);
         return;
     }
 
@@ -908,25 +952,38 @@ void cmsd_x_delta_speed(MotionState* cc) {
 
 void cmsd_y_delta_speed(MotionState* cc) {
     if (cc->spy != 0) {
-        cc->amy = cc->y.pl - (cc->timer * cc->spy);
-        cc->dly = cc->amy / cc->timer2;
-        cc->amy %= cc->timer2;
-        cc->spy += cc->dly;
+        const CMSDDeltaFields f = { &cc->spy, &cc->amy, &cc->dly, &cc->y.pl };
+        cmsd_apply_delta_fields(&f, cc->timer, cc->timer2);
         return;
     }
 
     cmsd_all_y_speed_data(cc);
 }
 
+static void cal_init_timer(MotionState* bb, s16 tm) {
+    bb->timer = tm;
+    bb->timer2 = bb->timer + bb->timer * (bb->timer - 1) / 2;
+}
+
+static void cal_init_position(MotionState* bb, WORK* wk, s16 x1, s16 y1) {
+    bb->x.ps.h = x1 - wk->xyz[0].disp.pos;
+    bb->y.ps.h = y1 - wk->xyz[1].disp.pos;
+    bb->x.ps.l = bb->y.ps.l = 0;
+}
+
+static void cal_write_base_speed(WORK* wk, const MotionState* bb) {
+    wk->mvxy.a[0].sp = bb->spx;
+    wk->mvxy.a[1].sp = bb->spy;
+    wk->xyz[0].cal += bb->amx;
+    wk->xyz[1].cal += bb->amy;
+}
+
 void cal_all_speed_data(WORK* wk, s16 tm, s16 x1, s16 y1, s8 xsw, s8 ysw) {
     MotionState bb;
 
     wk->xyz[0].disp.low = wk->xyz[1].disp.low = -0x8000;
-    bb.timer = tm;
-    bb.timer2 = bb.timer + (bb.timer * (bb.timer - 1) / 2);
-    bb.x.ps.h = x1 - wk->xyz[0].disp.pos;
-    bb.y.ps.h = y1 - wk->xyz[1].disp.pos;
-    bb.x.ps.l = bb.y.ps.l = 0;
+    cal_init_timer(&bb, tm);
+    cal_init_position(&bb, wk, x1, y1);
     bb.swx = xsw;
     bb.swy = ysw;
 
@@ -955,11 +1012,8 @@ void cal_initial_speed(WORK* wk, s16 tm, s16 x1, s16 y1) {
     MotionState bb;
 
     wk->xyz[0].disp.low = wk->xyz[1].disp.low = 0;
-    bb.timer = tm;
-    bb.timer2 = bb.timer + bb.timer * (bb.timer - 1) / 2;
-    bb.x.ps.h = x1 - wk->xyz[0].disp.pos;
-    bb.y.ps.h = y1 - wk->xyz[1].disp.pos;
-    bb.x.ps.l = bb.y.ps.l = 0;
+    cal_init_timer(&bb, tm);
+    cal_init_position(&bb, wk, x1, y1);
     bb.dlx = wk->mvxy.d[0].sp;
     bb.dly = wk->mvxy.d[1].sp;
 
@@ -973,10 +1027,7 @@ void cal_initial_speed(WORK* wk, s16 tm, s16 x1, s16 y1) {
         cmsd_y_initial_speed(&bb);
     }
 
-    wk->mvxy.a[0].sp = bb.spx;
-    wk->mvxy.a[1].sp = bb.spy;
-    wk->xyz[0].cal += bb.amx;
-    wk->xyz[1].cal += bb.amy;
+    cal_write_base_speed(wk, &bb);
 }
 
 void cal_initial_speed_y(WORK* wk, s16 tm, s16 y1) {
@@ -1004,11 +1055,8 @@ void cal_delta_speed(WORK* wk, s16 tm, s16 x1, s16 y1, s8 xsw, s8 ysw) {
     MotionState bb;
 
     wk->xyz[0].disp.low = wk->xyz[1].disp.low = 0;
-    bb.timer = tm + 0;
-    bb.timer2 = bb.timer + bb.timer * (bb.timer - 1) / 2;
-    bb.x.ps.h = x1 - wk->xyz[0].disp.pos;
-    bb.y.ps.h = y1 - wk->xyz[1].disp.pos;
-    bb.x.ps.l = bb.y.ps.l = 0;
+    cal_init_timer(&bb, tm);
+    cal_init_position(&bb, wk, x1, y1);
     bb.swx = xsw;
     bb.swy = ysw;
     bb.spx = wk->mvxy.a[0].sp;
@@ -1024,12 +1072,9 @@ void cal_delta_speed(WORK* wk, s16 tm, s16 x1, s16 y1, s8 xsw, s8 ysw) {
         cmsd_y_delta_speed(&bb);
     }
 
-    wk->mvxy.a[0].sp = bb.spx;
+    cal_write_base_speed(wk, &bb);
     wk->mvxy.d[0].sp = bb.dlx;
-    wk->mvxy.a[1].sp = bb.spy;
     wk->mvxy.d[1].sp = bb.dly;
-    wk->xyz[0].cal += bb.amx;
-    wk->xyz[1].cal += bb.amy;
 }
 
 s16 cal_top_of_position_y(WORK* wk) {
