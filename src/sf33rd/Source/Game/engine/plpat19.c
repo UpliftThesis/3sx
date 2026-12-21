@@ -452,43 +452,53 @@ s32 kabe_check3(PLW* wk) {
     return (wk->wu.rl_flag + wk->micchaku_flag == 2);
 }
 
+static bool att_pl19_tokushukoudou_case0(PLW* wk) {
+    wk->wu.routine_no[3]++;
+    wk->wu.rl_flag = wk->wu.rl_waza;
+    hoken_muriyari_chakuchi(wk);
+
+    if (wk->sa->ok == -1) {
+        wk->wu.routine_no[3] = 2;
+        set_char_move_init(&wk->wu, 5, 62);
+        return true;
+    }
+
+    if (wk->wu.disp_flag != 1 || wk->wu.my_col_mode != 0x4200) {
+        wk->wu.routine_no[3] = 2;
+        set_char_move_init(&wk->wu, 5, 64);
+        return true;
+    }
+
+    set_char_move_init(&wk->wu, 5, 63);
+    return false;
+}
+
+static void att_pl19_tokushukoudou_case1(PLW* wk) {
+    char_move(&wk->wu);
+
+    switch (wk->wu.cg_type) {
+    case 40:
+        wk->wu.cg_type = 0;
+        add_sp_arts_gauge_tokushu(wk);
+        break;
+
+    case 0xFF:
+        grade_add_personal_action(wk->wu.id);
+        effect_L0_init(&wk->wu, 180);
+        break;
+    }
+}
+
 void Att_pl19_TOKUSHUKOUDOU(PLW* wk) {
     switch (wk->wu.routine_no[3]) {
     case 0:
-        wk->wu.routine_no[3]++;
-        wk->wu.rl_flag = wk->wu.rl_waza;
-        hoken_muriyari_chakuchi(wk);
-
-        if (wk->sa->ok == -1) {
-            wk->wu.routine_no[3] = 2;
-            set_char_move_init(&wk->wu, 5, 62);
+        if (att_pl19_tokushukoudou_case0(wk)) {
             break;
         }
-
-        if (wk->wu.disp_flag != 1 || wk->wu.my_col_mode != 0x4200) {
-            wk->wu.routine_no[3] = 2;
-            set_char_move_init(&wk->wu, 5, 64);
-            break;
-        }
-
-        set_char_move_init(&wk->wu, 5, 63);
         break;
 
     case 1:
-        char_move(&wk->wu);
-
-        switch (wk->wu.cg_type) {
-        case 40:
-            wk->wu.cg_type = 0;
-            add_sp_arts_gauge_tokushu(wk);
-            break;
-
-        case 0xFF:
-            grade_add_personal_action(wk->wu.id);
-            effect_L0_init(&wk->wu, 180);
-            break;
-        }
-
+        att_pl19_tokushukoudou_case1(wk);
         break;
 
     case 2:
