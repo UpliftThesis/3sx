@@ -132,6 +132,39 @@ void Att_PL06_HASHIRI_NAGE(PLW* wk) {
     }
 }
 
+static void handle_tokushukou_inner_switch(PLW* wk) {
+    switch (wk->wu.cg_type) {
+    case 20:
+        wk->wu.cg_type = 0;
+        wk->tk_nage += 8;
+
+        if (wk->tk_nage > 8) {
+            wk->tk_nage = 8;
+        }
+
+        break;
+
+    case 30:
+        wk->wu.cg_type = 0;
+        wk->tk_dageki += 6;
+        wk->tk_konjyou += 2;
+
+        if (wk->tk_dageki > 6) {
+            wk->tk_dageki = 6;
+        }
+
+        if (wk->tk_konjyou > 8) {
+            wk->tk_konjyou = 8;
+        }
+
+        break;
+
+    case 64:
+        grade_add_personal_action(wk->wu.id);
+        break;
+    }
+}
+
 void Att_PL06_TOKUSHUKOUDOU(PLW* wk) {
     wk->scr_pos_set_flag = 0;
 
@@ -151,36 +184,7 @@ void Att_PL06_TOKUSHUKOUDOU(PLW* wk) {
             add_sp_arts_gauge_tokushu(wk);
         }
 
-        switch (wk->wu.cg_type) {
-        case 20:
-            wk->wu.cg_type = 0;
-            wk->tk_nage += 8;
-
-            if (wk->tk_nage > 8) {
-                wk->tk_nage = 8;
-            }
-
-            break;
-
-        case 30:
-            wk->wu.cg_type = 0;
-            wk->tk_dageki += 6;
-            wk->tk_konjyou += 2;
-
-            if (wk->tk_dageki > 6) {
-                wk->tk_dageki = 6;
-            }
-
-            if (wk->tk_konjyou > 8) {
-                wk->tk_konjyou = 8;
-            }
-
-            break;
-
-        case 64:
-            grade_add_personal_action(wk->wu.id);
-            break;
-        }
+        handle_tokushukou_inner_switch(wk);
 
         break;
     }
