@@ -59,6 +59,14 @@ void effect_25_move(WORK_Other* ewk) {
     }
 }
 
+static void eff25_00_case0(WORK_Other* ewk) {
+    if (eff_hit_flag[ewk->wu.type]) {
+        ewk->wu.routine_no[0] = 4;
+        return;
+    }
+    eff25_char_set(ewk);
+}
+
 static void eff25_00_char_move(WORK_Other* ewk) {
     if (!EXE_obroll) {
         char_move(&ewk->wu);
@@ -86,12 +94,7 @@ static bool eff25_00_case2_inc_routine(WORK_Other* ewk) {
 void eff25_00(WORK_Other* ewk) {
     switch (ewk->wu.routine_no[1]) {
     case 0:
-        if (eff_hit_flag[ewk->wu.type]) {
-            ewk->wu.routine_no[0] = 4;
-            break;
-        }
-
-        eff25_char_set(ewk);
+        eff25_00_case0(ewk);
         break;
 
     case 1:
