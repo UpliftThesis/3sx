@@ -17,6 +17,14 @@
 #include "sf33rd/Source/Game/stage/bg.h"
 #include "sf33rd/Source/Game/stage/ta_sub.h"
 
+static s32 crow_active(WORK_Other* ewk) {
+    return !EXE_flag && !Game_pause && !EXE_obroll && crow_fuss_check(ewk);
+}
+
+static s32 crow_can_move(WORK_Other* ewk) {
+    return !EXE_flag && !Game_pause && !EXE_obroll;
+}
+
 void effect_78_move(WORK_Other* ewk) {
     switch (ewk->wu.routine_no[0]) {
     case 0:
@@ -26,7 +34,7 @@ void effect_78_move(WORK_Other* ewk) {
         break;
 
     case 1:
-        if (!EXE_flag && !Game_pause && !EXE_obroll && crow_fuss_check(ewk)) {
+        if (crow_active(ewk)) {
             char_move(&ewk->wu);
         }
 
@@ -34,7 +42,7 @@ void effect_78_move(WORK_Other* ewk) {
         break;
 
     case 2:
-        if (!EXE_flag && !Game_pause && !EXE_obroll) {
+        if (crow_can_move(ewk)) {
             crow_fuss_move(ewk);
         }
 
@@ -76,104 +84,131 @@ const s16 eff78_data_tbl[4] = { 416, 71, 912, 64 };
 
 const s16 crow_char_tbl[3][3] = { { 8, 0, 64 }, { 18, -16, 64 }, { 13, 16, 64 } };
 
-void crow_fuss_move(WORK_Other* ewk) {
-    switch (ewk->wu.routine_no[1]) {
-    case 0:
+typedef struct {
+    s16 index_inc;
+    s16 dir_timer_val;
+    s16 rn2_offset;
+    s8 xsw;
+    s8 ysw;
+} crow_fuss_cfg_t;
+
+static void crow_fuss_set_routine_params(WORK_Other* ewk, const crow_fuss_cfg_t* cfg,
+                                          s16 rn1, s16 rn2) {
+    ewk->wu.routine_no[1]++;
+    set_char_move_init(&ewk->wu, 0, ewk->wu.old_rno[0] + cfg->index_inc);
+    ewk->wu.dir_timer = cfg->dir_timer_val;
+    ewk->wu.old_rno[1] = rn1;
+    ewk->wu.old_rno[2] = rn2;
+    cal_all_speed_data(&ewk->wu, ewk->wu.dir_timer, ewk->wu.old_rno[1],
+                       ewk->wu.old_rno[2] + cfg->rn2_offset, cfg->xsw, cfg->ysw);
+}
+
+static void crow_fuss_case2(WORK_Other* ewk) {
+    char_move(&ewk->wu);
+    ewk->wu.dir_timer--;
+
+    if (ewk->wu.dir_timer < 1) {
         ewk->wu.routine_no[1]++;
-        ewk->wu.old_rno[0] = crow_char_tbl[ewk->wu.direction][0];
-        set_char_move_init(&ewk->wu, 0, ewk->wu.old_rno[0]);
-        break;
-
-    case 1:
-        char_move(&ewk->wu);
-
-        if (ewk->wu.cg_type == 0xFF) {
-            ewk->wu.routine_no[1]++;
-            set_char_move_init(&ewk->wu, 0, ewk->wu.old_rno[0] + 1);
-            ewk->wu.dir_timer = 28;
-            ewk->wu.old_rno[1] = ewk->wu.xyz[0].disp.pos + crow_char_tbl[ewk->wu.direction][1];
-            ewk->wu.old_rno[2] = ewk->wu.xyz[1].disp.pos + crow_char_tbl[ewk->wu.direction][2];
-            cal_all_speed_data(&ewk->wu, ewk->wu.dir_timer, ewk->wu.old_rno[1], ewk->wu.old_rno[2], 2, 2);
-        }
-
-        break;
-
-    case 2:
-        char_move(&ewk->wu);
-        ewk->wu.dir_timer--;
-
-        if (ewk->wu.dir_timer < 1) {
-            ewk->wu.routine_no[1]++;
-            ewk->wu.dir_timer = 4;
-            set_char_move_init(&ewk->wu, 0, ewk->wu.old_rno[0] + 2);
-        } else {
-            add_x_sub(&ewk->wu);
-            add_y_sub(&ewk->wu);
-        }
-
-        break;
-
-    case 3:
-        char_move(&ewk->wu);
-        ewk->wu.dir_timer--;
-
-        if (ewk->wu.dir_timer < 1) {
-            ewk->wu.routine_no[1]++;
-        }
-
-        break;
-
-    case 4:
-        char_move(&ewk->wu);
-
-        if (ewk->wu.cg_type == 0xFF) {
-            ewk->wu.routine_no[1]++;
-            set_char_move_init(&ewk->wu, 0, ewk->wu.old_rno[0] + 3);
-            ewk->wu.dir_timer = 48;
-            ewk->wu.old_rno[1] = eff78_data_tbl[ewk->wu.type << 1];
-            ewk->wu.old_rno[2] = eff78_data_tbl[(ewk->wu.type << 1) + 1];
-            cal_all_speed_data(&ewk->wu, ewk->wu.dir_timer, ewk->wu.old_rno[1], ewk->wu.old_rno[2] + 4, 0, 0);
-        }
-
-        break;
-
-    case 5:
-        ewk->wu.dir_timer--;
+        ewk->wu.dir_timer = 4;
+        set_char_move_init(&ewk->wu, 0, ewk->wu.old_rno[0] + 2);
+    } else {
         add_x_sub(&ewk->wu);
         add_y_sub(&ewk->wu);
-        char_move(&ewk->wu);
-
-        if (ewk->wu.cg_type == 2) {
-            ewk->wu.routine_no[1]++;
-        }
-
-        break;
-
-    case 6:
-        ewk->wu.dir_timer--;
-
-        if (ewk->wu.dir_timer < 1) {
-            ewk->wu.routine_no[1]++;
-            ewk->wu.xyz[0].disp.pos = ewk->wu.old_rno[1];
-            ewk->wu.xyz[1].disp.pos = ewk->wu.old_rno[2];
-            set_char_move_init(&ewk->wu, 0, ewk->wu.old_rno[0] + 4);
-        } else {
-            add_x_sub(&ewk->wu);
-            add_y_sub(&ewk->wu);
-        }
-
-        break;
-
-    case 7:
-        char_move(&ewk->wu);
-
-        if (ewk->wu.cg_type == 0xFF) {
-            ewk->wu.routine_no[0] = 1;
-            set_char_move_init(&ewk->wu, 0, 4);
-        }
-
-        break;
     }
+}
+
+static void crow_fuss_case6(WORK_Other* ewk) {
+    ewk->wu.dir_timer--;
+
+    if (ewk->wu.dir_timer < 1) {
+        ewk->wu.routine_no[1]++;
+        ewk->wu.xyz[0].disp.pos = ewk->wu.old_rno[1];
+        ewk->wu.xyz[1].disp.pos = ewk->wu.old_rno[2];
+        set_char_move_init(&ewk->wu, 0, ewk->wu.old_rno[0] + 4);
+    } else {
+        add_x_sub(&ewk->wu);
+        add_y_sub(&ewk->wu);
+    }
+}
+
+static void crow_fuss_handle_case1(WORK_Other* ewk) {
+    char_move(&ewk->wu);
+
+    if (ewk->wu.cg_type == 0xFF) {
+        s16 rn1 = ewk->wu.xyz[0].disp.pos + crow_char_tbl[ewk->wu.direction][1];
+        s16 rn2 = ewk->wu.xyz[1].disp.pos + crow_char_tbl[ewk->wu.direction][2];
+        const crow_fuss_cfg_t cfg = { 1, 28, 0, 2, 2 };
+        crow_fuss_set_routine_params(ewk, &cfg, rn1, rn2);
+    }
+}
+
+static void crow_fuss_handle_case3(WORK_Other* ewk) {
+    char_move(&ewk->wu);
+    ewk->wu.dir_timer--;
+
+    if (ewk->wu.dir_timer < 1) {
+        ewk->wu.routine_no[1]++;
+    }
+}
+
+static void crow_fuss_handle_case4(WORK_Other* ewk) {
+    char_move(&ewk->wu);
+
+    if (ewk->wu.cg_type == 0xFF) {
+        s16 rn1 = eff78_data_tbl[ewk->wu.type << 1];
+        s16 rn2 = eff78_data_tbl[(ewk->wu.type << 1) + 1];
+        const crow_fuss_cfg_t cfg = { 3, 48, 4, 0, 0 };
+        crow_fuss_set_routine_params(ewk, &cfg, rn1, rn2);
+    }
+}
+
+static void crow_fuss_handle_case5(WORK_Other* ewk) {
+    ewk->wu.dir_timer--;
+    add_x_sub(&ewk->wu);
+    add_y_sub(&ewk->wu);
+    char_move(&ewk->wu);
+
+    if (ewk->wu.cg_type == 2) {
+        ewk->wu.routine_no[1]++;
+    }
+}
+
+static void crow_fuss_handle_case7(WORK_Other* ewk) {
+    char_move(&ewk->wu);
+
+    if (ewk->wu.cg_type == 0xFF) {
+        ewk->wu.routine_no[0] = 1;
+        set_char_move_init(&ewk->wu, 0, 4);
+    }
+}
+
+typedef void (*crow_fuss_handler_t)(WORK_Other*);
+
+static void crow_fuss_case0(WORK_Other* ewk) {
+    ewk->wu.routine_no[1]++;
+    ewk->wu.old_rno[0] = crow_char_tbl[ewk->wu.direction][0];
+    set_char_move_init(&ewk->wu, 0, ewk->wu.old_rno[0]);
+}
+
+static const crow_fuss_handler_t crow_fuss_handlers[] = {
+    [0] = crow_fuss_case0,
+    [1] = crow_fuss_handle_case1,
+    [2] = crow_fuss_case2,
+    [3] = crow_fuss_handle_case3,
+    [4] = crow_fuss_handle_case4,
+    [5] = crow_fuss_handle_case5,
+    [6] = crow_fuss_case6,
+    [7] = crow_fuss_handle_case7,
+};
+
+void crow_fuss_move(WORK_Other* ewk) {
+    s16 idx = ewk->wu.routine_no[1];
+
+    if (idx < 0 || idx > 7) {
+        return;
+    }
+
+    crow_fuss_handlers[idx](ewk);
 }
 
 s32 effect_78_init() {
