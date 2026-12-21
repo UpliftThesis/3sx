@@ -18,6 +18,46 @@
 
 const s16 eff85_char_index_tbl[9] = { 0, 30, 0, 32, 29, 33, 0, 0, 0 };
 
+static bool eff85_process_timer(WORK_Other* ewk) {
+    char_move(&ewk->wu);
+    ewk->wu.dir_timer--;
+    return ewk->wu.dir_timer > 0;
+}
+
+static void eff85_case0_init(WORK_Other* ewk, s16 index) {
+    ewk->wu.routine_no[2]++;
+    set_char_move_init(&ewk->wu, 0, index);
+}
+
+static void eff85_add_sub(WORK_Other* ewk) {
+    add_x_sub(&ewk->wu);
+    add_y_sub(&ewk->wu);
+}
+
+static void eff85_case1_process(WORK_Other* ewk, s16 mode) {
+    char_move(&ewk->wu);
+    if (ewk->wu.cg_type == 0xFF) {
+        if (mode == 0) {
+            ewk->wu.routine_no[1]++;
+        } else {
+            ewk->wu.routine_no[1] = 0;
+        }
+        ewk->wu.routine_no[2] = 0;
+    }
+}
+
+static s32 eff85_is_exe_flag_clear(void) {
+    return !EXE_flag;
+}
+
+static s32 eff85_is_not_paused(void) {
+    return !Game_pause;
+}
+
+static s32 eff85_is_not_obroll(void) {
+    return !EXE_obroll;
+}
+
 void effect_85_move(WORK_Other* ewk) {
     void (*const eff85_jp_tbl[3])(WORK_Other*) = { eff85_0000, eff85_0100, eff85_0200 };
     eff85_jp_tbl[ewk->wu.routine_no[0]](ewk);
@@ -35,8 +75,10 @@ void eff85_0100(WORK_Other* ewk) {
     void (*const eff85_move_tbl[9])(WORK_Other*) = { eff85_1000,   eff85_common, eff85_3000, eff85_common, eff85_5000,
                                                      eff85_common, eff85_7000,   eff85_8000, eff85_9000 };
 
-    if (!EXE_flag && !Game_pause && !EXE_obroll) {
-        eff85_move_tbl[ewk->wu.routine_no[1]](ewk);
+    if (eff85_is_exe_flag_clear()) {
+        if (eff85_is_not_paused() && eff85_is_not_obroll()) {
+            eff85_move_tbl[ewk->wu.routine_no[1]](ewk);
+        }
     }
 
     disp_pos_trans_entry(ewk);
@@ -79,18 +121,11 @@ void eff85_1000(WORK_Other* ewk) {
 void eff85_common(WORK_Other* ewk) {
     switch (ewk->wu.routine_no[2]) {
     case 0:
-        ewk->wu.routine_no[2]++;
-        set_char_move_init(&ewk->wu, 0, eff85_char_index_tbl[ewk->wu.routine_no[1]]);
+        eff85_case0_init(ewk, eff85_char_index_tbl[ewk->wu.routine_no[1]]);
         break;
 
     case 1:
-        char_move(&ewk->wu);
-
-        if (ewk->wu.cg_type == 0xFF) {
-            ewk->wu.routine_no[1]++;
-            ewk->wu.routine_no[2] = 0;
-        }
-
+        eff85_case1_process(ewk, 0);
         break;
     }
 }
@@ -107,10 +142,7 @@ void eff85_3000(WORK_Other* ewk) {
         break;
 
     case 1:
-        char_move(&ewk->wu);
-        ewk->wu.dir_timer--;
-
-        if (ewk->wu.dir_timer <= 0) {
+        if (!eff85_process_timer(ewk)) {
             ewk->wu.routine_no[1]++;
             ewk->wu.routine_no[2] = 0;
             ewk->wu.xyz[0].cal = 0x1900000;
@@ -118,8 +150,7 @@ void eff85_3000(WORK_Other* ewk) {
             break;
         }
 
-        add_x_sub(&ewk->wu);
-        add_y_sub(&ewk->wu);
+        eff85_add_sub(ewk);
         break;
     }
 }
@@ -127,8 +158,7 @@ void eff85_3000(WORK_Other* ewk) {
 void eff85_5000(WORK_Other* ewk) {
     switch (ewk->wu.routine_no[2]) {
     case 0:
-        ewk->wu.routine_no[2]++;
-        set_char_move_init(&ewk->wu, 0, eff85_char_index_tbl[ewk->wu.routine_no[1]]);
+        eff85_case0_init(ewk, eff85_char_index_tbl[ewk->wu.routine_no[1]]);
         break;
 
     case 1:
@@ -136,13 +166,7 @@ void eff85_5000(WORK_Other* ewk) {
             break;
         }
 
-        char_move(&ewk->wu);
-
-        if (ewk->wu.cg_type == 0xFF) {
-            ewk->wu.routine_no[1]++;
-            ewk->wu.routine_no[2] = 0;
-        }
-
+        eff85_case1_process(ewk, 0);
         break;
     }
 }
@@ -168,8 +192,7 @@ void eff85_7000(WORK_Other* ewk) {
             break;
         }
 
-        add_x_sub(&ewk->wu);
-        add_y_sub(&ewk->wu);
+        eff85_add_sub(ewk);
         break;
     }
 }
@@ -177,18 +200,11 @@ void eff85_7000(WORK_Other* ewk) {
 void eff85_8000(WORK_Other* ewk) {
     switch (ewk->wu.routine_no[2]) {
     case 0:
-        ewk->wu.routine_no[2]++;
-        set_char_move_init(&ewk->wu, 0, 35);
+        eff85_case0_init(ewk, 35);
         break;
 
     case 1:
-        char_move(&ewk->wu);
-
-        if (ewk->wu.cg_type == 0xFF) {
-            ewk->wu.routine_no[1] = 0;
-            ewk->wu.routine_no[2] = 0;
-        }
-
+        eff85_case1_process(ewk, 1);
         break;
     }
 }

@@ -35,6 +35,19 @@ const s16 EFF66_Half_OBJ_Data[15][7] = {
 
 void (*const EFF66_Jmp_Tbl[7])();
 
+static s32 is_priority_skip_master(WORK_Other* ewk) {
+    if (ewk->master_priority == -0x3FFC) {
+        return 0;
+    }
+    if (ewk->master_priority == -0x3FFB) {
+        return 0;
+    }
+    if (ewk->master_priority == -0x3FF6) {
+        return 0;
+    }
+    return 1;
+}
+
 void effect_66_move(WORK_Other* ewk) {
     if (Menu_Suicide[ewk->master_player]) {
         push_effect_work(&ewk->wu);
@@ -52,7 +65,7 @@ void effect_66_move(WORK_Other* ewk) {
         return;
     }
 
-    if (ewk->master_priority != -0x3FFC && ewk->master_priority != -0x3FFB && ewk->master_priority != -0x3FF6) {
+    if (is_priority_skip_master(ewk)) {
         ewk->wu.position_x = ewk->wu.xyz[0].disp.pos & 0xFFFF;
         ewk->wu.position_y = ewk->wu.xyz[1].disp.pos & 0xFFFF;
     }
@@ -84,6 +97,23 @@ void EFF66_SUSPEND(WORK_Other* ewk) {
     }
 }
 
+static void slide_in_case0(WORK_Other* ewk) {
+    if (--Order_Timer[ewk->wu.dir_old]) {
+        return;
+    }
+    ewk->wu.routine_no[1]++;
+    ewk->wu.disp_flag = ewk->wu.rl_waza;
+    ewk->wu.xyz[0].disp.pos =
+        bg_w.bgw[ewk->wu.my_family - 1].wxy[0].disp.pos + Slide_Pos_Data_66[ewk->wu.type - 7][0] + 384;
+    ewk->wu.xyz[1].disp.pos =
+        bg_w.bgw[ewk->wu.my_family - 1].wxy[1].disp.pos + Slide_Pos_Data_66[ewk->wu.type - 7][1];
+    ewk->wu.position_z = Slide_Pos_Data_66[ewk->wu.type - 7][2];
+    ewk->wu.hit_quake = bg_w.bgw[ewk->wu.my_family - 1].wxy[0].disp.pos + Slide_Pos_Data_66[ewk->wu.type - 7][0];
+    ewk->wu.mvxy.a[0].sp = -0x400000;
+    ewk->wu.mvxy.d[0].sp = 0x50000;
+    set_char_move_init2(&ewk->wu, 0, ewk->wu.char_index, ewk->wu.dir_step + 1, 0);
+}
+
 void EFF66_SLIDE_IN(WORK_Other* ewk) {
     if (Order[ewk->wu.dir_old] != 1) {
         ewk->wu.routine_no[0] = Order[ewk->wu.dir_old];
@@ -93,21 +123,7 @@ void EFF66_SLIDE_IN(WORK_Other* ewk) {
 
     switch (ewk->wu.routine_no[1]) {
     case 0:
-        if (--Order_Timer[ewk->wu.dir_old]) {
-            break;
-        }
-
-        ewk->wu.routine_no[1]++;
-        ewk->wu.disp_flag = ewk->wu.rl_waza;
-        ewk->wu.xyz[0].disp.pos =
-            bg_w.bgw[ewk->wu.my_family - 1].wxy[0].disp.pos + Slide_Pos_Data_66[ewk->wu.type - 7][0] + 384;
-        ewk->wu.xyz[1].disp.pos =
-            bg_w.bgw[ewk->wu.my_family - 1].wxy[1].disp.pos + Slide_Pos_Data_66[ewk->wu.type - 7][1];
-        ewk->wu.position_z = Slide_Pos_Data_66[ewk->wu.type - 7][2];
-        ewk->wu.hit_quake = bg_w.bgw[ewk->wu.my_family - 1].wxy[0].disp.pos + Slide_Pos_Data_66[ewk->wu.type - 7][0];
-        ewk->wu.mvxy.a[0].sp = -0x400000;
-        ewk->wu.mvxy.d[0].sp = 0x50000;
-        set_char_move_init2(&ewk->wu, 0, ewk->wu.char_index, ewk->wu.dir_step + 1, 0);
+        slide_in_case0(ewk);
         break;
 
     default:
