@@ -46,6 +46,12 @@ const s8 k5_exc_check[125] = { 1, 2, 0, 2, 2, 2, 2, 1, 1, 1, 2, 2, 1, 2, 1, 2, 1
                                1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 1, 1, 1, 1, 1, 1, 2, 2, 1, 1,
                                1, 2, 2, 1, 1, 1, 1, 1, 1, 2, 2, 2, 1, 2, 2, 2, 1, 2, 2, 2, 2, 2, 2, 2, 2 };
 
+typedef union {
+    u32* cpl;
+    u16* cps;
+    u8* cpc;
+} GOTCP;
+
 // Forward decls
 
 void K5_init_data(WORK* mwk, MVJ* mvj, u16* ixtbl);
@@ -61,68 +67,85 @@ s32 get_cal_work(WORK* wk);
 void K5_decode_new_hit_index(WORK* wk, MVJ* mvj, u16 mf);
 u32 decode_mvsw(u16 flag);
 
-// Funcs
+typedef struct {
+    s32 offset;
+    s16 hit_ix;
+} HitResult;
+
+static HitResult process_hit_entry(WORK* ewk, GOTCP gotcp, MVJ* mvj, u16 now_mf);
+static void handle_case_49_logic(WORK* ewk, u16 cps3, s16 cgd_type);
+
+static void handle_k5_case_0_setup(WORK_Other* ewk, WORK* mwk) {
+    MVJ* mvj;
+
+    ewk->wu.routine_no[0] += 1;
+
+    if (get_cal_work(&ewk->wu) == -1) {
+        ewk->wu.routine_no[0] = 3;
+        return;
+    }
+
+    // This line is bullshit. Effect K5 needs some space for MVJ manipulation. Instead of allocating
+    // space for that somewhere else they decided to use some of the space dedicated to effect work.
+    // Why did they choose routine_no as the starting offset specifically? They did that because it's
+    // the first var of WORK that is not used for effect scheduling. If they chose an earlier address
+    // that would lead to crashes and infinite loops. Fun times!
+    // There's one more line just like this one down below.
+    mvj = (MVJ*)(((WORK*)ewk->wu.target_adrs)->routine_no);
+
+    init_K5_work(&ewk->wu, mwk, mvj);
+    ewk->wu.old_rno[1] = mwk->cg_hit_ix;
+    get_table_adrs_K5(mwk);
+    K5_init_data(mwk, mvj, (u16*)(&mwk->cg_ja));
+}
+
+static void handle_k5_case_1(WORK_Other* ewk, WORK* mwk) {
+    MVJ* mvj;
+
+    if (ewk->wu.dead_f == 1) {
+        ewk->wu.disp_flag = 0;
+        ewk->wu.routine_no[0] = 2;
+        return;
+    }
+
+    if (((PLW*)mwk)->waku_ram_index != ewk->wu.myself) {
+        ewk->wu.disp_flag = 0;
+        ewk->wu.routine_no[0] = 2;
+        return;
+    }
+
+    get_master_table_address(&ewk->wu, mwk);
+    mvj = (MVJ*)(((WORK*)ewk->wu.target_adrs)->routine_no);
+
+    if (mwk->K5_exec_ok) {
+        mwk->K5_exec_ok = 0;
+
+        if (mwk->K5_init_flag || (ewk->wu.old_rno[1] != mwk->cg_hit_ix)) {
+            mwk->K5_init_flag = 0;
+            ewk->wu.old_rno[1] = mwk->cg_hit_ix;
+            ewk->wu.routine_no[1] = 0;
+            K5_init_data(mwk, mvj, (u16*)(&mwk->cg_ja));
+        }
+
+        K5_main_process(&ewk->wu, mwk, mvj);
+    }
+
+    K5_init_data_copy2((K5Data*)&rambod[mwk->id], mvj, 4);
+    K5_init_data_copy2((K5Data*)&ramhan[mwk->id], mvj + 4, 4);
+    mwk->h_bod = &rambod[mwk->id];
+    mwk->h_han = &ramhan[mwk->id];
+}
 
 void effect_K5_move(WORK_Other* ewk) {
     WORK* mwk = (WORK*)ewk->my_master;
-    MVJ* mvj;
 
     switch (ewk->wu.routine_no[0]) {
     case 0:
-        ewk->wu.routine_no[0] += 1;
-
-        if (get_cal_work(&ewk->wu) == -1) {
-            ewk->wu.routine_no[0] = 3;
-            return;
-        }
-
-        // This line is bullshit. Effect K5 needs some space for MVJ manipulation. Instead of allocating
-        // space for that somewhere else they decided to use some of the space dedicated to effect work.
-        // Why did they choose routine_no as the starting offset specifically? They did that because it's
-        // the first var of WORK that is not used for effect scheduling. If they chose an earlier address
-        // that would lead to crashes and infinite loops. Fun times!
-        // There's one more line just like this one down below.
-        mvj = (MVJ*)(((WORK*)ewk->wu.target_adrs)->routine_no);
-
-        init_K5_work(&ewk->wu, mwk, mvj);
-        ewk->wu.old_rno[1] = mwk->cg_hit_ix;
-        get_table_adrs_K5(mwk);
-        K5_init_data(mwk, mvj, (u16*)(&mwk->cg_ja));
+        handle_k5_case_0_setup(ewk, mwk);
         break;
 
     case 1:
-        if (ewk->wu.dead_f == 1) {
-            ewk->wu.disp_flag = 0;
-            ewk->wu.routine_no[0] = 2;
-            return;
-        }
-
-        if (((PLW*)mwk)->waku_ram_index != ewk->wu.myself) {
-            ewk->wu.disp_flag = 0;
-            ewk->wu.routine_no[0] = 2;
-            return;
-        }
-
-        get_master_table_address(&ewk->wu, mwk);
-        mvj = (MVJ*)(((WORK*)ewk->wu.target_adrs)->routine_no);
-
-        if (mwk->K5_exec_ok) {
-            mwk->K5_exec_ok = 0;
-
-            if (mwk->K5_init_flag || (ewk->wu.old_rno[1] != mwk->cg_hit_ix)) {
-                mwk->K5_init_flag = 0;
-                ewk->wu.old_rno[1] = mwk->cg_hit_ix;
-                ewk->wu.routine_no[1] = 0;
-                K5_init_data(mwk, mvj, (u16*)(&mwk->cg_ja));
-            }
-
-            K5_main_process(&ewk->wu, mwk, mvj);
-        }
-
-        K5_init_data_copy2((K5Data*)&rambod[mwk->id], mvj, 4);
-        K5_init_data_copy2((K5Data*)&ramhan[mwk->id], mvj + 4, 4);
-        mwk->h_bod = &rambod[mwk->id];
-        mwk->h_han = &ramhan[mwk->id];
+        handle_k5_case_1(ewk, mwk);
         break;
 
     case 2:
@@ -154,15 +177,8 @@ void K5_main_process(WORK* ewk, WORK* mwk, MVJ* mvj) {
     }
 }
 
-typedef union {
-    u32* cpl;
-    u16* cps;
-    u8* cpc;
-} GOTCP;
-
 void get_okuri_time(WORK* ewk, WORK* mwk, MVJ* mvj) {
     GOTCP gotcp;
-    ST st;
     s16 exc;
     u16 now_mf;
 
@@ -177,21 +193,13 @@ void get_okuri_time(WORK* ewk, WORK* mwk, MVJ* mvj) {
             gotcp.cpl = &mwk->set_char_ad[ewk->cg_ix];
 
             if (gotcp.cps[0] >= 0x100) {
-                st.l = gotcp.cpl[2];
-                st.l *= 8;
-                ewk->cg_hit_ix = st.w.h & 0x1FF;
+                HitResult result = process_hit_entry(ewk, gotcp, mvj, now_mf);
 
-                if (ewk->old_rno[1] == ewk->cg_hit_ix) {
-                    if ((gotcp.cpc[1] != 0xFF) || (gotcp.cpc[1] < 0xC8)) {
-                        ewk->old_rno[0] += gotcp.cpc[1];
-                    }
-
+                if (result.offset == 1) {
                     continue;
                 }
 
-                if (ewk->old_rno[0] >= 2) {
-                    K5_decode_new_hit_index(ewk, mvj, now_mf);
-                    ewk->routine_no[1] = 1;
+                if (result.offset == 2) {
                     return;
                 }
 
@@ -216,10 +224,7 @@ void get_okuri_time(WORK* ewk, WORK* mwk, MVJ* mvj) {
                 break;
 
             case 49:
-                if ((test_flag == 0) || (ixbfw_cut == 0)) {
-                    ewk->cg_ix += (gotcp.cps[3] - 1) * mwk->cgd_type;
-                }
-
+                handle_case_49_logic(ewk, gotcp.cps[3], mwk->cgd_type);
                 break;
 
             case 50:
@@ -236,6 +241,125 @@ void get_okuri_time(WORK* ewk, WORK* mwk, MVJ* mvj) {
     ewk->routine_no[1] = 2;
 }
 
+static HitResult process_hit_entry(WORK* ewk, GOTCP gotcp, MVJ* mvj, u16 now_mf) {
+    ST st;
+    HitResult result;
+
+    st.l = gotcp.cpl[2];
+    st.l *= 8;
+    ewk->cg_hit_ix = st.w.h & 0x1FF;
+
+    if (ewk->old_rno[1] == ewk->cg_hit_ix) {
+        if ((gotcp.cpc[1] != 0xFF) || (gotcp.cpc[1] < 0xC8)) {
+            ewk->old_rno[0] += gotcp.cpc[1];
+        }
+
+        result.offset = 1;
+        return result;
+    }
+
+    if (ewk->old_rno[0] >= 2) {
+        K5_decode_new_hit_index(ewk, mvj, now_mf);
+        ewk->routine_no[1] = 1;
+        result.offset = 2;
+        return result;
+    }
+
+    result.offset = 0;
+    result.hit_ix = 0;
+    return result;
+}
+
+static void handle_case_49_logic(WORK* ewk, u16 cps3, s16 cgd_type) {
+    if ((test_flag == 0) || (ixbfw_cut == 0)) {
+        ewk->cg_ix += (cps3 - 1) * cgd_type;
+    }
+}
+
+static void K5_decode_hit_part_body(MVJ* mvj, WORK* wk, const MVSW* mvsw) {
+    s16 i;
+    s16 t0, t1;
+
+    for (i = 0; i < 4; i++) {
+        if (mvj[i].r[1].pos.h != 0) {
+            wk->xyz[0].disp.pos = mvj[i].r[0].pos.h;
+            wk->xyz[1].disp.pos = mvj[i].r[1].pos.h;
+            if ((t1 = wk->h_bod->body_dm[i][1])) {
+                t0 = wk->h_bod->body_dm[i][0];
+            } else {
+                t0 = wk->xyz[0].disp.pos + wk->xyz[1].disp.pos / 2;
+            }
+            cal_all_speed_data(wk, wk->old_rno[0], t0, t1, mvsw->swc.hh, mvsw->swc.l);
+            mvj[i].r[0].cal = wk->xyz[0].cal;
+            mvj[i].r[1].cal = wk->xyz[1].cal;
+            mvj[i].a[0].sp = wk->mvxy.a[0].sp;
+            mvj[i].d[0].sp = wk->mvxy.d[0].sp;
+            mvj[i].a[1].sp = wk->mvxy.a[1].sp;
+            mvj[i].d[1].sp = wk->mvxy.d[1].sp;
+            wk->xyz[0].disp.pos = mvj[i].r[2].pos.h;
+            wk->xyz[1].disp.pos = mvj[i].r[3].pos.h;
+            if ((t1 = wk->h_bod->body_dm[i][3])) {
+                t0 = wk->h_bod->body_dm[i][2];
+            } else {
+                t0 = wk->xyz[0].disp.pos + wk->xyz[1].disp.pos / 2;
+            }
+            cal_all_speed_data(wk, wk->old_rno[0], t0, t1, mvsw->swc.h, mvsw->swc.ll);
+            mvj[i].r[2].cal = wk->xyz[0].cal;
+            mvj[i].r[3].cal = wk->xyz[1].cal;
+            mvj[i].a[2].sp = wk->mvxy.a[0].sp;
+            mvj[i].d[2].sp = wk->mvxy.d[0].sp;
+            mvj[i].a[3].sp = wk->mvxy.a[1].sp;
+            mvj[i].d[3].sp = wk->mvxy.d[1].sp;
+            mvj[i].rno = 1;
+        } else {
+            mvj[i].rno = 0;
+        }
+        mvj[i].index = wk->cg_ja.boix;
+    }
+}
+
+static void K5_decode_hit_part_hand(MVJ* mvj, WORK* wk, const MVSW* mvsw) {
+    s16 i;
+    s16 t0, t1;
+
+    for (i = 4; i < 8; i++) {
+        if (mvj[i].r[1].pos.h != 0) {
+            wk->xyz[0].disp.pos = mvj[i].r[0].pos.h;
+            wk->xyz[1].disp.pos = mvj[i].r[1].pos.h;
+            if ((t1 = wk->h_han->hand_dm[i - 4][1])) {
+                t0 = wk->h_han->hand_dm[i - 4][0];
+            } else {
+                t0 = wk->xyz[0].disp.pos + wk->xyz[1].disp.pos / 2;
+            }
+            cal_all_speed_data(wk, wk->old_rno[0], t0, t1, mvsw->swc.hh, mvsw->swc.l);
+            mvj[i].r[0].cal = wk->xyz[0].cal;
+            mvj[i].r[1].cal = wk->xyz[1].cal;
+            mvj[i].a[0].sp = wk->mvxy.a[0].sp;
+            mvj[i].d[0].sp = wk->mvxy.d[0].sp;
+            mvj[i].a[1].sp = wk->mvxy.a[1].sp;
+            mvj[i].d[1].sp = wk->mvxy.d[1].sp;
+            wk->xyz[0].disp.pos = mvj[i].r[2].pos.h;
+            wk->xyz[1].disp.pos = mvj[i].r[3].pos.h;
+            if ((t1 = wk->h_han->hand_dm[i - 4][3])) {
+                t0 = wk->h_han->hand_dm[i - 4][2];
+            } else {
+                t0 = wk->xyz[0].disp.pos + wk->xyz[1].disp.pos / 2;
+            }
+            cal_all_speed_data(wk, wk->old_rno[0], t0, t1, mvsw->swc.h, mvsw->swc.ll);
+            mvj[i].r[2].cal = wk->xyz[0].cal;
+            mvj[i].r[3].cal = wk->xyz[1].cal;
+            mvj[i].a[2].sp = wk->mvxy.a[0].sp;
+            mvj[i].d[2].sp = wk->mvxy.d[0].sp;
+            mvj[i].a[3].sp = wk->mvxy.a[1].sp;
+            mvj[i].d[3].sp = wk->mvxy.d[1].sp;
+            mvj[i].rno = 1;
+        } else {
+            mvj[i].rno = 0;
+        }
+        mvj[i].index = wk->cg_ja.bhix + wk->cg_ja.haix;
+    }
+}
+
 void K5_decode_new_hit_index(WORK* wk, MVJ* mvj, u16 mf) {
     s16 i;
     s16 t0;
@@ -246,91 +370,11 @@ void K5_decode_new_hit_index(WORK* wk, MVJ* mvj, u16 mf) {
     mvsw.swi = decode_mvsw(mf);
 
     if (wk->cg_ja.boix != mvj[0].index) {
-        for (i = 0; i < 4; i++) {
-            if (mvj[i].r[1].pos.h != 0) {
-                wk->xyz[0].disp.pos = mvj[i].r[0].pos.h;
-                wk->xyz[1].disp.pos = mvj[i].r[1].pos.h;
-
-                if ((t1 = wk->h_bod->body_dm[i][1])) {
-                    t0 = wk->h_bod->body_dm[i][0];
-                } else {
-                    t0 = wk->xyz[0].disp.pos + wk->xyz[1].disp.pos / 2;
-                }
-
-                cal_all_speed_data(wk, wk->old_rno[0], t0, t1, mvsw.swc.hh, mvsw.swc.l);
-                mvj[i].r[0].cal = wk->xyz[0].cal;
-                mvj[i].r[1].cal = wk->xyz[1].cal;
-                mvj[i].a[0].sp = wk->mvxy.a[0].sp;
-                mvj[i].d[0].sp = wk->mvxy.d[0].sp;
-                mvj[i].a[1].sp = wk->mvxy.a[1].sp;
-                mvj[i].d[1].sp = wk->mvxy.d[1].sp;
-                wk->xyz[0].disp.pos = mvj[i].r[2].pos.h;
-                wk->xyz[1].disp.pos = mvj[i].r[3].pos.h;
-
-                if ((t1 = wk->h_bod->body_dm[i][3])) {
-                    t0 = wk->h_bod->body_dm[i][2];
-                } else {
-                    t0 = wk->xyz[0].disp.pos + wk->xyz[1].disp.pos / 2;
-                }
-
-                cal_all_speed_data(wk, wk->old_rno[0], t0, t1, mvsw.swc.h, mvsw.swc.ll);
-                mvj[i].r[2].cal = wk->xyz[0].cal;
-                mvj[i].r[3].cal = wk->xyz[1].cal;
-                mvj[i].a[2].sp = wk->mvxy.a[0].sp;
-                mvj[i].d[2].sp = wk->mvxy.d[0].sp;
-                mvj[i].a[3].sp = wk->mvxy.a[1].sp;
-                mvj[i].d[3].sp = wk->mvxy.d[1].sp;
-                mvj[i].rno = 1;
-            } else {
-                mvj[i].rno = 0;
-            }
-
-            mvj[i].index = wk->cg_ja.boix;
-        }
+        K5_decode_hit_part_body(mvj, wk, &mvsw);
     }
 
     if (mvj[4].index != (wk->cg_ja.bhix + wk->cg_ja.haix)) {
-        for (i = 4; i < 8; i++) {
-            if (mvj[i].r[1].pos.h != 0) {
-                wk->xyz[0].disp.pos = mvj[i].r[0].pos.h;
-                wk->xyz[1].disp.pos = mvj[i].r[1].pos.h;
-
-                if ((t1 = wk->h_han->hand_dm[i - 4][1])) {
-                    t0 = wk->h_han->hand_dm[i - 4][0];
-                } else {
-                    t0 = wk->xyz[0].disp.pos + wk->xyz[1].disp.pos / 2;
-                }
-
-                cal_all_speed_data(wk, wk->old_rno[0], t0, t1, mvsw.swc.hh, mvsw.swc.l);
-                mvj[i].r[0].cal = wk->xyz[0].cal;
-                mvj[i].r[1].cal = wk->xyz[1].cal;
-                mvj[i].a[0].sp = wk->mvxy.a[0].sp;
-                mvj[i].d[0].sp = wk->mvxy.d[0].sp;
-                mvj[i].a[1].sp = wk->mvxy.a[1].sp;
-                mvj[i].d[1].sp = wk->mvxy.d[1].sp;
-                wk->xyz[0].disp.pos = mvj[i].r[2].pos.h;
-                wk->xyz[1].disp.pos = mvj[i].r[3].pos.h;
-
-                if ((t1 = wk->h_han->hand_dm[i - 4][3])) {
-                    t0 = wk->h_han->hand_dm[i - 4][2];
-                } else {
-                    t0 = wk->xyz[0].disp.pos + wk->xyz[1].disp.pos / 2;
-                }
-
-                cal_all_speed_data(wk, wk->old_rno[0], t0, t1, mvsw.swc.h, mvsw.swc.ll);
-                mvj[i].r[2].cal = wk->xyz[0].cal;
-                mvj[i].r[3].cal = wk->xyz[1].cal;
-                mvj[i].a[2].sp = wk->mvxy.a[0].sp;
-                mvj[i].d[2].sp = wk->mvxy.d[0].sp;
-                mvj[i].a[3].sp = wk->mvxy.a[1].sp;
-                mvj[i].d[3].sp = wk->mvxy.d[1].sp;
-                mvj[i].rno = 1;
-            } else {
-                mvj[i].rno = 0;
-            }
-
-            mvj[i].index = wk->cg_ja.bhix + wk->cg_ja.haix;
-        }
+        K5_decode_hit_part_hand(mvj, wk, &mvsw);
     }
 }
 

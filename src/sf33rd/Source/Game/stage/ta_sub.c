@@ -68,6 +68,32 @@ void sync_fam_set3(s16 my_fam) {
     Family_Set_W(my_fam + 1, pos_work_x, pos_work_y);
 }
 
+static s32 check_pos_in_range_greater(s16 pos, s16 work2, s16 work3) {
+    if (work2 > pos) {
+        return 0;
+    } else if (pos > work3) {
+        return 0;
+    }
+    return 1;
+}
+
+static s32 check_pos_in_range_less(s16 pos, s16 work2, s16 work3) {
+    if (work2 < pos) {
+        return 0;
+    } else if (work3 > pos) {
+        return 0;
+    }
+    return 1;
+}
+
+static s16 _chase_pos(WORK_Other* ewk, s16 index) {
+    if (bg_w.chase_flag & 0xF) {
+        return bg_w.bgw[ewk->wu.my_family - 1].chase_xy[index].disp.pos;
+    } else {
+        return bg_w.bgw[ewk->wu.my_family - 1].wxy[index].disp.pos;
+    }
+}
+
 s32 range_x_check(WORK_Other* ewk) {
     s16 pos_x_work;
     s16 work2;
@@ -87,13 +113,7 @@ s32 range_x_check(WORK_Other* ewk) {
         work3 = pos_x_work + 193;
     }
 
-    if (work2 > ewk->wu.xyz[0].disp.pos) {
-        return 0;
-    } else if (ewk->wu.xyz[0].disp.pos > work3) {
-        return 0;
-    }
-
-    return 1;
+    return check_pos_in_range_greater(ewk->wu.xyz[0].disp.pos, work2, work3);
 }
 
 s32 range_x_check3(WORK_Other* ewk, s16 optional_range) {
@@ -101,22 +121,12 @@ s32 range_x_check3(WORK_Other* ewk, s16 optional_range) {
     s16 work2;
     s16 work3;
 
-    if (bg_w.chase_flag & 0xF) {
-        pos_x_work = bg_w.bgw[ewk->wu.my_family - 1].chase_xy[0].disp.pos;
-    } else {
-        pos_x_work = bg_w.bgw[ewk->wu.my_family - 1].wxy[0].disp.pos;
-    }
+    pos_x_work = _chase_pos(ewk, 0);
 
     work2 = pos_x_work - 192 - optional_range;
     work3 = 192 + pos_x_work + optional_range;
 
-    if (work2 > ewk->wu.xyz[0].disp.pos) {
-        return 0;
-    } else if (ewk->wu.xyz[0].disp.pos > work3) {
-        return 0;
-    }
-
-    return 1;
+    return check_pos_in_range_greater(ewk->wu.xyz[0].disp.pos, work2, work3);
 }
 
 s32 range_y_check(WORK_Other* ewk) {
@@ -133,13 +143,7 @@ s32 range_y_check(WORK_Other* ewk) {
     work2 = pos_y_work + 256;
     work3 = pos_y_work - 32;
 
-    if (work2 < ewk->wu.xyz[1].disp.pos) {
-        return 0;
-    } else if (work3 > ewk->wu.xyz[1].disp.pos) {
-        return 0;
-    }
-
-    return 1;
+    return check_pos_in_range_less(ewk->wu.xyz[1].disp.pos, work2, work3);
 }
 
 void add_x_sub(WORK* wk) {
@@ -381,50 +385,53 @@ void win_lose_work_clear() {
     win_free[1] = 0;
 }
 
-void cal_bg_speed_data_x(s16 bg_num, s16 tm, s16 unk) {
-    MotionState ms;
-
-    bg_w.bgw[bg_num].chase_xy[0].disp.low = 0;
-    ms.timer = tm;
-    ms.timer2 = ((ms.timer * (ms.timer - 1)) / 2) + ms.timer;
-    ms.x.ps.h = chase_x - bg_w.bgw[bg_num].chase_xy[0].disp.pos;
-    ms.x.ps.l = 0;
-
-    if (!ms.timer) {
-        ms.amx = 0;
-        ms.dlx = 0;
-        ms.spx = 0;
-    } else {
-        ms.amx = ms.x.pl % ms.timer2;
-        ms.spx = ms.dlx = ms.x.pl / ms.timer2;
+static void set_ms_zero(MotionState *ms, s16 index) {
+    ms->amx = 0;
+    ms->dlx = 0;
+    ms->spx = 0;
+    if (index) {
+        ms->amy = 0;
+        ms->dly = 0;
+        ms->spy = 0;
     }
+}
 
-    bg_mvxy.a[0].sp = ms.spx;
-    bg_mvxy.d[0].sp = ms.dlx;
-    bg_w.bgw[bg_num].chase_xy[0].cal += ms.amx;
-    bg_mvxy.kop[0] = 0;
+static void calc_ms_nonzero(MotionState *ms, s16 index) {
+    ms->amx = ms->x.pl % ms->timer2;
+    ms->spx = ms->dlx = ms->x.pl / ms->timer2;
+    if (index) {
+        ms->amy = ms->x.pl % ms->timer2;
+        ms->spy = ms->dly = ms->x.pl / ms->timer2;
+    }
+}
+
+static void cal_bg_speed_data_calc(s16 index, s16 chase_val, s16 bg_num, s16 tm);
+
+void cal_bg_speed_data_x(s16 bg_num, s16 tm, s16 unk) {
+    cal_bg_speed_data_calc(0, chase_x, bg_num, tm);
 }
 
 void cal_bg_speed_data_y(s16 bg_num, s16 tm, s16 unk) {
+    cal_bg_speed_data_calc(1, chase_y, bg_num, tm);
+}
+
+static void cal_bg_speed_data_calc(s16 index, s16 chase_val, s16 bg_num, s16 tm) {
     MotionState ms;
 
-    bg_w.bgw[bg_num].chase_xy[1].disp.low = 0;
+    bg_w.bgw[bg_num].chase_xy[index].disp.low = 0;
     ms.timer = tm;
     ms.timer2 = ((ms.timer * (ms.timer - 1)) / 2) + ms.timer;
-    ms.y.ps.h = chase_y - bg_w.bgw[bg_num].chase_xy[1].disp.pos;
-    ms.y.ps.l = 0;
+    ms.x.ps.h = chase_val - bg_w.bgw[bg_num].chase_xy[index].disp.pos;
+    ms.x.ps.l = 0;
 
     if (!ms.timer) {
-        ms.amy = 0;
-        ms.dly = 0;
-        ms.spy = 0;
+        set_ms_zero(&ms, index);
     } else {
-        ms.amy = ms.y.pl % ms.timer2;
-        ms.spy = ms.dly = ms.y.pl / ms.timer2;
+        calc_ms_nonzero(&ms, index);
     }
 
-    bg_mvxy.a[1].sp = ms.spy;
-    bg_mvxy.d[1].sp = ms.dly;
-    bg_w.bgw[bg_num].chase_xy[1].cal += ms.amy;
-    bg_mvxy.kop[1] = 0;
+    bg_mvxy.a[index].sp = ms.spx;
+    bg_mvxy.d[index].sp = ms.dlx;
+    bg_w.bgw[bg_num].chase_xy[index].cal += ms.amx;
+    bg_mvxy.kop[index] = 0;
 }

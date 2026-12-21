@@ -71,11 +71,14 @@ s16 Setup_Face_X();
 s16 Setup_Face_Y();
 void Face_Control();
 void Face_1st();
+static bool process_face_mv_initial(void);
 void Face_2nd();
 void Face_3rd();
 void Face_4th();
 void Move_Face_BG();
 void OBJ_Control();
+static void sel_pl_setup_obj_aborigine(void);
+static void sel_pl_setup_obj_battle(void);
 void OBJ_1st();
 void OBJ_2nd();
 void OBJ_3rd();
@@ -123,11 +126,23 @@ void Handicap_3();
 void Handicap_4();
 void Handicap_Vital_Select(s16 PL_id);
 u16 Handicap_Vital_Move_Sub(u16 sw, s16 PL_id);
+static void handicap_add(s16 PL_id);
+static void handicap_sub(s16 PL_id);
+static bool handicap_dispatch_0(u16 sw);
+static bool handicap_dispatch_1(u16 sw);
+static bool handicap_call_direction(u16 sw, s16 PL_id);
 void Handicap_Stage_Select(s16 PL_id);
 void Handicap_Stage_Move_Sub(u16 sw);
 void Correct_Control_Time(s16 PL_id);
 s32 Check_Boss(s16 PL_id);
 u8 Setup_Battle_Country();
+
+static void sel_arts_attack_menu(s16 PL_id);
+static s32 sel_arts_plate_check(s16 PL_id);
+static void sel_arts_move_submenu(s16 PL_id, s8 mode, s8 delta);
+static s32 sel_arts_available(s16 PL_id);
+static void Sel_PL_Sub_Handle_Cursor(s16 PL_id, u16 sw);
+static void Sel_PL_Sub_Handle_Selection(s16 PL_id, u16 sw);
 
 u8 SEL_PL_X;
 s16 Play_Type_1st;
@@ -161,6 +176,39 @@ s16 Select_Player() {
     return SEL_PL_X;
 }
 
+static void sel_pl_switch_work_case_0(void) {
+    if (Champion) {
+        p1sw_0 = 0;
+    } else {
+        p2sw_0 = 0;
+    }
+}
+
+static void sel_pl_switch_work_case_1(void) {
+    S_No[3]++;
+    Default_Training_Data(0);
+    Record_Data_Tr = 0;
+    Training_Disp_Work_Clear();
+    Menu_Cursor_X[0] = 0;
+    Training_Cursor = 0;
+
+    if (Champion) {
+        p1sw_0 = p2sw_0;
+        p1sw_1 = p2sw_0;
+    } else {
+        p2sw_0 = p1sw_0;
+        p2sw_1 = p1sw_0;
+    }
+}
+
+static void sel_pl_switch_work_case_2(void) {
+    if (Champion) {
+        p1sw_0 = p2sw_0;
+    } else {
+        p2sw_0 = p1sw_0;
+    }
+}
+
 void Switch_Work() {
     if (Mode_Type != MODE_NORMAL_TRAINING && Mode_Type != MODE_PARRY_TRAINING) {
         return;
@@ -168,39 +216,15 @@ void Switch_Work() {
 
     switch (S_No[3]) {
     case 0:
-        if (Champion) {
-            p1sw_0 = 0;
-        } else {
-            p2sw_0 = 0;
-        }
-
+        sel_pl_switch_work_case_0();
         break;
 
     case 1:
-        S_No[3]++;
-        Default_Training_Data(0);
-        Record_Data_Tr = 0;
-        Training_Disp_Work_Clear();
-        Menu_Cursor_X[0] = 0;
-        Training_Cursor = 0;
-
-        if (Champion) {
-            p1sw_0 = p2sw_0;
-            p1sw_1 = p2sw_0;
-        } else {
-            p2sw_0 = p1sw_0;
-            p2sw_1 = p1sw_0;
-        }
-
+        sel_pl_switch_work_case_1();
         break;
 
     case 2:
-        if (Champion) {
-            p1sw_0 = p2sw_0;
-        } else {
-            p2sw_0 = p1sw_0;
-        }
-
+        sel_pl_switch_work_case_2();
         break;
     }
 }
@@ -466,7 +490,7 @@ void Face_1st() {
     }
 }
 
-void Face_2nd() {
+static bool process_face_mv_initial(void) {
     if (Select_Status[0] == 3 && Face_MV_Request == 0) {
         Face_No[0] = 3;
         Face_MV_Time = 1;
@@ -475,12 +499,20 @@ void Face_2nd() {
             Face_MV_Request = 2;
             bg_mvxy.a[0].sp = -0x90000;
             bg_mvxy.d[0].sp = -0x8000;
-            return;
+            return true;
         }
 
         Face_MV_Request = 1;
         bg_mvxy.a[0].sp = 0x90000;
         bg_mvxy.d[0].sp = 0x8000;
+        return true;
+    }
+
+    return false;
+}
+
+void Face_2nd() {
+    if (process_face_mv_initial()) {
         return;
     }
 
@@ -552,50 +584,47 @@ void OBJ_Control() {
     OBJ_Jmp_Tbl[SO_No[0]]();
 }
 
-void OBJ_1st() {
-    Setup_EFF69();
+static void sel_pl_setup_obj_aborigine(void) {
+    SO_No[0] = 1;
+    effect_38_init(Aborigine, Aborigine + 11, 127, 0, 2);
+    Order[Aborigine + 11] = 1;
+    Order_Timer[Aborigine + 11] = 35;
+    effect_52_init(Aborigine, 37);
+    Order[37] = 1;
+    Order_Timer[37] = 30;
+    Order_Dir[37] = 0;
+    effect_K6_init(Aborigine, Aborigine + 31, 31, 2);
+    Order[Aborigine + 31] = 1;
+    Order_Timer[Aborigine + 31] = 35;
+    Order_Dir[Aborigine + 31] = 0;
+    effect_K6_init(Aborigine, Aborigine + 25, 25, 2);
+    Order[Aborigine + 25] = 1;
+    Order_Timer[Aborigine + 25] = 35;
+    Order_Dir[Aborigine + 25] = 0;
+    Order[0] = 1;
+    Order_Timer[0] = 40;
+    Order_Dir[0] = 4;
+    Order[1] = 1;
+    Order_Timer[1] = 45;
+    Order_Dir[1] = 4;
+    Order[3] = 1;
+    Order_Timer[3] = 45;
+    Order_Dir[3] = 4;
+    effect_39_init(Aborigine, Aborigine + 13, 127, 2, 1);
+    Order[Aborigine + 13] = 1;
+    Order_Timer[Aborigine + 13] = 35;
+    Order_Dir[Aborigine + 13] = 0;
+    effect_42_init(5);
+    Order[5] = 1;
+    Order_Timer[5] = 45;
+    Order_Dir[5] = 4;
+    effect_42_init(6);
+    Order[6] = 1;
+    Order_Timer[6] = 45;
+    Order_Dir[6] = 4;
+}
 
-    if (Select_Status[0] != 3) {
-        SO_No[0] = 1;
-        effect_38_init(Aborigine, Aborigine + 11, 127, 0, 2);
-        Order[Aborigine + 11] = 1;
-        Order_Timer[Aborigine + 11] = 35;
-        effect_52_init(Aborigine, 37);
-        Order[37] = 1;
-        Order_Timer[37] = 30;
-        Order_Dir[37] = 0;
-        effect_K6_init(Aborigine, Aborigine + 31, 31, 2);
-        Order[Aborigine + 31] = 1;
-        Order_Timer[Aborigine + 31] = 35;
-        Order_Dir[Aborigine + 31] = 0;
-        effect_K6_init(Aborigine, Aborigine + 25, 25, 2);
-        Order[Aborigine + 25] = 1;
-        Order_Timer[Aborigine + 25] = 35;
-        Order_Dir[Aborigine + 25] = 0;
-        Order[0] = 1;
-        Order_Timer[0] = 40;
-        Order_Dir[0] = 4;
-        Order[1] = 1;
-        Order_Timer[1] = 45;
-        Order_Dir[1] = 4;
-        Order[3] = 1;
-        Order_Timer[3] = 45;
-        Order_Dir[3] = 4;
-        effect_39_init(Aborigine, Aborigine + 13, 127, 2, 1);
-        Order[Aborigine + 13] = 1;
-        Order_Timer[Aborigine + 13] = 35;
-        Order_Dir[Aborigine + 13] = 0;
-        effect_42_init(5);
-        Order[5] = 1;
-        Order_Timer[5] = 45;
-        Order_Dir[5] = 4;
-        effect_42_init(6);
-        Order[6] = 1;
-        Order_Timer[6] = 45;
-        Order_Dir[6] = 4;
-        return;
-    }
-
+static void sel_pl_setup_obj_battle(void) {
     SO_No[0] = 2;
     effect_75_init(42, 3, 2);
     Order[42] = 3;
@@ -644,6 +673,17 @@ void OBJ_1st() {
     effect_42_init(8);
     Order[8] = 0;
     Order_Timer[8] = 86;
+}
+
+void OBJ_1st() {
+    Setup_EFF69();
+
+    if (Select_Status[0] != 3) {
+        sel_pl_setup_obj_aborigine();
+        return;
+    }
+
+    sel_pl_setup_obj_battle();
 }
 
 void OBJ_2nd() {
@@ -790,39 +830,43 @@ void PL_Sel_1st() {
     }
 }
 
-void PL_Sel_2nd() {
+static void handle_sa_check(void) {
     s16 ret;
     s16 ret2;
 
+    if (!Sel_PL_Complete[ID2]) {
+        return;
+    }
+
+    ret = check_use_all_SA();
+    ret2 = check_without_SA();
+    ret |= ret2;
+
+    if (ret != 0 || My_char[ID2] == 0) {
+        SP_No[ID2][3]++;
+        Cursor_Timer[ID2] = 40;
+        Go_Away_Red_Lines();
+
+        if (Mode_Type == MODE_NORMAL_TRAINING || Mode_Type == MODE_PARRY_TRAINING) {
+            S_No[3] = 1;
+            return;
+        }
+
+        return;
+    }
+
+    SP_No[ID2][1]++;
+    Setup_Plates(ID2, 1);
+    effect_50_init(ID2, 1, 0);
+    effect_50_init(ID2, 1, 1);
+    effect_50_init(ID2, 2, 0);
+    effect_50_init(ID2, 2, 1);
+}
+
+void PL_Sel_2nd() {
     switch (SP_No[ID2][3]) {
     case 0:
-        if (!Sel_PL_Complete[ID2]) {
-            break;
-        }
-
-        ret = check_use_all_SA();
-        ret2 = check_without_SA();
-        ret |= ret2;
-
-        if (ret != 0 || My_char[ID2] == 0) {
-            SP_No[ID2][3]++;
-            Cursor_Timer[ID2] = 40;
-            Go_Away_Red_Lines();
-
-            if (Mode_Type == MODE_NORMAL_TRAINING || Mode_Type == MODE_PARRY_TRAINING) {
-                S_No[3] = 1;
-                break;
-            }
-
-            break;
-        }
-
-        SP_No[ID2][1]++;
-        Setup_Plates(ID2, 1);
-        effect_50_init(ID2, 1, 0);
-        effect_50_init(ID2, 1, 1);
-        effect_50_init(ID2, 2, 0);
-        effect_50_init(ID2, 2, 1);
+        handle_sa_check();
         break;
 
     case 1:
@@ -932,6 +976,41 @@ void Sel_PL_2nd() {
     }
 }
 
+static void Sel_PL_3rd_Init(s16 id) {
+#if DEBUG
+    if (debug_config.character_override[0]) {
+        My_char[0] = debug_config.character_override[0] - 1;
+    }
+
+    if (debug_config.character_override[1]) {
+        My_char[1] = debug_config.character_override[1] - 1;
+    }
+#endif
+
+    Push_LDREQ_Queue_Player(id, My_char[id]);
+    SP_No[id][0]++;
+    Stop_Cursor[id] = 1;
+    Auto_No[id] = 0;
+    paring_ctr_vs[0][id] = 0;
+    paring_ctr_vs[1][id] = 0;
+
+    if (Continue_Coin[id] == 0) {
+        Clear_Break_Com(id);
+        grade_check_work_1st_init(id, 0);
+        grade_check_work_1st_init(id, 1);
+        Initialize_EM_Candidate(id);
+        Best_Grade[id] = -1;
+        Result_Timer[id] = 180;
+        Request_Disp_Rank[id][0] = -1;
+        Request_Disp_Rank[id][1] = -1;
+        Request_Disp_Rank[id][2] = -1;
+        Request_Disp_Rank[id][3] = -1;
+        return;
+    }
+
+    Check_Same_CPU(ID);
+}
+
 void Sel_PL_3rd() {
     if (Stop_Cursor[ID] != 0 || Face_Move != 0) {
         return;
@@ -953,39 +1032,11 @@ void Sel_PL_3rd() {
         return;
     }
 
-#if DEBUG
-    if (debug_config.character_override[0]) {
-        My_char[0] = debug_config.character_override[0] - 1;
-    }
-
-    if (debug_config.character_override[1]) {
-        My_char[1] = debug_config.character_override[1] - 1;
-    }
-#endif
-
-    Push_LDREQ_Queue_Player(ID, My_char[ID]);
-    SP_No[ID][0]++;
-    Stop_Cursor[ID] = 1;
-    Auto_No[ID] = 0;
-    paring_ctr_vs[0][ID] = 0;
-    paring_ctr_vs[1][ID] = 0;
-
-    if (Continue_Coin[ID] == 0) {
-        Clear_Break_Com(ID);
-        grade_check_work_1st_init(ID, 0);
-        grade_check_work_1st_init(ID, 1);
-        Initialize_EM_Candidate(ID);
-        Best_Grade[ID] = -1;
-        Result_Timer[ID] = 180;
-        Request_Disp_Rank[ID][0] = -1;
-        Request_Disp_Rank[ID][1] = -1;
-        Request_Disp_Rank[ID][2] = -1;
-        Request_Disp_Rank[ID][3] = -1;
-        return;
-    }
-
-    Check_Same_CPU(ID);
+    Sel_PL_3rd_Init(ID);
 }
+
+static u16 deley_shoot_case_0(u16 sw, u16 lever, s16 PL_id);
+static u16 deley_shoot_case_1(u16 sw, u16 lever, s16 PL_id);
 
 u16 Deley_Shot_Sub(s16 PL_id) {
     u16 sw;
@@ -1002,10 +1053,16 @@ u16 Deley_Shot_Sub(s16 PL_id) {
 
     switch (Deley_Shot_No[PL_id]) {
     case 0:
-        if (!(sw & SWK_ATTACKS)) {
-            break;
-        }
+        return deley_shoot_case_0(sw, lever, PL_id);
+    case 1:
+        return deley_shoot_case_1(sw, lever, PL_id);
+    }
 
+    return lever;
+}
+
+static u16 deley_shoot_case_0(u16 sw, u16 lever, s16 PL_id) {
+    if (sw & SWK_ATTACKS) {
         if (sw == (SWK_WEST | SWK_RIGHT_SHOULDER | SWK_EAST)) {
             return lever | (SWK_WEST | SWK_RIGHT_SHOULDER | SWK_EAST);
         }
@@ -1017,24 +1074,37 @@ u16 Deley_Shot_Sub(s16 PL_id) {
         Color7[PL_id] = sw;
         Deley_Shot_No[PL_id] = 1;
         Deley_Shot_Timer[PL_id] = 3;
-
-        break;
-
-    case 1:
-        Color7[PL_id] |= sw;
-
-        if ((Deley_Shot_Timer[PL_id] -= 1) == 0) {
-            return lever | Color7[PL_id];
-        }
-
-        if (Color7[PL_id] == (SWK_WEST | SWK_RIGHT_SHOULDER | SWK_EAST)) {
-            return lever | (SWK_WEST | SWK_RIGHT_SHOULDER | SWK_EAST);
-        }
-
-        break;
     }
 
     return lever;
+}
+
+static u16 deley_shoot_case_1(u16 sw, u16 lever, s16 PL_id) {
+    Color7[PL_id] |= sw;
+
+    if ((Deley_Shot_Timer[PL_id] -= 1) == 0) {
+        return lever | Color7[PL_id];
+    }
+
+    if (Color7[PL_id] == (SWK_WEST | SWK_RIGHT_SHOULDER | SWK_EAST)) {
+        return lever | (SWK_WEST | SWK_RIGHT_SHOULDER | SWK_EAST);
+    }
+
+    return lever;
+}
+
+static void Sel_Arts_Select_Call(void) {
+    if (Demo_Flag == 0) {
+        if (ID) {
+            Sel_Arts_Sub(1, Check_Demo_Data(1), 0);
+        } else {
+            Sel_Arts_Sub(0, Check_Demo_Data(0), 0);
+        }
+    } else if (ID) {
+        Sel_Arts_Sub(1, ~p2sw_1 & p2sw_0, p2sw_0);
+    } else {
+        Sel_Arts_Sub(0, ~p1sw_1 & p1sw_0, p1sw_0);
+    }
 }
 
 void Sel_PL_4th() {
@@ -1049,17 +1119,7 @@ void Sel_PL_5th() {
         return;
     }
 
-    if (Demo_Flag == 0) {
-        if (ID) {
-            Sel_Arts_Sub(1, Check_Demo_Data(1), 0);
-        } else {
-            Sel_Arts_Sub(0, Check_Demo_Data(0), 0);
-        }
-    } else if (ID) {
-        Sel_Arts_Sub(1, ~p2sw_1 & p2sw_0, p2sw_0);
-    } else {
-        Sel_Arts_Sub(0, ~p1sw_1 & p1sw_0, p1sw_0);
-    }
+    Sel_Arts_Select_Call();
 
     if (!Sel_Arts_Complete[ID]) {
         return;
@@ -1117,6 +1177,16 @@ void Sel_PL_Sub(s16 PL_id, u16 sw) {
         Auto_Repeat_Sub(PL_id);
     }
 
+    Sel_PL_Sub_Handle_Cursor(PL_id, sw);
+
+    if (Cursor_Move[PL_id]) {
+        Sound_SE(ID + 96);
+    }
+
+    Sel_PL_Sub_Handle_Selection(PL_id, sw);
+}
+
+static void Sel_PL_Sub_Handle_Cursor(s16 PL_id, u16 sw) {
     if ((Cursor_Timer[PL_id] -= 1) == 0) {
         Cursor_Timer[PL_id] = 1;
 
@@ -1134,11 +1204,9 @@ void Sel_PL_Sub(s16 PL_id, u16 sw) {
             Sel_PL_Sub_CD(PL_id);
         }
     }
+}
 
-    if (Cursor_Move[PL_id]) {
-        Sound_SE(ID + 96);
-    }
-
+static void Sel_PL_Sub_Handle_Selection(s16 PL_id, u16 sw) {
     if (!(sw & SWK_ATTACKS)) {
         return;
     }
@@ -1199,6 +1267,34 @@ void Sel_PL_Sub_CR(s16 PL_id) {
     } while (!permission_player[Present_Mode].ok[Face_Cursor_Data[Cursor_Y[PL_id]][Cursor_X[PL_id]]]);
 }
 
+static void Sel_PL_Sub_CL_Move_Cursor(s16 PL_id) {
+    Cursor_Y[PL_id]--;
+
+    switch (Cursor_X[PL_id]) {
+    case 0:
+        if (Cursor_Y[PL_id] <= 0) {
+            Cursor_Y[PL_id] = 1;
+            Cursor_X[PL_id] = 6;
+        }
+        break;
+
+    case 1:
+        if (Cursor_Y[PL_id] < 0) {
+            Cursor_Y[PL_id] = 2;
+            Cursor_X[PL_id] = 0;
+        }
+        break;
+
+    default:
+        if (Cursor_Y[PL_id] < 0) {
+            Cursor_Y[PL_id] = 2;
+            Cursor_X[PL_id]--;
+        }
+
+        break;
+    }
+}
+
 void Sel_PL_Sub_CL(s16 PL_id) {
     if (Cursor_X[PL_id] == 7) {
         return;
@@ -1207,31 +1303,7 @@ void Sel_PL_Sub_CL(s16 PL_id) {
     Cursor_Move[PL_id] = 1;
 
     do {
-        Cursor_Y[PL_id]--;
-
-        switch (Cursor_X[PL_id]) {
-        case 0:
-            if (Cursor_Y[PL_id] <= 0) {
-                Cursor_Y[PL_id] = 1;
-                Cursor_X[PL_id] = 6;
-            }
-            break;
-
-        case 1:
-            if (Cursor_Y[PL_id] < 0) {
-                Cursor_Y[PL_id] = 2;
-                Cursor_X[PL_id] = 0;
-            }
-            break;
-
-        default:
-            if (Cursor_Y[PL_id] < 0) {
-                Cursor_Y[PL_id] = 2;
-                Cursor_X[PL_id]--;
-            }
-
-            break;
-        }
+        Sel_PL_Sub_CL_Move_Cursor(PL_id);
     } while (!permission_player[Present_Mode].ok[Face_Cursor_Data[Cursor_Y[PL_id]][Cursor_X[PL_id]]]);
 }
 
@@ -1297,6 +1369,81 @@ void Sel_PL_Sub_CD(s16 PL_id) {
     } while (!permission_player[Present_Mode].ok[Face_Cursor_Data[Cursor_Y[PL_id]][Cursor_X[PL_id]]]);
 }
 
+static void set_case0_auto(s16 PL_id, u16 dir_val) {
+    Auto_No[PL_id] = 1;
+    Auto_Cursor[PL_id] = dir_val;
+    Auto_Timer[PL_id] = Repeat_Time_Data[0];
+    Auto_Index[PL_id] = 1;
+}
+
+static void handle_case1_repeat(u16 sw, s16 PL_id) {
+    Auto_Timer[PL_id] = Repeat_Time_Data[Auto_Index[PL_id]];
+    Auto_Index[PL_id]++;
+
+    if ((Auto_Index[PL_id]) > 2) {
+        Auto_Index[PL_id] = 2;
+    }
+
+    if (sw & SWK_RIGHT) {
+        Sel_PL_Sub_CR(PL_id);
+    }
+
+    if (sw & SWK_LEFT) {
+        Sel_PL_Sub_CL(PL_id);
+    }
+
+    if (sw & SWK_UP) {
+        Sel_PL_Sub_CU(PL_id);
+    }
+
+    if (sw & SWK_DOWN) {
+        Sel_PL_Sub_CD(PL_id);
+    }
+}
+
+static void handle_case0_dir_input(u16 sw, s16 PL_id) {
+    if (sw & SWK_RIGHT) {
+        set_case0_auto(PL_id, 8);
+        return;
+    }
+
+    if (sw & SWK_LEFT) {
+        set_case0_auto(PL_id, 4);
+        return;
+    }
+
+    if (sw & SWK_UP) {
+        set_case0_auto(PL_id, 1);
+        return;
+    }
+
+    if (sw & SWK_DOWN) {
+        set_case0_auto(PL_id, 2);
+    }
+}
+
+static bool process_case1_tick(u16 sw, s16 PL_id) {
+    if (sw != Auto_Cursor[PL_id]) {
+        Auto_No[PL_id] = 0;
+        return false;
+    }
+
+    if (Auto_Timer[PL_id] -= 1) {
+        return false;
+    }
+
+    Auto_Timer[PL_id] = Repeat_Time_Data[Auto_Index[PL_id]];
+    Auto_Index[PL_id]++;
+
+    if ((Auto_Index[PL_id]) > 2) {
+        Auto_Index[PL_id] = 2;
+    }
+
+    handle_case1_repeat(sw, PL_id);
+
+    return true;
+}
+
 void Auto_Repeat_Sub(s16 PL_id) {
     u16 sw;
 
@@ -1318,74 +1465,53 @@ void Auto_Repeat_Sub(s16 PL_id) {
 
     switch (Auto_No[PL_id]) {
     case 0:
-        if (sw & SWK_RIGHT) {
-            Auto_No[PL_id] = 1;
-            Auto_Cursor[PL_id] = 8;
-            Auto_Timer[PL_id] = Repeat_Time_Data[0];
-            Auto_Index[PL_id] = 1;
-            break;
-        }
-
-        if (sw & SWK_LEFT) {
-            Auto_No[PL_id] = 1;
-            Auto_Cursor[PL_id] = 4;
-            Auto_Timer[PL_id] = Repeat_Time_Data[0];
-            Auto_Index[PL_id] = 1;
-            break;
-        }
-
-        if (sw & SWK_UP) {
-            Auto_No[PL_id] = 1;
-            Auto_Cursor[PL_id] = 1;
-            Auto_Timer[PL_id] = Repeat_Time_Data[0];
-            Auto_Index[PL_id] = 1;
-            break;
-        }
-
-        if (sw & SWK_DOWN) {
-            Auto_No[PL_id] = 1;
-            Auto_Cursor[PL_id] = 2;
-            Auto_Timer[PL_id] = Repeat_Time_Data[0];
-            Auto_Index[PL_id] = 1;
-        }
-
+        handle_case0_dir_input(sw, PL_id);
         break;
 
     case 1:
-        if (sw != Auto_Cursor[PL_id]) {
-            Auto_No[PL_id] = 0;
-            break;
-        }
+        process_case1_tick(sw, PL_id);
+        break;
+    }
+}
 
+static void auto_repeat_wife_init_up_down(s16 PL_id, u16 sw) {
+    if (sw & SWK_UP) {
+        Auto_No[PL_id] = 1;
+        Auto_Cursor[PL_id] = 1;
+        Auto_Timer[PL_id] = Repeat_Time_Data_Wife[0];
+        Auto_Index[PL_id] = 1;
+    } else if (sw & SWK_DOWN) {
+        Auto_No[PL_id] = 1;
+        Auto_Cursor[PL_id] = 2;
+        Auto_Timer[PL_id] = Repeat_Time_Data_Wife[0];
+        Auto_Index[PL_id] = 1;
+    }
+}
+
+static u16 auto_repeat_wife_case1_helper(s16 PL_id, u16 sw) {
+    sw &= Auto_Cursor[PL_id];
+
+    if (sw) {
         if (Auto_Timer[PL_id] -= 1) {
-            break;
+            return 0;
         }
 
-        Auto_Timer[PL_id] = Repeat_Time_Data[Auto_Index[PL_id]];
-        Auto_Index[PL_id]++;
+        Auto_Timer[PL_id] = Repeat_Time_Data_Wife[Auto_Index[PL_id]++];
 
-        if ((Auto_Index[PL_id]) > 2) {
+        if (Auto_Index[PL_id] > 2) {
             Auto_Index[PL_id] = 2;
         }
 
-        if (sw & SWK_RIGHT) {
-            Sel_PL_Sub_CR(PL_id);
-        }
-
-        if (sw & SWK_LEFT) {
-            Sel_PL_Sub_CL(PL_id);
-        }
-
         if (sw & SWK_UP) {
-            Sel_PL_Sub_CU(PL_id);
+            return SWK_UP;
         }
 
         if (sw & SWK_DOWN) {
-            Sel_PL_Sub_CD(PL_id);
+            return SWK_DOWN;
         }
-
-        break;
     }
+
+    return 0;
 }
 
 u16 Auto_Repeat_Sub_Wife(s16 PL_id) {
@@ -1403,43 +1529,14 @@ u16 Auto_Repeat_Sub_Wife(s16 PL_id) {
 
     switch (Auto_No[PL_id]) {
     case 0:
-        if (sw & SWK_UP) {
-            Auto_No[PL_id] = 1;
-            Auto_Cursor[PL_id] = 1;
-            Auto_Timer[PL_id] = Repeat_Time_Data_Wife[0];
-            Auto_Index[PL_id] = 1;
-        } else if (sw & SWK_DOWN) {
-            Auto_No[PL_id] = 1;
-            Auto_Cursor[PL_id] = 2;
-            Auto_Timer[PL_id] = Repeat_Time_Data_Wife[0];
-            Auto_Index[PL_id] = 1;
-        }
-
+        auto_repeat_wife_init_up_down(PL_id, sw);
         break;
 
     case 1:
-        sw &= Auto_Cursor[PL_id];
+        sw = auto_repeat_wife_case1_helper(PL_id, sw);
 
         if (sw) {
-            if (Auto_Timer[PL_id] -= 1) {
-                break;
-            }
-
-            Auto_Timer[PL_id] = Repeat_Time_Data_Wife[Auto_Index[PL_id]++];
-
-            if (Auto_Index[PL_id] > 2) {
-                Auto_Index[PL_id] = 2;
-            }
-
-            if (sw & SWK_UP) {
-                return SWK_UP;
-            }
-
-            if (sw & SWK_DOWN) {
-                return SWK_DOWN;
-            }
-
-            break;
+            return sw;
         }
 
         Auto_No[PL_id] = 0;
@@ -1449,22 +1546,69 @@ u16 Auto_Repeat_Sub_Wife(s16 PL_id) {
     return 0;
 }
 
+static void sel_arts_attack_menu(s16 PL_id) {
+    Stop_Cursor[ID] = 1;
+    Slide_Type = PL_id;
+    Sel_Arts_Complete[PL_id] = 1;
+    Last_Super_Arts[PL_id] = Super_Arts[PL_id] = Arts_Y[PL_id];
+    Sound_SE(ID + 98);
+    Sound_SE(*Free_Ptr[PL_id]++);
+    Setup_ID();
+
+    if (Used_char[PL_id] != My_char[PL_id]) {
+        Last_Player_id = PL_id;
+    }
+
+    Used_char[PL_id] = My_char[PL_id];
+}
+
+static s32 sel_arts_plate_check(s16 PL_id) {
+    if (Plate_Disposal_No[PL_id][0] != 0) {
+        return 1;
+    }
+    if (Plate_Disposal_No[PL_id][1] != 0) {
+        return 1;
+    }
+    if (Plate_Disposal_No[PL_id][2] != 0) {
+        return 1;
+    }
+    return 0;
+}
+
+static void sel_arts_move_submenu(s16 PL_id, s8 mode, s8 delta) {
+    Sound_SE(ID + 96);
+    Moving_Plate[PL_id] = mode;
+    Moving_Plate_Counter[PL_id] = 3;
+    OK_Priority[PL_id] = 0;
+
+    Arts_Y[PL_id] += delta;
+    if (delta > 0 && Arts_Y[PL_id] > 2) {
+        Arts_Y[PL_id] = 0;
+    } else if (delta < 0 && Arts_Y[PL_id] < 0) {
+        Arts_Y[PL_id] = 2;
+    }
+}
+
+static s32 sel_arts_available(s16 PL_id) {
+    if (Sel_Arts_Complete[PL_id]) {
+        return 0;
+    }
+    if (Moving_Plate_Counter[PL_id]) {
+        return 0;
+    }
+    if (Moving_Plate[PL_id]) {
+        return 0;
+    }
+    if (sel_arts_plate_check(PL_id)) {
+        return 0;
+    }
+    return 1;
+}
+
 void Sel_Arts_Sub(s16 PL_id, u16 sw, u16 /* unused */) {
     u16 lever_sw;
 
-    if (Sel_Arts_Complete[PL_id]) {
-        return;
-    }
-
-    if (Moving_Plate_Counter[PL_id]) {
-        return;
-    }
-
-    if (Moving_Plate[PL_id]) {
-        return;
-    }
-
-    if (Plate_Disposal_No[PL_id][0] != 0 || Plate_Disposal_No[PL_id][1] != 0 || Plate_Disposal_No[PL_id][2] != 0) {
+    if (!sel_arts_available(PL_id)) {
         return;
     }
 
@@ -1479,41 +1623,15 @@ void Sel_Arts_Sub(s16 PL_id, u16 sw, u16 /* unused */) {
     }
 
     if (sw & SWK_DOWN) {
-        Sound_SE(ID + 96);
-        Moving_Plate[PL_id] = 2;
-        Moving_Plate_Counter[PL_id] = 3;
-        OK_Priority[PL_id] = 0;
-
-        if ((Arts_Y[PL_id] += 1) > 2) {
-            Arts_Y[PL_id] = 0;
-        }
+        sel_arts_move_submenu(PL_id, 2, 1);
     }
 
     if (sw & SWK_UP) {
-        Sound_SE(ID + 96);
-        Moving_Plate[PL_id] = 1;
-        Moving_Plate_Counter[PL_id] = 3;
-        OK_Priority[PL_id] = 0;
-
-        if ((Arts_Y[PL_id] -= 1) < 0) {
-            Arts_Y[PL_id] = 2;
-        }
+        sel_arts_move_submenu(PL_id, 1, -1);
     }
 
     if (sw & SWK_ATTACKS) {
-        Stop_Cursor[ID] = 1;
-        Slide_Type = PL_id;
-        Sel_Arts_Complete[PL_id] = 1;
-        Last_Super_Arts[PL_id] = Super_Arts[PL_id] = Arts_Y[PL_id];
-        Sound_SE(ID + 98);
-        Sound_SE(*Free_Ptr[PL_id]++);
-        Setup_ID();
-
-        if (Used_char[PL_id] != My_char[PL_id]) {
-            Last_Player_id = PL_id;
-        }
-
-        Used_char[PL_id] = My_char[PL_id];
+        sel_arts_attack_menu(PL_id);
     }
 }
 
@@ -1869,49 +1987,45 @@ void Handicap_Vital_Select(s16 PL_id) {
     Handicap_Vital_Move_Sub(IO_Result, PL_id);
 }
 
-u16 Handicap_Vital_Move_Sub(u16 sw, s16 PL_id) {
-    if (PL_id == 0) {
-        switch (sw) {
-        case SWK_LEFT:
-            if ((Vital_Handicap[Present_Mode][PL_id] += 1) > 7) {
-                Vital_Handicap[Present_Mode][PL_id] = 7;
-            } else {
-                SE_dir_cursor_move();
-            }
-
-            return SWK_LEFT;
-
-        case SWK_RIGHT:
-            if ((Vital_Handicap[Present_Mode][PL_id] -= 1) < 0) {
-                Vital_Handicap[Present_Mode][PL_id] = 0;
-            } else {
-                SE_dir_cursor_move();
-            }
-
-            return SWK_RIGHT;
-        }
+static void handicap_add(s16 PL_id) {
+    if ((Vital_Handicap[Present_Mode][PL_id] += 1) > 7) {
+        Vital_Handicap[Present_Mode][PL_id] = 7;
     } else {
-        switch (sw) {
-        case SWK_LEFT:
-            if ((Vital_Handicap[Present_Mode][PL_id] -= 1) < 0) {
-                Vital_Handicap[Present_Mode][PL_id] = 0;
-            } else {
-                SE_dir_cursor_move();
-            }
-
-            return SWK_LEFT;
-
-        case SWK_RIGHT:
-            if ((Vital_Handicap[Present_Mode][PL_id] += 1) > 7) {
-                Vital_Handicap[Present_Mode][PL_id] = 7;
-            } else {
-                SE_dir_cursor_move();
-            }
-
-            return SWK_RIGHT;
-        }
+        SE_dir_cursor_move();
     }
+}
 
+static void handicap_sub(s16 PL_id) {
+    if ((Vital_Handicap[Present_Mode][PL_id] -= 1) < 0) {
+        Vital_Handicap[Present_Mode][PL_id] = 0;
+    } else {
+        SE_dir_cursor_move();
+    }
+}
+
+static bool handicap_dispatch_0(u16 sw) {
+    switch (sw) {
+    case SWK_LEFT:  handicap_add(0);   return true;
+    case SWK_RIGHT: handicap_sub(0);   return true;
+    }
+    return false;
+}
+
+static bool handicap_dispatch_1(u16 sw) {
+    switch (sw) {
+    case SWK_LEFT:  handicap_sub(1);   return true;
+    case SWK_RIGHT: handicap_add(1);   return true;
+    }
+    return false;
+}
+
+static bool handicap_call_direction(u16 sw, s16 PL_id) {
+    if (PL_id == 0) return handicap_dispatch_0(sw);
+    return handicap_dispatch_1(sw);
+}
+
+u16 Handicap_Vital_Move_Sub(u16 sw, s16 PL_id) {
+    if (handicap_call_direction(sw, PL_id)) return sw;
     return 0;
 }
 

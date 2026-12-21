@@ -28,6 +28,10 @@ const s8 eff94_2000_1_tbl[16] = { 0, 1, 0, 0, 1, 0, 0, 0, 1, 1, 0, 0, 1, 1, 0, 1
 
 const s16 eff94_3000_tbl[4][3] = { { 328, 304, 0 }, { 288, 240, 1 }, { 280, 320, 0 }, { 352, 264, 1 } };
 
+static s32 attack_activation_allowed(void) {
+    return !EXE_flag && !Game_pause && !EXE_obroll;
+}
+
 void effect_94_move(WORK_Other* ewk) {
     void (*const eff94_move_jp[5])(WORK_Other*) = {
         eff94_0000, eff94_1000, eff94_2000, eff94_3000, eff94_4000,
@@ -41,7 +45,7 @@ void effect_94_move(WORK_Other* ewk) {
         break;
 
     case 1:
-        if (!EXE_flag && !Game_pause && !EXE_obroll) {
+        if (attack_activation_allowed()) {
             eff94_move_jp[ewk->wu.routine_no[1]](ewk);
         }
 
@@ -60,7 +64,7 @@ void effect_94_move(WORK_Other* ewk) {
     }
 }
 
-void eff94_0000(WORK_Other* ewk) {
+static void eff94_000_common(WORK_Other* ewk) {
     switch (ewk->wu.routine_no[2]) {
     case 0:
         if (bg_w.quake_y_index > 3) {
@@ -72,6 +76,15 @@ void eff94_0000(WORK_Other* ewk) {
     case 1:
         ewk->wu.routine_no[2]++;
         set_char_move_init(&ewk->wu, 0, ewk->wu.old_rno[2]);
+        break;
+    }
+}
+
+void eff94_0000(WORK_Other* ewk) {
+    switch (ewk->wu.routine_no[2]) {
+    case 0:
+    case 1:
+        eff94_000_common(ewk);
         break;
 
     case 2:
@@ -86,62 +99,76 @@ void eff94_0000(WORK_Other* ewk) {
     }
 }
 
+static void eff94_1000_case_0(WORK_Other* ewk);
+static void eff94_1000_case_1(WORK_Other* ewk);
+static void eff94_1000_case_2(WORK_Other* ewk);
+static void eff94_1000_case_3(WORK_Other* ewk);
+
 void eff94_1000(WORK_Other* ewk) {
     switch (ewk->wu.routine_no[2]) {
     case 0:
-        if (bg_w.quake_y_index > 3) {
-            ewk->wu.routine_no[2]++;
-            set_char_move_init(&ewk->wu, 0, ewk->wu.old_rno[2]);
-        }
-
+        eff94_1000_case_0(ewk);
         break;
 
     case 1:
-        char_move(&ewk->wu);
-
-        if (ewk->wu.cg_type == 0xFF) {
-            if (ewk->wu.xyz[0].disp.pos >= 452) {
-                ewk->wu.routine_no[2]++;
-                set_char_move_init(&ewk->wu, 0, 47);
-                ewk->wu.mvxy.a[0].sp = 0x8000;
-                ewk->wu.mvxy.a[1].sp = 0;
-                ewk->wu.mvxy.d[0].sp = 0;
-                ewk->wu.mvxy.d[1].sp = -0x6000;
-                break;
-            }
-
-            ewk->wu.routine_no[2] = 0;
-            set_char_move_init(&ewk->wu, 0, ewk->wu.old_rno[0]);
-            break;
-        }
-
+        eff94_1000_case_1(ewk);
         break;
 
     case 2:
-        char_move(&ewk->wu);
-        add_x_sub(&ewk->wu);
-        add_y_sub(&ewk->wu);
-
-        if (ewk->wu.xyz[1].disp.pos < 11) {
-            ewk->wu.routine_no[2]++;
-            set_char_move_init(&ewk->wu, 0, 48);
-            ewk->wu.xyz[0].disp.pos += 2;
-            ewk->wu.old_rno[1] = 0;
-            break;
-        }
-
+        eff94_1000_case_2(ewk);
         break;
 
     case 3:
-        char_move(&ewk->wu);
-
-        if (ewk->wu.cg_type == 0xFF) {
-            ewk->wu.routine_no[2]++;
-            ewk->wu.disp_flag = 0;
-            ewk->wu.routine_no[0]++;
-        }
-
+        eff94_1000_case_3(ewk);
         break;
+    }
+}
+
+static void eff94_1000_case_0(WORK_Other* ewk) {
+    if (bg_w.quake_y_index > 3) {
+        ewk->wu.routine_no[2]++;
+        set_char_move_init(&ewk->wu, 0, ewk->wu.old_rno[2]);
+    }
+}
+
+static void eff94_1000_case_1(WORK_Other* ewk) {
+    char_move(&ewk->wu);
+
+    if (ewk->wu.cg_type == 0xFF) {
+        if (ewk->wu.xyz[0].disp.pos >= 452) {
+            ewk->wu.routine_no[2]++;
+            set_char_move_init(&ewk->wu, 0, 47);
+            ewk->wu.mvxy.a[0].sp = 0x8000;
+            ewk->wu.mvxy.a[1].sp = 0;
+            ewk->wu.mvxy.d[0].sp = 0;
+            ewk->wu.mvxy.d[1].sp = -0x6000;
+        } else {
+            ewk->wu.routine_no[2] = 0;
+            set_char_move_init(&ewk->wu, 0, ewk->wu.old_rno[0]);
+        }
+    }
+}
+
+static void eff94_1000_case_2(WORK_Other* ewk) {
+    char_move(&ewk->wu);
+    add_x_sub(&ewk->wu);
+    add_y_sub(&ewk->wu);
+
+    if (ewk->wu.xyz[1].disp.pos < 11) {
+        ewk->wu.routine_no[2]++;
+        set_char_move_init(&ewk->wu, 0, 48);
+        ewk->wu.xyz[0].disp.pos += 2;
+        ewk->wu.old_rno[1] = 0;
+    }
+}
+
+static void eff94_1000_case_3(WORK_Other* ewk) {
+    char_move(&ewk->wu);
+
+    if (ewk->wu.cg_type == 0xFF) {
+        ewk->wu.routine_no[2]++;
+        ewk->wu.disp_flag = 0;
+        ewk->wu.routine_no[0]++;
     }
 }
 
@@ -249,15 +276,8 @@ void eff94_3000_4(WORK_Other* ewk) {
 void eff94_4000(WORK_Other* ewk) {
     switch (ewk->wu.routine_no[2]) {
     case 0:
-        if (bg_w.quake_y_index > 3) {
-            ewk->wu.routine_no[2]++;
-        }
-
-        break;
-
     case 1:
-        ewk->wu.routine_no[2]++;
-        set_char_move_init(&ewk->wu, 0, ewk->wu.old_rno[2]);
+        eff94_000_common(ewk);
         break;
 
     case 2:
