@@ -26,6 +26,12 @@ u8 counter_color;
 bool mugen_flag;
 s8 hoji_counter;
 
+static void call_counter_write_if_first(u8 type) {
+    if (type == 0) {
+        counter_write(4);
+    }
+}
+
 void count_cont_init(u8 type) {
     Counter_hi = save_w[Present_Mode].Time_Limit; // FIXME: use a consistent value in netplay
 
@@ -45,9 +51,7 @@ void count_cont_init(u8 type) {
         math_counter_hi /= 10;
         math_counter_low = Counter_hi - (math_counter_hi * 10);
 
-        if (type == 0) {
-            counter_write(4);
-        }
+        call_counter_write_if_first(type);
     }
 
     flash_r_num = 0;
@@ -55,84 +59,69 @@ void count_cont_init(u8 type) {
     counter_color = 4;
 }
 
-void count_cont_main() {
+static bool count_cont_main_early_checks(void) {
     if (Bonus_Game_Flag) {
-        return;
+        return true;
     }
-
     if (count_end) {
         counter_write(4);
-        return;
+        return true;
     }
-
 #if DEBUG
     if (debug_config.time_stop) {
         counter_write(counter_color);
-        return;
+        return true;
     }
 #endif
+    return false;
+}
 
+static bool count_cont_main_game_checks(void) {
     if (Allow_a_battle_f == 0 || Demo_Time_Stop != 0) {
         counter_write(counter_color);
-        return;
+        return true;
     }
-
     if (Break_Into) {
         counter_write(counter_color);
-        return;
+        return true;
     }
-
     if (sa_stop_check() != 0) {
         counter_write(counter_color);
-        return;
+        return true;
     }
-
     if (mugen_flag) {
         counter_write(4);
+        return true;
+    }
+    return false;
+}
+
+void count_cont_main() {
+    if (count_cont_main_early_checks()) {
         return;
     }
-
+    if (count_cont_main_game_checks()) {
+        return;
+    }
     if (!EXE_flag && !Game_pause) {
         counter_control();
         return;
     }
-
     counter_write(counter_color);
 }
 
-void counter_control() {
-    if (Counter_hi == 0) {
-        if (No_Trans == 0) {
-            counter_write(counter_color);
-        }
-        return;
-    }
-
-    if (flash_r_num) {
-        if (Counter_hi == 10 && Counter_low == hoji_counter) {
-            flash_timer = 0;
-            counter_flash(1);
-        } else if (Counter_hi < 11) {
-            counter_flash(1);
-        } else {
-            counter_flash(0);
-        }
-    } else if (Counter_hi == 30 && Counter_low == hoji_counter) {
-        flash_r_num = 1;
-        flash_timer = 0;
-        counter_flash(0);
-    }
-
+static bool counter_control_tick(void) {
     if (Counter_low != 0) {
         Counter_low -= 1;
-
         if (No_Trans == 0) {
             counter_write(counter_color);
         }
-
-        return;
+        return true;
     }
+    return false;
+}
 
+static void counter_control_update(void) {
     Counter_low = hoji_counter;
     Counter_hi -= 1;
 
@@ -148,6 +137,46 @@ void counter_control() {
     if (No_Trans == 0) {
         counter_write(counter_color);
     }
+}
+
+static void counter_control_flash_when_set(void) {
+    if (Counter_hi == 10 && Counter_low == hoji_counter) {
+        flash_timer = 0;
+        counter_flash(1);
+    } else if (Counter_hi < 11) {
+        counter_flash(1);
+    } else {
+        counter_flash(0);
+    }
+}
+
+static void counter_control_flash_when_unset(void) {
+    if (Counter_hi == 30 && Counter_low == hoji_counter) {
+        flash_r_num = 1;
+        flash_timer = 0;
+        counter_flash(0);
+    }
+}
+
+void counter_control() {
+    if (Counter_hi == 0) {
+        if (No_Trans == 0) {
+            counter_write(counter_color);
+        }
+        return;
+    }
+
+    if (flash_r_num) {
+        counter_control_flash_when_set();
+    } else {
+        counter_control_flash_when_unset();
+    }
+
+    if (counter_control_tick()) {
+        return;
+    }
+
+    counter_control_update();
 }
 
 void counter_write(u8 atr) {
@@ -205,8 +234,24 @@ void bcount_cont_init() {
     Time_Stop = 0;
 }
 
+static bool bcount_early_check(void) {
+    if (Break_Into != 0) {
+        return true;
+    }
+    if (sa_stop_check() != 0) {
+        return true;
+    }
+    if (Time_Stop != 0) {
+        return true;
+    }
+    if (Allow_a_battle_f == 0) {
+        return true;
+    }
+    return false;
+}
+
 void bcount_cont_main() {
-    if (Break_Into != 0 || sa_stop_check() || Time_Stop != 0 || Allow_a_battle_f == 0) {
+    if (bcount_early_check()) {
         return;
     }
 
