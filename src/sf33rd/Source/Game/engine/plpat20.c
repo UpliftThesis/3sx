@@ -245,12 +245,13 @@ void Att_PL20_TOKUSHUKOUDOU(PLW* wk) {
     case 1:
         char_move(&wk->wu);
 
-        if (wk->wu.cg_type == 40) {
+        switch (wk->wu.cg_type) {
+        case 40:
             wk->wu.cg_type = 0;
             add_sp_arts_gauge_tokushu(wk);
-        }
+            break;
 
-        if (wk->wu.cg_type == 64) {
+        case 64:
             wk->wu.routine_no[3]++;
             wk->tk_kizetsu += 6;
 
@@ -259,6 +260,7 @@ void Att_PL20_TOKUSHUKOUDOU(PLW* wk) {
             }
 
             grade_add_personal_action(wk->wu.id);
+            break;
         }
 
         break;
