@@ -15,6 +15,31 @@
 #include "sf33rd/Source/Game/rendering/texcash.h"
 #include "sf33rd/Source/Game/stage/bg_sub.h"
 
+static void effect_c6_case1_inner(WORK_Other* ewk, WORK_Other* oya) {
+    if (!EXE_flag && !Game_pause) {
+        if (oya->wu.routine_no[0] >= 2) {
+            ewk->wu.routine_no[0]++;
+            if (plw[oya->master_id ^ 1].player_number == 16) {
+                set_char_move_init(&ewk->wu, 0, 19);
+            } else {
+                set_char_move_init(&ewk->wu, 0, 11);
+            }
+        } else {
+            char_move(&ewk->wu);
+        }
+    }
+}
+
+static void effect_c6_case2_inner(WORK_Other* ewk, WORK_Other* oya) {
+    if (!EXE_flag && !Game_pause) {
+        char_move(&ewk->wu);
+        if (ewk->wu.cg_type == 1) {
+            ewk->wu.routine_no[0]++;
+            ewk->wu.disp_flag = 0;
+        }
+    }
+}
+
 void effect_C6_move(WORK_Other* ewk) {
     WORK_Other* oya = (WORK_Other*)ewk->my_master;
 
@@ -26,35 +51,14 @@ void effect_C6_move(WORK_Other* ewk) {
         break;
 
     case 1:
-        if (!EXE_flag && !Game_pause) {
-            if (oya->wu.routine_no[0] >= 2) {
-                ewk->wu.routine_no[0]++;
-
-                if (plw[oya->master_id ^ 1].player_number == 16) {
-                    set_char_move_init(&ewk->wu, 0, 19);
-                } else {
-                    set_char_move_init(&ewk->wu, 0, 11);
-                }
-            } else {
-                char_move(&ewk->wu);
-            }
-        }
-
+        effect_c6_case1_inner(ewk, oya);
         ewk->wu.xyz[0].cal = oya->wu.xyz[0].cal;
         suzi_sync_pos_set(ewk);
         sort_push_request(&ewk->wu);
         break;
 
     case 2:
-        if (!EXE_flag && !Game_pause) {
-            char_move(&ewk->wu);
-
-            if (ewk->wu.cg_type == 1) {
-                ewk->wu.routine_no[0]++;
-                ewk->wu.disp_flag = 0;
-            }
-        }
-
+        effect_c6_case2_inner(ewk, oya);
         ewk->wu.xyz[0].cal = oya->wu.xyz[0].cal;
         suzi_sync_pos_set(ewk);
         sort_push_request(&ewk->wu);

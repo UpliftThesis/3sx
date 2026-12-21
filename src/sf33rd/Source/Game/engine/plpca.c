@@ -21,10 +21,37 @@
 #include "sf33rd/Source/Game/system/sysdir.h"
 #include "sf33rd/Source/Game/ui/sc_sub.h"
 
+static bool check_nagenuke_early_exit(PLW* tk);
 void check_nagenuke(PLW* wk, PLW* tk);
 static s32 cat07_running_check(WORK* wk);
 void catch_cg_type_check(PLW* wk);
+static bool catch_05000_case1_inner_switch(PLW* wk);
 void set_char_move_init_ca(PLW* wk, s16 koc, s16 index);
+static void catch_case02_handle(PLW* wk);
+static void catch_case03_handle(PLW* wk);
+static void catch_case0809_handle(PLW* wk, PLW* emwk);
+static void catch_case09_handle(PLW* wk);
+
+static void catch_case0_handle(PLW* wk, s16 index) {
+    wk->wu.routine_no[3]++;
+    set_char_move_init_ca(wk, 2, index);
+}
+
+static void catch_case1_handle(PLW* wk) {
+    char_move(&wk->wu);
+    catch_cg_type_check(wk);
+}
+
+static void catch_common_process(PLW* wk, s16 index_offset) {
+    switch (wk->wu.routine_no[3]) {
+    case 0:
+        catch_case0_handle(wk, wk->wu.char_index + index_offset);
+        break;
+    case 1:
+        catch_case1_handle(wk);
+        break;
+    }
+}
 
 void (*const plpca_lv_00[9])();
 
@@ -81,6 +108,10 @@ void Player_catch(PLW* wk) { // 🟡
     }
 }
 
+static bool check_nagenuke_early_exit(PLW* tk) {
+    return !tk->cat_break_reserve && tk->hazusenai_flag;
+}
+
 /// Check throw break and adjust state accordingly
 /// @param wk Throwing player object
 /// @param tk Thrown player object
@@ -89,7 +120,7 @@ void check_nagenuke(PLW* wk, PLW* tk) { // 🟢
         return;
     }
 
-    if (!tk->cat_break_reserve && tk->hazusenai_flag) {
+    if (check_nagenuke_early_exit(tk)) {
         return;
     }
 
@@ -134,32 +165,12 @@ void Catch_00000(PLW* /* unused */) { // 🟢
 
 /// Start and process catch animation
 void Catch_01000(PLW* wk) { // 🟢
-    switch (wk->wu.routine_no[3]) {
-    case 0:
-        wk->wu.routine_no[3]++;
-        set_char_move_init_ca(wk, 2, wk->wu.char_index);
-        break;
-
-    case 1:
-        char_move(&wk->wu);
-        catch_cg_type_check(wk);
-        break;
-    }
+    catch_common_process(wk, 0);
 }
 
 /// Weight level version of `Catch_01000`
 void Catch_02000(PLW* wk) { // 🟢
-    switch (wk->wu.routine_no[3]) {
-    case 0:
-        wk->wu.routine_no[3]++;
-        set_char_move_init_ca(wk, 2, wk->wu.char_index + ((WORK*)wk->wu.hit_adrs)->weight_level);
-        break;
-
-    case 1:
-        char_move(&wk->wu);
-        catch_cg_type_check(wk);
-        break;
-    }
+    catch_common_process(wk, ((WORK*)wk->wu.hit_adrs)->weight_level);
 }
 
 void Catch_03000(PLW* wk) { // 🟢
@@ -236,22 +247,7 @@ void Catch_05000(PLW* wk) { // 🟢
 
     case 1:
         char_move(&wk->wu);
-        switch (wk->wu.cg_type) {
-        case 1:
-            wk->wu.routine_no[3] = 2;
-            wk->wu.cg_type = 0;
-            break;
-
-        case 20:
-            add_to_mvxy_data(&wk->wu, wk->wu.mvxy.index);
-            wk->wu.mvxy.index++;
-            wk->wu.cg_type = 0;
-            break;
-
-        case 22:
-            setup_mvxy_data(&wk->wu, wk->wu.mvxy.index);
-            wk->wu.mvxy.index++;
-            wk->wu.cg_type = 0;
+        if (catch_05000_case1_inner_switch(wk)) {
             break;
         }
 
@@ -284,6 +280,27 @@ void Catch_05000(PLW* wk) { // 🟢
     }
 }
 
+static bool catch_05000_case1_inner_switch(PLW* wk) {
+    switch (wk->wu.cg_type) {
+    case 1:
+        wk->wu.routine_no[3] = 2;
+        wk->wu.cg_type = 0;
+        return true;
+    case 20:
+        add_to_mvxy_data(&wk->wu, wk->wu.mvxy.index);
+        wk->wu.mvxy.index++;
+        wk->wu.cg_type = 0;
+        return false;
+    case 22:
+        setup_mvxy_data(&wk->wu, wk->wu.mvxy.index);
+        wk->wu.mvxy.index++;
+        wk->wu.cg_type = 0;
+        return false;
+    default:
+        return false;
+    }
+}
+
 void Catch_06000(PLW* wk) { // 🟡
     switch (wk->wu.routine_no[3]) {
     case 0:
@@ -309,6 +326,49 @@ void Catch_06000(PLW* wk) { // 🟡
     }
 }
 
+static void catch_07000_case1(PLW* wk) {
+    char_move(&wk->wu);
+
+    if (wk->wu.cg_type == 30) {
+        setup_mvxy_data(&wk->wu, wk->wu.mvxy.index);
+        wk->wu.mvxy.index++;
+        wk->wu.routine_no[3] = 2;
+        wk->wu.cg_type = 0;
+        cat07_running_check(&wk->wu);
+    }
+
+    catch_cg_type_check(wk);
+}
+
+static void catch_07000_case2(PLW* wk) {
+    add_mvxy_speed(&wk->wu);
+    cal_mvxy_speed(&wk->wu);
+    char_move(&wk->wu);
+
+    if (cat07_running_check(&wk->wu) == 0) {
+        catch_cg_type_check(wk);
+    }
+}
+
+static void catch_07000_case3(PLW* wk) {
+    jumping_union_process(&wk->wu, 6);
+
+    if (--wk->wu.dir_timer <= 0) {
+        wk->wu.routine_no[3] = 4;
+    }
+}
+
+static void catch_07000_case4(PLW* wk) {
+    jumping_union_process(&wk->wu, 6);
+
+    if (((PLW*)wk->wu.target_adrs)->micchaku_flag) {
+        char_move_z(&wk->wu);
+        wk->wu.routine_no[3] = 5;
+    }
+
+    catch_cg_type_check(wk);
+}
+
 void Catch_07000(PLW* wk) { // 🟢
     switch (wk->wu.routine_no[3]) {
     case 0:
@@ -320,48 +380,19 @@ void Catch_07000(PLW* wk) { // 🟢
         break;
 
     case 1:
-        char_move(&wk->wu);
-
-        if (wk->wu.cg_type == 30) {
-            setup_mvxy_data(&wk->wu, wk->wu.mvxy.index);
-            wk->wu.mvxy.index++;
-            wk->wu.routine_no[3] = 2;
-            wk->wu.cg_type = 0;
-            cat07_running_check(&wk->wu);
-        }
-
-        catch_cg_type_check(wk);
+        catch_07000_case1(wk);
         break;
 
     case 2:
-        add_mvxy_speed(&wk->wu);
-        cal_mvxy_speed(&wk->wu);
-        char_move(&wk->wu);
-
-        if (cat07_running_check(&wk->wu) == 0) {
-            catch_cg_type_check(wk);
-        }
-
+        catch_07000_case2(wk);
         break;
 
     case 3:
-        jumping_union_process(&wk->wu, 6);
-
-        if (--wk->wu.dir_timer <= 0) {
-            wk->wu.routine_no[3] = 4;
-        }
-
+        catch_07000_case3(wk);
         break;
 
     case 4:
-        jumping_union_process(&wk->wu, 6);
-
-        if (((PLW*)wk->wu.target_adrs)->micchaku_flag) {
-            char_move_z(&wk->wu);
-            wk->wu.routine_no[3] = 5;
-        }
-
-        catch_cg_type_check(wk);
+        catch_07000_case4(wk);
         break;
 
     case 5:
@@ -407,120 +438,146 @@ void Catch_08000(PLW* wk) { // 🟢
     }
 }
 
-void subtract_cu_vital(PLW* wk) { // 🟡
-    if (wk->wu.dm_vital != 0) {
-        if (wk->dead_flag == 0) {
-            if (wk->wu.dm_vital) {
-                Additinal_Score_DM((WORK_Other*)wk->wu.dmg_adrs, wk->wu.dm_ten_ix);
-                add_sp_arts_gauge_hit_dm(wk);
-            }
+static void subtract_cu_vital_add_score(PLW* wk) {
+    if (wk->wu.dm_vital) {
+        Additinal_Score_DM((WORK_Other*)wk->wu.dmg_adrs, wk->wu.dm_ten_ix);
+        add_sp_arts_gauge_hit_dm(wk);
+    }
+}
 
-            // Local extra-option setting 5 intentionally suppresses damage; CPS3 has no equivalent option.
-            if (omop_vital_ix[wk->wu.id] == 5) {
-                wk->wu.dm_vital = 0;
-            }
-
-            wk->wu.vital_new -= wk->wu.dm_vital;
-
-            if (wk->wu.dm_nodeathattack && wk->wu.vital_new < 0) {
-                wk->wu.vital_new = 0;
-            }
-
-            if (wk->wu.vital_new < 0) {
-                wk->wu.vital_new = -1;
-                wk->dead_flag = 1;
-                dead_voice_flag = true;
-
-                if (!round_slow_flag) {
-                    set_conclusion_slow();
-                    round_slow_flag = true;
-                }
-            } else if (wk->py->flag == 0) {
-                wk->py->now.quantity.h += wk->wu.dm_piyo;
-
-                if (wk->py->now.quantity.h >= wk->py->genkai) {
-                    wk->py->now.timer = 0;
-                    wk->py->flag = 1;
-                }
-            }
-        }
-
-        pp_pulpara_remake_dm_all(&wk->wu); // Port-only controller feedback; CPS3 has no equivalent call.
+static void subtract_cu_vital_apply_damage(PLW* wk) {
+    // Local extra-option setting 5 intentionally suppresses damage; CPS3 has no equivalent option.
+    if (omop_vital_ix[wk->wu.id] == 5) {
+        wk->wu.dm_vital = 0;
     }
 
+    wk->wu.vital_new -= wk->wu.dm_vital;
+
+    if (wk->wu.dm_nodeathattack && wk->wu.vital_new < 0) {
+        wk->wu.vital_new = 0;
+    }
+}
+
+static void apply_piyo_damage_result(PLW* wk) {
+    if (wk->py->flag == 0) {
+        wk->py->now.quantity.h += wk->wu.dm_piyo;
+
+        if (wk->py->now.quantity.h >= wk->py->genkai) {
+            wk->py->now.timer = 0;
+            wk->py->flag = 1;
+        }
+    }
+}
+
+static void subtract_cu_vital_apply_result(PLW* wk) {
+    if (wk->wu.vital_new < 0) {
+        wk->wu.vital_new = -1;
+        wk->dead_flag = 1;
+        dead_voice_flag = true;
+
+        if (!round_slow_flag) {
+            set_conclusion_slow();
+            round_slow_flag = true;
+        }
+    } else {
+        apply_piyo_damage_result(wk);
+    }
+}
+
+static void subtract_cu_vital_training_display(PLW* wk) {
     // Port-only training display bookkeeping; it does not change damage resolution.
     if (Mode_Type == MODE_NORMAL_TRAINING && (Training_ID != wk->wu.id)) {
         Training_Damage_Set(wk->wu.dm_vital, wk->wu.dm_piyo, wk->wu.kezurare_flag);
     }
+}
+
+void subtract_cu_vital(PLW* wk) {
+    if (wk->wu.dm_vital != 0) {
+        if (wk->dead_flag == 0) {
+            subtract_cu_vital_add_score(wk);
+            subtract_cu_vital_apply_damage(wk);
+            subtract_cu_vital_apply_result(wk);
+        }
+        pp_pulpara_remake_dm_all(&wk->wu); // Port-only controller feedback; CPS3 has no equivalent call.
+    }
+
+    subtract_cu_vital_training_display(wk);
 
     wk->wu.dm_vital = 0;
     wk->wu.dm_piyo = 0;
 }
 
+static void catch_case02_handle(PLW* wk) {
+    PLW* emwk = (PLW*)wk->wu.hit_adrs;
+
+    wk->wu.cg_type = 0;
+    setup_catch_atthit(&wk->wu, &emwk->wu);
+    add_combo_work(wk, emwk);
+    grade_add_clean_hits((WORK_Other*)wk);
+}
+
+static void catch_case03_handle(PLW* wk) {
+    PLW* emwk = (PLW*)wk->wu.hit_adrs;
+
+    wk->wu.cg_type = 4;
+    subtract_cu_vital(emwk);
+    set_catch_hit_mark_pos(&wk->wu, &emwk->wu);
+    effect_02_init(&wk->wu, 0, 1, wk->wu.rl_flag);
+
+    // Port-only controller feedback; CPS3 omits these calls.
+    pp_pulpara_remake_at_hit(wk);
+    pp_pulpara_hit(&wk->wu);
+    pp_pulpara_remake_dm_all(&emwk->wu);
+
+    if (emwk->backup_ok_timer) {
+        emwk->uot_cd_ok_flag = 1;
+        emwk->ukemi_ok_timer = emwk->backup_ok_timer;
+    } else {
+        emwk->uot_cd_ok_flag = 0;
+        emwk->ukemi_ok_timer = 0;
+    }
+
+    emwk->ukemi_success = 0;
+}
+
+static void catch_case09_handle(PLW* wk) {
+    grade_add_nml_nage(&wk->wu);
+    wk->wu.cg_type = 0;
+}
+
+static void catch_case0809_handle(PLW* wk, PLW* emwk) {
+    if (wk->wu.cg_type == 8) {
+        wk->wu.cg_type = 0;
+        emwk->wu.routine_no[1] = wk->wu.cmyd.koc;
+        emwk->wu.routine_no[2] = wk->wu.cmyd.ix;
+        emwk->wu.routine_no[3] = wk->wu.cmyd.pat;
+    }
+    catch_case09_handle(wk);
+}
+
 void catch_cg_type_check(PLW* wk) { // 🟡
     PLW* emwk = (PLW*)wk->wu.hit_adrs;
 
-    switch (wk->wu.cg_type) {
-    case 2:
-        wk->wu.cg_type = 0;
-        setup_catch_atthit(&wk->wu, &emwk->wu);
-        add_combo_work(wk, emwk);
-        grade_add_clean_hits((WORK_Other*)wk);
-        break;
-
-    case 3:
-        wk->wu.cg_type = 4;
-        subtract_cu_vital(emwk);
-        set_catch_hit_mark_pos(&wk->wu, &emwk->wu);
-        effect_02_init(&wk->wu, 0, 1, wk->wu.rl_flag);
-
-        // Port-only controller feedback; CPS3 omits these calls.
-        pp_pulpara_remake_at_hit(wk);
-        pp_pulpara_hit(&wk->wu);
-        pp_pulpara_remake_dm_all(&emwk->wu);
-
-        if (emwk->backup_ok_timer) {
-            emwk->uot_cd_ok_flag = 1;
-            emwk->ukemi_ok_timer = emwk->backup_ok_timer;
-        } else {
-            emwk->uot_cd_ok_flag = 0;
-            emwk->ukemi_ok_timer = 0;
-        }
-
-        emwk->ukemi_success = 0;
-        break;
-
-    case 5:
+    if (wk->wu.cg_type == 2) {
+        catch_case02_handle(wk);
+    } else if (wk->wu.cg_type == 3) {
+        catch_case03_handle(wk);
+    } else if (wk->wu.cg_type == 5) {
         subtract_cu_vital(emwk);
         wk->wu.cg_type = 0;
         emwk->ukemi_ok_timer = 0;
         emwk->uot_cd_ok_flag = 0;
         emwk->ukemi_success = 0;
-        break;
-
-    case 6:
+    } else if (wk->wu.cg_type == 6) {
         wk->wu.cg_type = 0;
         wk->wu.rl_flag ^= 1;
-        break;
-
-    case 7:
+    } else if (wk->wu.cg_type == 7) {
         wk->wu.cg_type = 0;
         wk->wu.routine_no[1] = wk->wu.cmmd.koc;
         wk->wu.routine_no[2] = wk->wu.cmmd.ix;
         wk->wu.routine_no[3] = wk->wu.cmmd.pat;
-        break;
-
-    case 8:
-        wk->wu.cg_type = 0;
-        emwk->wu.routine_no[1] = wk->wu.cmyd.koc;
-        emwk->wu.routine_no[2] = wk->wu.cmyd.ix;
-        emwk->wu.routine_no[3] = wk->wu.cmyd.pat;
-        /* fallthrough */
-
-    case 9:
-        grade_add_nml_nage(&wk->wu);
-        wk->wu.cg_type = 0;
-        break;
+    } else if (wk->wu.cg_type == 8 || wk->wu.cg_type == 9) {
+        catch_case0809_handle(wk, emwk);
     }
 }
 

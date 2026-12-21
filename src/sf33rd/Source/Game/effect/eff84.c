@@ -13,6 +13,84 @@
 
 const u8 Time_Data[5] = { 80, 90, 50, 50, 50 };
 
+static void effect_84_case1_case0_2(WORK_Other* ewk) {
+    Game_pause = 1;
+    ewk->wu.routine_no[1]++;
+
+    if (Bonus_Game_Flag == 20 && bg_w.stage == 20) {
+        ewk->wu.dir_timer = 90;
+    }
+
+    effect_56_init(2, 0);
+}
+
+static void effect_84_case1_case0(WORK_Other* ewk) {
+    switch (message_index) {
+    case 0:
+        Game_pause = 1;
+        ewk->wu.routine_no[1]++;
+        effect_56_init(0, 0);
+        break;
+
+    case 1:
+        Game_pause = 1;
+        ewk->wu.routine_no[1]++;
+        effect_56_init(1, 0);
+        break;
+
+    case 2:
+        effect_84_case1_case0_2(ewk);
+        break;
+
+    case 3:
+        ewk->wu.routine_no[1]++;
+        effect_56_init(3, 3);
+        break;
+
+    case 4:
+    default:
+        ewk->wu.routine_no[1]++;
+        effect_56_init(4, 2);
+        break;
+    }
+}
+
+static void effect_84_case1_case1(WORK_Other* ewk) {
+    if ((ewk->wu.dir_timer -= 1) != 0) {
+        return;
+    }
+
+    switch (message_index) {
+    case 4:
+        Message_Suicide[2] = 1;
+        break;
+
+    case 3:
+        Message_Suicide[3] = 1;
+        break;
+
+    default:
+        Message_Suicide[0] = 1;
+        break;
+    }
+
+    dead_voice_request();
+    request_message = 0;
+    Game_pause = 0;
+    ewk->wu.routine_no[0] = ewk->wu.routine_no[1] = 0;
+}
+
+static void effect_84_case1(WORK_Other* ewk) {
+    switch (ewk->wu.routine_no[1]) {
+    case 0:
+        effect_84_case1_case0(ewk);
+        break;
+    case 1:
+        effect_84_case1_case1(ewk);
+        break;
+    }
+}
+
 void effect_84_move(WORK_Other* ewk) {
     if (Suicide[0]) {
         push_effect_work(&ewk->wu);
@@ -29,72 +107,7 @@ void effect_84_move(WORK_Other* ewk) {
         break;
 
     case 1:
-        switch (ewk->wu.routine_no[1]) {
-        case 0:
-            switch (message_index) {
-            case 0:
-                Game_pause = 1;
-                ewk->wu.routine_no[1]++;
-                effect_56_init(0, 0);
-                break;
-
-            case 1:
-                Game_pause = 1;
-                ewk->wu.routine_no[1]++;
-                effect_56_init(1, 0);
-                break;
-
-            case 2:
-                Game_pause = 1;
-                ewk->wu.routine_no[1]++;
-
-                if (Bonus_Game_Flag == 20 && bg_w.stage == 20) {
-                    ewk->wu.dir_timer = 90;
-                }
-
-                effect_56_init(2, 0);
-                break;
-
-            case 3:
-                ewk->wu.routine_no[1]++;
-                effect_56_init(3, 3);
-                break;
-
-            case 4:
-            default:
-                ewk->wu.routine_no[1]++;
-                effect_56_init(4, 2);
-                break;
-            }
-
-            break;
-
-        case 1:
-            if ((ewk->wu.dir_timer -= 1) != 0) {
-                break;
-            }
-
-            switch (message_index) {
-            case 4:
-                Message_Suicide[2] = 1;
-                break;
-
-            case 3:
-                Message_Suicide[3] = 1;
-                break;
-
-            default:
-                Message_Suicide[0] = 1;
-                break;
-            }
-
-            dead_voice_request();
-            request_message = 0;
-            Game_pause = 0;
-            ewk->wu.routine_no[0] = ewk->wu.routine_no[1] = 0;
-            break;
-        }
-
+        effect_84_case1(ewk);
         break;
 
     case 2:
