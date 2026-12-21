@@ -71,6 +71,16 @@ static void eff69_handle_slide_out_process(WORK_Other *ewk) {
     }
 }
 
+static void eff69_set_slide_out_direction(WORK_Other *ewk) {
+    if (Order_Dir[ewk->wu.dir_old] == 4) {
+        ewk->wu.mvxy.a[0].sp = -0x100000;
+        ewk->wu.mvxy.d[0].sp = -0x8000;
+    } else {
+        ewk->wu.mvxy.a[0].sp = 0x100000;
+        ewk->wu.mvxy.d[0].sp = 0x8000;
+    }
+}
+
 void (*const EFF69_Jmp_Tbl[5])();
 
 void effect_69_move(WORK_Other* ewk) {
@@ -119,13 +129,7 @@ void EFF69_SLIDE_OUT(WORK_Other* ewk) {
             ewk->wu.routine_no[1]++;
         }
 
-        if (Order_Dir[ewk->wu.dir_old] == 4) {
-            ewk->wu.mvxy.a[0].sp = -0x100000;
-            ewk->wu.mvxy.d[0].sp = -0x8000;
-        } else {
-            ewk->wu.mvxy.a[0].sp = 0x100000;
-            ewk->wu.mvxy.d[0].sp = 0x8000;
-        }
+        eff69_set_slide_out_direction(ewk);
 
         break;
 
