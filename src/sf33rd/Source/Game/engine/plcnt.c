@@ -54,6 +54,7 @@
 
 void pli_0000();
 void pli_1000();
+static s8 select_move_order(void);
 void move_player_work();
 void move_P1_move_P2();
 void move_P2_move_P1();
@@ -64,7 +65,15 @@ s32 time_over_check();
 s32 will_die();
 void setup_settle_rno(s16 kos);
 void settle_check();
+static bool handle_shin_gouki_win();
+static void handle_died_conclusion(s8 ix);
+static bool handle_both_players_died();
+static void handle_lone_dead_result(s8 ix, bool *brk);
+static void handle_both_players_result(bool *cont);
+static bool can_lone_player_resurrect(s8 ix);
+static bool both_can_resurrect();
 s32 check_sa_resurrection(PLW* wk);
+static s32 nekorobi_pattern(s8 ix);
 s16 nekorobi_check(s8 ix);
 s16 footwork_check(s8 ix);
 void setup_gouki_wins();
@@ -77,6 +86,7 @@ s16 remake_sa_store_max(s16 ix, s16 store_max);
 s16 remake_sa_gauge_len(s16 ix, s16 gauge_len);
 void clear_super_arts_point(PLW* wk);
 void set_scrrrl();
+static void process_player(s8 ix);
 
 PLW plw[2];
 ComboType combo_type[2];
@@ -424,6 +434,28 @@ const s16** kizetsu_timer_table[9] = { tsuujyou_dageki,   hissatsu_dageki,   tsu
                                        hissatsu_nage,     super_arts_dageki, super_arts_nage,
                                        super_arts_dageki, super_arts_nage,   super_arts_dageki };
 
+static void update_vital_timers(void) {
+    if (!pcon_dp_flag) {
+        if (--vital_inc_timer > 50) {
+            vital_inc_timer = 50;
+        }
+
+        if (--vital_dec_timer > 40) {
+            vital_dec_timer = 40;
+        }
+    } else {
+        vital_inc_timer = 50;
+        vital_dec_timer = 40;
+        sag_inc_timer[0] = sag_inc_timer[1] = 20;
+    }
+}
+
+static void update_hit_push_request(s8 wk_ix) {
+    if (!plw[wk_ix].zuru_flag && !plw[wk_ix].zettai_muteki_flag) {
+        hit_push_request(&plw[wk_ix].wu);
+    }
+}
+
 void Player_control() { // 🟡 This func lacks the trailing part of its CPS3 counterpart
     pulpul_scene = 1;
 
@@ -431,19 +463,7 @@ void Player_control() { // 🟡 This func lacks the trailing part of its CPS3 co
         if (Game_pause || EXE_flag) {
             goto end;
         } else {
-            if (!pcon_dp_flag) {
-                if (--vital_inc_timer > 50) {
-                    vital_inc_timer = 50;
-                }
-
-                if (--vital_dec_timer > 40) {
-                    vital_dec_timer = 40;
-                }
-            } else {
-                vital_inc_timer = 50;
-                vital_dec_timer = 40;
-                sag_inc_timer[0] = sag_inc_timer[1] = 20;
-            }
+            update_vital_timers();
         }
     }
 
@@ -456,13 +476,8 @@ void Player_control() { // 🟡 This func lacks the trailing part of its CPS3 co
     set_quake(&plw[0]);
     set_quake(&plw[1]);
 
-    if (!plw[0].zuru_flag && !plw[0].zettai_muteki_flag) {
-        hit_push_request(&plw[0].wu);
-    }
-
-    if (!plw[1].zuru_flag && !plw[1].zettai_muteki_flag) {
-        hit_push_request(&plw[1].wu);
-    }
+    update_hit_push_request(0);
+    update_hit_push_request(1);
 
     add_next_position(&plw[0]);
     add_next_position(&plw[1]);
@@ -647,11 +662,7 @@ void pli_0002() { // 🟡
     // Effect M4 may be an unused effect from NG/2I
 }
 
-void plcnt_move() { // 🟢
-    if (time_over_check() != 0) {
-        return;
-    }
-
+static void set_debug_config(void) {
 #if DEBUG
     if (debug_config.player_invincible[0]) {
         plw[0].wu.dm_vital = 0;
@@ -669,6 +680,53 @@ void plcnt_move() { // 🟢
         plw[1].wu.vital_new = 0;
     }
 #endif
+}
+
+static void round_end_logic(PLW* wk) {
+    if (pcon_rno[0] == 2) {
+        if (Round_Result & 0x980) {
+            if ((Round_Result & 0x800) && gouki_wins) {
+                effect_D3_init(1);
+            } else {
+                effect_D3_init(0);
+            }
+        }
+
+        if ((wk[0].kezurijini_flag == 1) || (wk[1].kezurijini_flag == 1)) {
+            Round_Result |= 0x200;
+        }
+
+        if (Winner_id != Loser_id) {
+            grade_store_vitality(Winner_id + 0);
+        }
+    }
+}
+
+static void aiuchi_block(PLW* wk) {
+    if (aiuchi_flag) {
+        subtract_dm_vital_aiuchi(&plw[0]);
+        subtract_dm_vital_aiuchi(&plw[1]);
+
+        if ((wk->dead_flag != 0) && (plw[1].dead_flag != 0)) {
+            plw[0].wu.hit_stop = plw[1].wu.hit_stop = 2;
+            plw[0].wu.dm_stop = plw[1].wu.dm_stop = 0;
+            plw[0].wu.hit_quake = plw[1].wu.hit_quake = 4;
+            plw[0].wu.dm_quake = plw[1].wu.dm_quake = 0;
+        } else if ((wk->dead_flag != 0) || (plw[1].dead_flag != 0)) {
+            plw[0].wu.hit_stop = plw[1].wu.hit_stop = 4;
+            plw[0].wu.dm_stop = plw[1].wu.dm_stop = 0;
+            plw[0].wu.hit_quake = plw[1].wu.hit_quake = 8;
+            plw[0].wu.dm_quake = plw[1].wu.dm_quake = 0;
+        }
+    }
+}
+
+void plcnt_move() { // 🟢
+    if (time_over_check() != 0) {
+        return;
+    }
+
+    set_debug_config();
 
     if (No_Death) {
         plw[0].wu.dm_vital = plw[1].wu.dm_vital = 0;
@@ -686,41 +744,12 @@ void plcnt_move() { // 🟢
     move_player_work();
 
     if (aiuchi_flag) {
-        subtract_dm_vital_aiuchi(&plw[0]);
-        subtract_dm_vital_aiuchi(&plw[1]);
-
-        if ((plw[0].dead_flag != 0) && (plw[1].dead_flag != 0)) {
-            plw[0].wu.hit_stop = plw[1].wu.hit_stop = 2;
-            plw[0].wu.dm_stop = plw[1].wu.dm_stop = 0;
-            plw[0].wu.hit_quake = plw[1].wu.hit_quake = 4;
-            plw[0].wu.dm_quake = plw[1].wu.dm_quake = 0;
-        } else if ((plw[0].dead_flag != 0) || (plw[1].dead_flag != 0)) {
-            plw[0].wu.hit_stop = plw[1].wu.hit_stop = 4;
-            plw[0].wu.dm_stop = plw[1].wu.dm_stop = 0;
-            plw[0].wu.hit_quake = plw[1].wu.hit_quake = 8;
-            plw[0].wu.dm_quake = plw[1].wu.dm_quake = 0;
-        }
+        aiuchi_block(&plw[0]);
     }
 
     settle_check();
 
-    if (pcon_rno[0] == 2) {
-        if (Round_Result & 0x980) {
-            if ((Round_Result & 0x800) && gouki_wins) {
-                effect_D3_init(1);
-            } else {
-                effect_D3_init(0);
-            }
-        }
-
-        if ((plw[0].kezurijini_flag == 1) || (plw[1].kezurijini_flag == 1)) {
-            Round_Result |= 0x200;
-        }
-
-        if (Winner_id != Loser_id) {
-            grade_store_vitality(Winner_id + 0);
-        }
-    }
+    round_end_logic(plw);
 
     grade_check_tairyokusa();
 }
@@ -864,6 +893,28 @@ void settle_type_30000() {
     }
 }
 
+static void handle_settle_case_2(void) {
+    if (!footwork_check(Winner_id)) {
+        return;
+    }
+
+    pcon_rno[2]++;
+    plw[Winner_id].wu.routine_no[2] = 40;
+    plw[Winner_id].wu.routine_no[3] = 0;
+    plw[Loser_id].wu.routine_no[1] = 0;
+    plw[Loser_id].wu.routine_no[2] = 41;
+    plw[Loser_id].wu.routine_no[3] = 0;
+    plw[Winner_id].wu.cg_type = 0;
+    grade_set_round_result(Winner_id + 0);
+    plw[0].image_setup_flag = plw[1].image_setup_flag = 0;
+    plw[Winner_id].wu.dir_timer = 60;
+    set_conclusion_slow();
+}
+
+static bool skip_victory_pause_flow(void) {
+    return nekorobi_check(Loser_id) == 0;
+}
+
 void settle_type_40000() {
     switch (pcon_rno[2]) {
     case 0:
@@ -872,28 +923,13 @@ void settle_type_40000() {
         /* fallthrough */
 
     case 1:
-        if (nekorobi_check(Loser_id) == 0) {
-            break;
-        }
+        if (skip_victory_pause_flow()) break;
 
         pcon_rno[2] += 1;
         /* fallthrough */
 
     case 2:
-        if (footwork_check(Winner_id)) {
-            pcon_rno[2]++;
-            plw[Winner_id].wu.routine_no[2] = 40;
-            plw[Winner_id].wu.routine_no[3] = 0;
-            plw[Loser_id].wu.routine_no[1] = 0;
-            plw[Loser_id].wu.routine_no[2] = 41;
-            plw[Loser_id].wu.routine_no[3] = 0;
-            plw[Winner_id].wu.cg_type = 0;
-            grade_set_round_result(Winner_id + 0);
-            plw[0].image_setup_flag = plw[1].image_setup_flag = 0;
-            plw[Winner_id].wu.dir_timer = 60;
-            set_conclusion_slow();
-        }
-
+        handle_settle_case_2();
         break;
 
     case 3:
@@ -931,86 +967,67 @@ void move_player_work() { // 🟡
     set_rl_waza(&plw[1]);
     Timer_Freeze = 0;
 
-    switch (plw[0].tsukami_f + (plw[1].tsukami_f * 2)) {
-    case 1:
+    if (select_move_order()) {
         move_P1_move_P2();
-        break;
+    } else {
+        move_P2_move_P1();
+    }
+}
+
+static s8 select_other_order(void) {
+    switch (plw[0].wu.operator + (plw[1].wu.operator * 2)) {
+    case 1:
+        return 1;
 
     case 2:
-        move_P2_move_P1();
-        break;
+        return 0;
 
     default:
-        switch (plw[0].wu.operator + (plw[1].wu.operator * 2)) {
+        switch ((plw[0].wu.routine_no[1] == 4) + ((plw[1].wu.routine_no[1] == 4) * 2)) {
         case 1:
-            move_P1_move_P2();
-            break;
+            return 1;
 
         case 2:
-            move_P2_move_P1();
-            break;
+            return 0;
 
         default:
-            switch ((plw[0].wu.routine_no[1] == 4) + ((plw[1].wu.routine_no[1] == 4) * 2)) {
-            case 1:
-                move_P1_move_P2();
-                break;
-
-            case 2:
-                move_P2_move_P1();
-                break;
-
-            default:
-                if (Game_timer & 1) {
-                    move_P1_move_P2();
-                } else {
-                    move_P2_move_P1();
-                }
-
-                break;
-            }
-
-            break;
+            return Game_timer & 1;
         }
-
-        break;
     }
 }
 
-void move_P1_move_P2() { // 🟢
-    if (plw[0].do_not_move == 0) {
-        Player_move(&plw[0], processed_lvbt(Convert_User_Setting(0)));
-    }
+static s8 select_move_order(void) {
+    switch (plw[0].tsukami_f + (plw[1].tsukami_f * 2)) {
+    case 1:
+        return 1;
 
-    if (bg_app_stop == 0 && bg_app == 0 && set_field_hosei_flag(&plw[0], scrr, 1) != 0) {
-        set_field_hosei_flag(&plw[0], scrl, 0);
-    }
+    case 2:
+        return 0;
 
-    if (plw[1].do_not_move == 0) {
-        Player_move(&plw[1], processed_lvbt(Convert_User_Setting(1)));
-    }
-
-    if (bg_app_stop == 0 && bg_app == 0 && set_field_hosei_flag(&plw[1], scrr, 1) != 0) {
-        set_field_hosei_flag(&plw[1], scrl, 0);
+    default:
+        return select_other_order();
     }
 }
 
-void move_P2_move_P1() { // 🟢
-    if (plw[1].do_not_move == 0) {
-        Player_move(&plw[1], processed_lvbt(Convert_User_Setting(1)));
+static void process_player(s8 ix) {
+    if (plw[ix].do_not_move == 0) {
+        Player_move(&plw[ix], processed_lvbt(Convert_User_Setting(ix)));
     }
 
-    if (bg_app_stop == 0 && bg_app == 0 && set_field_hosei_flag(&plw[1], scrr, 1) != 0) {
-        set_field_hosei_flag(&plw[1], scrl, 0);
+    s32 bg_ok = bg_app_stop == 0 && bg_app == 0;
+    if (bg_ok && set_field_hosei_flag(&plw[ix], scrr, 1) != 0) {
+        set_field_hosei_flag(&plw[ix], scrl, 0);
     }
+}
 
-    if (plw[0].do_not_move == 0) {
-        Player_move(&plw[0], processed_lvbt(Convert_User_Setting(0)));
-    }
+void move_P1_move_P2() {
+    process_player(0);
+    process_player(1);
+}
 
-    if (bg_app_stop == 0 && bg_app == 0 && set_field_hosei_flag(&plw[0], scrr, 1) != 0) {
-        set_field_hosei_flag(&plw[0], scrl, 0);
-    }
+void move_P2_move_P1() {
+    process_player(1);
+    process_player(0);
 }
 
 void store_player_after_image_data() {
@@ -1135,6 +1152,73 @@ void setup_settle_rno(s16 kos) { // 🟢
     pcon_dp_flag = true;
 }
 
+static bool handle_shin_gouki_win() {
+    if (!ArcadeBalance_IsEnabled()) {
+        Forbid_Break = -1;
+    }
+
+    Shin_Gouki_BGM = 1;
+    Control_Music_Fade(0x96);
+    setup_settle_rno(4);
+    return true;
+}
+
+static void handle_died_conclusion(s8 ix) {
+    Conclusion_Flag = 1;
+    Conclusion_Type = 0;
+    setup_settle_rno(0);
+
+    if (Demo_Flag) {
+        request_center_message(0);
+    }
+}
+
+static bool handle_both_players_died() {
+    Conclusion_Flag = 1;
+    Conclusion_Type = 1;
+    setup_settle_rno(1);
+
+    if (Demo_Flag) {
+        request_center_message(1);
+    }
+
+    return true;
+}
+
+static bool can_lone_player_resurrect(s8 ix) {
+    return check_sa_resurrection(&plw[ix]) == 0;
+}
+
+static bool both_can_resurrect() {
+    return (check_sa_resurrection(&plw[0]) == 0) && (check_sa_resurrection(&plw[1]) == 0);
+}
+
+static void handle_lone_dead_result(s8 ix, bool *brk) {
+    if (can_lone_player_resurrect(ix)) {
+        setup_gouki_wins();
+        Round_Result |= plw[ix].wu.dm_koa;
+
+        if ((Round_Result & 0x800) && gouki_wins) {
+            handle_shin_gouki_win();
+            *brk = true;
+            return;
+        }
+
+        handle_died_conclusion(ix);
+    }
+}
+
+static void handle_both_players_result(bool *cont) {
+    if (both_can_resurrect()) {
+        if (!handle_both_players_died()) {
+            *cont = false;
+            return;
+        }
+    } else {
+        *cont = false;
+    }
+}
+
 void settle_check() { // 🟡
     while (1) {
         switch ((plw[0].dead_flag) + (plw[1].dead_flag * 2)) {
@@ -1148,46 +1232,19 @@ void settle_check() { // 🟡
             Loser_id = 1;
 
         jump:
-            if (check_sa_resurrection(&plw[Loser_id]) == 0) {
-                setup_gouki_wins();
-                Round_Result |= plw[Loser_id].wu.dm_koa;
-
-                if ((Round_Result & 0x800) && gouki_wins) {
-                    if (!ArcadeBalance_IsEnabled()) {
-                        Forbid_Break = -1;
-                    }
-
-                    Shin_Gouki_BGM = 1;
-                    Control_Music_Fade(0x96);
-                    setup_settle_rno(4);
-                    break;
-                }
-
-                setup_settle_rno(0);
-                Conclusion_Flag = 1;
-                Conclusion_Type = 0;
-
-                if (Demo_Flag) {
-                    request_center_message(0);
-                }
-            }
-
+        {
+            bool brk = false;
+            handle_lone_dead_result(Loser_id, &brk);
             break;
+        }
 
         case 3:
-            if ((check_sa_resurrection(&plw[0]) == 0) && (check_sa_resurrection(&plw[1]) == 0)) {
-                Conclusion_Flag = 1;
-                Conclusion_Type = 1;
-                setup_settle_rno(1);
-
-                if (Demo_Flag) {
-                    request_center_message(1);
-                }
-            } else {
-                continue;
-            }
-
+        {
+            bool cont = true;
+            handle_both_players_result(&cont);
+            if (cont) continue;
             break;
+        }
 
         default:
             break;
@@ -1228,14 +1285,12 @@ s32 check_sa_type_rebirth(PLW* wk) { // 🟢
     return 1;
 }
 
-s16 nekorobi_check(s8 ix) { // 🟢
-    s16 rnum = 0;
+static s32 nekorobi_pattern(s8 ix) {
+    return (plw[ix].wu.routine_no[1] == 1) && (plw[ix].wu.routine_no[2] == 0) && (plw[ix].wu.routine_no[3] > 2);
+}
 
-    if ((plw[ix].wu.routine_no[1] == 1) && (plw[ix].wu.routine_no[2] == 0) && (plw[ix].wu.routine_no[3] > 2)) {
-        rnum = 1;
-    }
-
-    return rnum;
+s16 nekorobi_check(s8 ix) {
+    return !!nekorobi_pattern(ix);
 }
 
 s16 footwork_check(s8 ix) {
@@ -1578,22 +1633,29 @@ void clear_super_arts_point(PLW* wk) { // 🟡
     }
 }
 
-s16 check_combo_end(s16 ix) { // 🟢
-    s16 rnum;
+static s16 is_player_flag_or_tsukamare(s16 ix) {
+    return plw[ix].py->flag || plw[ix].tsukamare_f;
+}
 
-    if (plw[ix].py->flag) {
+static s16 is_pcon_rno_match_pattern(s16 ix) {
+    (void)ix;
+    return pcon_rno[0] == 2 && pcon_rno[1] == 0 && pcon_rno[2] == 2;
+}
+
+static s16 is_cg_ja_idle_pattern_38(s16 ix) {
+    return plw[ix].wu.cg_ja.boix == 0 && plw[ix].wu.cg_ja.cuix == 0 && plw[ix].wu.pat_status == 38;
+}
+
+s16 check_combo_end(s16 ix) {
+    if (is_player_flag_or_tsukamare(ix)) {
         return 1;
     }
 
-    if (plw[ix].tsukamare_f) {
-        return 1;
-    }
-
-    if (pcon_rno[0] == 2 && pcon_rno[1] == 0 && pcon_rno[2] == 2) {
+    if (is_pcon_rno_match_pattern(ix)) {
         return 0;
     }
 
-    if (plw[ix].wu.cg_ja.boix == 0 && plw[ix].wu.cg_ja.cuix == 0 && plw[ix].wu.pat_status == 38) {
+    if (is_cg_ja_idle_pattern_38(ix)) {
         return 0;
     }
 
@@ -1605,19 +1667,7 @@ s16 check_combo_end(s16 ix) { // 🟢
         return 0;
     }
 
-    if (plw[ix].old_gdflag != plw[ix].guard_flag) {
-        if (plw[ix].guard_flag == 0) {
-            rnum = 0;
-        } else {
-            rnum = 1;
-        }
-    } else if (plw[ix].guard_flag == 0) {
-        rnum = 0;
-    } else {
-        rnum = 1;
-    }
-
-    return rnum;
+    return plw[ix].guard_flag != 0;
 }
 
 void set_scrrrl() { // 🟢

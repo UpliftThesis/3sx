@@ -25,9 +25,98 @@ void EFFK6_SUDDENLY(WORK_Other* ewk);
 void EFFK6_KILL(WORK_Other* ewk);
 void EFFK6_MOVE(WORK_Other* ewk);
 void Setup_1st_PosK6(WORK_Other* ewk, s16 Who, s16 Play_Style);
+static void setup_character_initialization(WORK_Other* ewk);
+static bool advance_sliding_state(WORK_Other* ewk);
+static bool handle_positive_velocity(WORK_Other* ewk);
+static bool handle_non_positive_velocity(WORK_Other* ewk);
 s16 Get_PosK6(WORK_Other* ewk, s16 Who, s16 Get_Type, s16 Play_Style);
 void Setup_CharK6(WORK_Other* ewk, s16 dm_vital);
 s16 Setup_K6_Index(WORK_Other* ewk);
+
+typedef struct {
+    s16 who;
+    s16 get_type;
+    s16 play_style;
+    bool master_id_zero;
+} GenericDirectionPosParams;
+
+static void setup_character_initialization(WORK_Other* ewk) {
+    s16 xx;
+
+    if (ewk->wu.dir_old == 27 || ewk->wu.dir_old == 28) {
+        xx = ID_of_Face[Cursor_Y[ewk->master_id]][Cursor_X[ewk->master_id]];
+        Setup_1st_PosK6(ewk, xx, Play_Type);
+    } else {
+        xx = ewk->wu.dir_step;
+        Setup_1st_PosK6(ewk, xx, Play_Type);
+
+        if (ewk->wu.direction == 25 && xx != 0) {
+            ewk->wu.xyz[0].disp.pos += 8;
+            ewk->wu.hit_quake += 8;
+
+            if (ewk->wu.mvxy.a[0].sp > 0) {
+                ewk->wu.xyz[0].disp.pos += 8;
+                ewk->wu.hit_quake += 8;
+            }
+        }
+    }
+}
+
+static bool advance_sliding_state(WORK_Other* ewk) {
+    if (0 < ewk->wu.mvxy.a[0].sp) {
+        return handle_positive_velocity(ewk);
+    }
+
+    return handle_non_positive_velocity(ewk);
+}
+
+static bool handle_positive_velocity(WORK_Other* ewk) {
+    ewk->wu.xyz[0].cal += ewk->wu.mvxy.a[0].sp;
+    ewk->wu.mvxy.a[0].sp += ewk->wu.mvxy.d[0].sp;
+
+    if (ewk->wu.hit_quake <= ewk->wu.xyz[0].disp.pos) {
+        if (Order[ewk->wu.dir_old] == ewk->wu.routine_no[0]) {
+            Order[ewk->wu.dir_old] = 0;
+        }
+
+        ewk->wu.xyz[0].disp.pos = ewk->wu.hit_quake;
+
+        if (ewk->wu.dir_old < 31) {
+            Order[ewk->wu.dir_old] = 4;
+            ewk->wu.routine_no[0] = 4;
+            ewk->wu.routine_no[6] = 0;
+            return true;
+        }
+
+        ewk->wu.routine_no[0] = 0;
+    }
+
+    return true;
+}
+
+static bool handle_non_positive_velocity(WORK_Other* ewk) {
+    ewk->wu.xyz[0].cal += ewk->wu.mvxy.a[0].sp;
+    ewk->wu.mvxy.a[0].sp += ewk->wu.mvxy.d[0].sp;
+
+    if (ewk->wu.hit_quake >= ewk->wu.xyz[0].disp.pos) {
+        if (Order[ewk->wu.dir_old] == ewk->wu.routine_no[0]) {
+            Order[ewk->wu.dir_old] = 0;
+        }
+
+        ewk->wu.xyz[0].disp.pos = ewk->wu.hit_quake;
+
+        if (ewk->wu.dir_old < 31) {
+            Order[ewk->wu.dir_old] = 4;
+            ewk->wu.routine_no[0] = 4;
+            ewk->wu.routine_no[6] = 0;
+            return true;
+        }
+
+        ewk->wu.routine_no[0] = 0;
+    }
+
+    return false;
+}
 
 void (*const EFFK6_Jmp_Tbl[6])() = {
     EFFK6_WAIT, EFFK6_SLIDE_IN, EFFK6_SLIDE_OUT, EFFK6_SUDDENLY, EFFK6_MOVE, EFFK6_KILL
@@ -47,9 +136,7 @@ void EFFK6_WAIT(WORK_Other* ewk) {
 }
 
 void EFFK6_SLIDE_IN(WORK_Other* ewk) {
-    s16 xx;
-
-    if ((Order[ewk->wu.dir_old]) == 5) {
+    if (Order[ewk->wu.dir_old] == 5) {
         ewk->wu.routine_no[0] = 5;
         ewk->wu.routine_no[1] = 0;
         return;
@@ -64,109 +151,78 @@ void EFFK6_SLIDE_IN(WORK_Other* ewk) {
         ewk->wu.routine_no[1]++;
         ewk->wu.disp_flag = 1;
 
-        if (ewk->wu.dir_old == 27 || ewk->wu.dir_old == 28) {
-            xx = ID_of_Face[Cursor_Y[ewk->master_id]][Cursor_X[ewk->master_id]];
-            Setup_1st_PosK6(ewk, xx, Play_Type);
-        } else {
-            xx = ewk->wu.dir_step;
-            Setup_1st_PosK6(ewk, xx, Play_Type);
-
-            if (ewk->wu.direction == 25 && xx != 0) {
-                ewk->wu.xyz[0].disp.pos += 8;
-                ewk->wu.hit_quake += 8;
-
-                if (ewk->wu.mvxy.a[0].sp > 0) {
-                    ewk->wu.xyz[0].disp.pos += 8;
-                    ewk->wu.hit_quake += 8;
-                }
-            }
-        }
+        setup_character_initialization(ewk);
 
         set_char_move_init2(&ewk->wu, 0, ewk->wu.char_index, ewk->wu.dir_step + 1, 0);
         break;
 
     default:
-        ewk->wu.xyz[0].cal += ewk->wu.mvxy.a[0].sp;
-        ewk->wu.mvxy.a[0].sp += ewk->wu.mvxy.d[0].sp;
-
-        if (0 < ewk->wu.mvxy.a[0].sp) {
-            if (ewk->wu.hit_quake <= ewk->wu.xyz[0].disp.pos) {
-                if (Order[ewk->wu.dir_old] == ewk->wu.routine_no[0]) {
-                    Order[ewk->wu.dir_old] = 0;
-                }
-
-                ewk->wu.xyz[0].disp.pos = ewk->wu.hit_quake;
-
-                if (ewk->wu.dir_old < 31) {
-                    Order[ewk->wu.dir_old] = 4;
-                    ewk->wu.routine_no[0] = 4;
-                    ewk->wu.routine_no[6] = 0;
-                    break;
-                }
-
-                ewk->wu.routine_no[0] = 0;
-            }
-
+        if (advance_sliding_state(ewk)) {
             break;
-        }
-
-        if (ewk->wu.hit_quake >= ewk->wu.xyz[0].disp.pos) {
-            if (Order[ewk->wu.dir_old] == ewk->wu.routine_no[0]) {
-                Order[ewk->wu.dir_old] = 0;
-            }
-
-            ewk->wu.xyz[0].disp.pos = ewk->wu.hit_quake;
-
-            if (ewk->wu.dir_old < 31) {
-                Order[ewk->wu.dir_old] = 4;
-                ewk->wu.routine_no[0] = 4;
-                ewk->wu.routine_no[6] = 0;
-                break;
-            }
-
-            ewk->wu.routine_no[0] = 0;
         }
 
         break;
     }
 }
 
+static void EFFK6_SLIDE_CASE0_SETUP(WORK_Other* ewk) {
+    if (Order_Dir[ewk->wu.dir_old] == 4) {
+        ewk->wu.mvxy.a[0].sp = -0xF0000;
+        ewk->wu.mvxy.d[0].sp = 0;
+    } else {
+        ewk->wu.mvxy.a[0].sp = 0xF0000;
+        ewk->wu.mvxy.d[0].sp = 0;
+    }
+}
+
+static bool EFFK6_SLIDE_UPDATE_POS_AND_CHECK_RANGE(WORK_Other* ewk) {
+    ewk->wu.xyz[0].cal += ewk->wu.mvxy.a[0].sp;
+    ewk->wu.mvxy.a[0].sp += ewk->wu.mvxy.d[0].sp;
+
+    return Ck_Range_Out_S(ewk, ewk->wu.my_family - 1, 64);
+}
+
+static void EFFK6_SLIDE_PROCESS_CASE0(WORK_Other* ewk) {
+    if (ewk->wu.disp_flag == 0) {
+        ewk->wu.routine_no[1] = 99;
+    } else {
+        if (--Order_Timer[ewk->wu.dir_old]) {
+            return;
+        }
+
+        ewk->wu.routine_no[1]++;
+    }
+
+    EFFK6_SLIDE_CASE0_SETUP(ewk);
+}
+
+static bool EFFK6_SLIDE_PROCESS_CASE1(WORK_Other* ewk) {
+    if (EFFK6_SLIDE_UPDATE_POS_AND_CHECK_RANGE(ewk)) {
+        ewk->wu.routine_no[1]++;
+        ewk->wu.disp_flag = 0;
+        return true;
+    }
+    return false;
+}
+
+static void EFFK6_SLIDE_PROCESS_DEFAULT(WORK_Other* ewk) {
+    push_effect_work(&ewk->wu);
+}
+
 void EFFK6_SLIDE_OUT(WORK_Other* ewk) {
     switch (ewk->wu.routine_no[1]) {
     case 0:
-        if (ewk->wu.disp_flag == 0) {
-            ewk->wu.routine_no[1] = 99;
-        } else {
-            if (--Order_Timer[ewk->wu.dir_old]) {
-                break;
-            }
-
-            ewk->wu.routine_no[1]++;
-        }
-
-        if (Order_Dir[ewk->wu.dir_old] == 4) {
-            ewk->wu.mvxy.a[0].sp = -0xF0000;
-            ewk->wu.mvxy.d[0].sp = 0;
-        } else {
-            ewk->wu.mvxy.a[0].sp = 0xF0000;
-            ewk->wu.mvxy.d[0].sp = 0;
-        }
-
+        EFFK6_SLIDE_PROCESS_CASE0(ewk);
         break;
 
     case 1:
-        ewk->wu.xyz[0].cal += ewk->wu.mvxy.a[0].sp;
-        ewk->wu.mvxy.a[0].sp += ewk->wu.mvxy.d[0].sp;
-
-        if (Ck_Range_Out_S(ewk, ewk->wu.my_family - 1, 64)) {
-            ewk->wu.routine_no[1]++;
-            ewk->wu.disp_flag = 0;
+        if (EFFK6_SLIDE_PROCESS_CASE1(ewk)) {
         }
 
         break;
 
     default:
-        push_effect_work(&ewk->wu);
+        EFFK6_SLIDE_PROCESS_DEFAULT(ewk);
         break;
     }
 }
@@ -218,6 +274,24 @@ void EFFK6_KILL(WORK_Other* ewk) {
     }
 }
 
+static void effk6_process_move_step(WORK_Other* ewk) {
+    if (ewk->wu.dir_step != ID_of_Face[Cursor_Y[ewk->master_id]][Cursor_X[ewk->master_id]]) {
+        ewk->wu.dir_step = ID_of_Face[Cursor_Y[ewk->master_id]][Cursor_X[ewk->master_id]];
+        ewk->wu.xyz[0].disp.pos =
+            bg_w.bgw[ewk->wu.my_family - 1].wxy[0].disp.pos + Get_PosK6(ewk, ewk->wu.dir_step, 0, Play_Type);
+        ewk->wu.xyz[1].disp.pos =
+            bg_w.bgw[ewk->wu.my_family - 1].wxy[1].disp.pos + Get_PosK6(ewk, ewk->wu.dir_step, 1, Play_Type);
+
+        if (ewk->wu.direction == 19) {
+            set_char_move_init2(&ewk->wu, 0, ewk->wu.char_index, (ewk->wu.dir_step) + 1, 0);
+        }
+    }
+
+    if (Sel_PL_Complete[ewk->master_id]) {
+        ewk->wu.routine_no[1]++;
+    }
+}
+
 void EFFK6_MOVE(WORK_Other* ewk) {
     if (Order[ewk->wu.dir_old] != 4) {
         ewk->wu.routine_no[0] = Order[ewk->wu.dir_old];
@@ -237,22 +311,7 @@ void EFFK6_MOVE(WORK_Other* ewk) {
         /* fallthrough */
 
     case 1:
-        if (ewk->wu.dir_step != ID_of_Face[Cursor_Y[ewk->master_id]][Cursor_X[ewk->master_id]]) {
-            ewk->wu.dir_step = ID_of_Face[Cursor_Y[ewk->master_id]][Cursor_X[ewk->master_id]];
-            ewk->wu.xyz[0].disp.pos =
-                bg_w.bgw[ewk->wu.my_family - 1].wxy[0].disp.pos + Get_PosK6(ewk, ewk->wu.dir_step, 0, Play_Type);
-            ewk->wu.xyz[1].disp.pos =
-                bg_w.bgw[ewk->wu.my_family - 1].wxy[1].disp.pos + Get_PosK6(ewk, ewk->wu.dir_step, 1, Play_Type);
-
-            if (ewk->wu.direction == 19) {
-                set_char_move_init2(&ewk->wu, 0, ewk->wu.char_index, (ewk->wu.dir_step) + 1, 0);
-            }
-        }
-
-        if (Sel_PL_Complete[ewk->master_id]) {
-            ewk->wu.routine_no[1]++;
-        }
-
+        effk6_process_move_step(ewk);
         break;
 
     case 2:
@@ -301,57 +360,53 @@ void Setup_1st_PosK6(WORK_Other* ewk, s16 Who, s16 Play_Style) {
     }
 }
 
-s16 Get_PosK6(WORK_Other* ewk, s16 Who, s16 Get_Type, s16 Play_Style) {
-    if (ewk->master_id == 0) {
-        switch (ewk->wu.direction) {
-        default:
-        case 25:
-        case 29:
-            Who += chkNameAkuma(Who, 9);
-            Who += chkNameSuv(Who, 2);
-            return Name_Cover_Pos_Data[ewk->master_id][Play_Style][Who][Get_Type];
-
-        case 31:
-        case 35:
-            if (Play_Style == 1) {
-                if (Get_Type == 0) {
-                    return -160;
-                } else {
-                    return 44;
-                }
-            } else {
-                if (Get_Type == 0) {
-                    return -152;
-                } else {
-                    return 208;
-                }
-            }
-        }
+static s16 calc_pos_playstyle1(s16 get_type, bool master_id_zero) {
+    if (get_type == 0) {
+        return master_id_zero ? -160 : 160;
     } else {
-        switch (ewk->wu.direction) {
-        default:
-        case 25:
-        case 29:
-            Who += chkNameAkuma(Who, 9);
-            return Name_Cover_Pos_Data[ewk->master_id][Play_Style][Who][Get_Type];
-
-        case 31:
-        case 35:
-            if (Play_Style == 1) {
-                if (Get_Type == 0) {
-                    return 160;
-                } else {
-                    return 189;
-                }
-            } else {
-                if (Get_Type == 0) {
-                    return -152;
-                } else {
-                    return 208;
-                }
-            }
-        }
+        return master_id_zero ? 44 : 189;
     }
+}
+
+static s16 calc_pos_playstyle_other(s16 get_type) {
+    if (get_type == 0) {
+        return -152;
+    } else {
+        return 208;
+    }
+}
+
+static s16 calc_specific_pos(s16 get_type, s16 play_style,
+                             bool master_id_zero) {
+    if (play_style == 1) {
+        return calc_pos_playstyle1(get_type, master_id_zero);
+    }
+    return calc_pos_playstyle_other(get_type);
+}
+
+static void get_generic_direction_pos(GenericDirectionPosParams p, s16* out) {
+    s16 w = p.who + chkNameAkuma(p.who, 9);
+    if (p.master_id_zero) {
+        w += chkNameSuv(p.who, 2);
+    }
+    *out = Name_Cover_Pos_Data[p.master_id_zero ? 0 : 1][p.play_style][w][p.get_type];
+}
+
+s16 Get_PosK6(WORK_Other* ewk, s16 Who, s16 Get_Type, s16 Play_Style) {
+    s16 pos;
+    switch (ewk->wu.direction) {
+    default:
+    case 25:
+    case 29:
+        get_generic_direction_pos((GenericDirectionPosParams){ .who = Who, .get_type = Get_Type, .play_style = Play_Style, .master_id_zero = ewk->master_id == 0 }, &pos);
+        break;
+    case 31:
+    case 35:
+        pos = calc_specific_pos(Get_Type, Play_Style,
+                                ewk->master_id == 0);
+        break;
+    }
+    return pos;
 }
 
 void Setup_CharK6(WORK_Other* ewk, s16 dm_vital) {

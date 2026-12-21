@@ -34,6 +34,10 @@
 
 void setup_damage_process_flags(PLW* wk);
 void Damage_00000(PLW* wk);
+static void damage_01000_case1(PLW* wk);
+static void damage_01000_case2(PLW* wk);
+static void damage_01000_case3(PLW* wk);
+static void damage_01000_case4(PLW* wk);
 void Damage_01000(PLW* wk);
 void Damage_04000(PLW* wk);
 void Damage_07000(PLW* wk);
@@ -48,11 +52,14 @@ void Damage_21000(PLW* wk);
 void Damage_23000(PLW* wk);
 void Damage_24000(PLW* wk);
 void Damage_25000(PLW* wk);
+static void damage_26000_case_0_normalize_h(PLW* wk);
+static bool damage_26000_case_2_check_rl_flag(PLW* wk);
 void Damage_26000(PLW* wk);
 void Damage_27000(PLW* wk);
 void Damage_28000(PLW* wk);
 void Damage_29000(PLW* wk);
 void Damage_30000(PLW* wk);
+static void damage_31000_case_0(PLW* wk);
 void Damage_31000(PLW* wk);
 void first_flight_union(PLW* wk, s16 num, s16 dv);
 void first_TtktV_union(PLW* wk, s16 num, s16 dv);
@@ -69,6 +76,32 @@ void set_dm_hos_flag_grd(PLW* wk);
 void setup_smoke_type(PLW* wk);
 s32 remake_initial_speeds(WORK* wk);
 s32 setup_kuuchuu_nmdm(PLW* wk);
+
+static void apply_damage_case(WORK* wk, s16 ix, s32 ay);
+static void apply_normal_case(WORK* wk, s32 ay, s32 dy);
+
+static void damage_case0a(PLW* wk);
+static void damage_case0b(PLW* wk);
+static void damage_case1_common(PLW* wk);
+static void damage_case2_set_flag(PLW* wk, void (*uf)(PLW*, s16, s16), s16 num, s16 dv);
+static void damage_case2_sky(PLW* wk, void (*uf)(PLW*, s16, s16), s16 num, s16 dv);
+static void damage_common_case3(PLW* wk);
+static void damage_12000_case0(PLW* wk);
+static void damage_12000_case1(PLW* wk);
+static int damage_12000_case2(PLW* wk);
+static void damage_24000_case_0(PLW* wk);
+static int damage_24000_is_bonus_char(PLW* wk);
+static int damage_24000_has_bonus_point(PLW* wk);
+
+typedef struct {
+    void (*case0_func)(PLW*);
+    void (*case2_func)(PLW*, void (*)(PLW*, s16, s16), s16, s16);
+    void (*uf)(PLW*, s16, s16);
+    s16 num;
+    s16 dv;
+} dm_routine_cfg;
+
+static void handle_buttobi_effects(PLW* wk);
 
 const s16 dir32_guard_air[32] = { 0, 0, 0, 1, 1, 1, 2, 2, 3, 3, 3, 3, 4, 4, 4, 4,
                                   4, 4, 4, 4, 4, 3, 3, 3, 3, 2, 2, 1, 1, 1, 0, 0 };
@@ -262,6 +295,33 @@ void Damage_00000(PLW* wk) {
     }
 }
 
+static void damage_01000_case1(PLW* wk) {
+    char_move(&wk->wu);
+
+    if (wk->wu.cg_type == 1) {
+        add_mvxy_speed(&wk->wu);
+        cal_mvxy_speed(&wk->wu);
+    }
+}
+
+static void damage_01000_case2(PLW* wk) {
+    char_move(&wk->wu);
+
+    if (wk->wu.cg_type == 1) {
+        wk->wu.routine_no[3] = 3;
+        wk->wu.cg_type = 0;
+        add_mvxy_speed(&wk->wu);
+    }
+}
+
+static void damage_01000_case3(PLW* wk) {
+    jumping_union_process(&wk->wu, 4);
+}
+
+static void damage_01000_case4(PLW* wk) {
+    char_move(&wk->wu);
+}
+
 void Damage_01000(PLW* wk) {
     switch (wk->wu.routine_no[3]) {
     case 0:
@@ -273,31 +333,19 @@ void Damage_01000(PLW* wk) {
         break;
 
     case 1:
-        char_move(&wk->wu);
-
-        if (wk->wu.cg_type == 1) {
-            add_mvxy_speed(&wk->wu);
-            cal_mvxy_speed(&wk->wu);
-        }
+        damage_01000_case1(wk);
         break;
 
     case 2:
-        char_move(&wk->wu);
-
-        if (wk->wu.cg_type == 1) {
-            wk->wu.routine_no[3] = 3;
-            wk->wu.cg_type = 0;
-            add_mvxy_speed(&wk->wu);
-        }
-
+        damage_01000_case2(wk);
         break;
 
     case 3:
-        jumping_union_process(&wk->wu, 4);
+        damage_01000_case3(wk);
         break;
 
     case 4:
-        char_move(&wk->wu);
+        damage_01000_case4(wk);
         break;
     }
 
@@ -351,6 +399,36 @@ void Damage_04000(PLW* wk) {
         break;
     }
 }
+static void damage_07000_case_2_common_init(PLW* wk) {
+    wk->wu.routine_no[3]++;
+    jumping_union_process(&wk->wu, 3);
+    set_dm_hos_flag_grd(wk);
+    add_dm_step_tbl(wk, 0);
+    wk->wu.cmwk[14]--;
+}
+static bool damage_07000_case_2_advance(PLW* wk) {
+    if (wk->wu.routine_no[3] == 3) {
+        if (wk->wu.cmwk[14] <= 0) {
+            wk->wu.cmwk[14] = 1;
+        }
+
+        wk->wu.routine_no[2] = 5;
+        wk->wu.routine_no[3] = 2;
+        setup_smoke_type(wk);
+        return true;
+    }
+    return false;
+}
+static void damage_07000_case_2_finish(PLW* wk) {
+    if (wk->wu.cmwk[14] <= 0) {
+        wk->wu.routine_no[1] = 0;
+        wk->wu.routine_no[2] = 38;
+        wk->wu.routine_no[3] = 1;
+        wk->wu.cg_type = 0;
+        wk->wu.cg_next_ix = 0;
+        char_move_wca(&wk->wu);
+    }
+}
 void Damage_07000(PLW* wk) {
     wk->guard_flag = 0;
     wk->guard_chuu = guard_kind[wk->wu.routine_no[2] - 4];
@@ -387,37 +465,64 @@ void Damage_07000(PLW* wk) {
         /* fallthrough */
 
     case 2:
-        jumping_union_process(&wk->wu, 3);
-        set_dm_hos_flag_grd(wk);
-        add_dm_step_tbl(wk, 0);
-        wk->wu.cmwk[14]--;
-
-        if (wk->wu.routine_no[3] == 3) {
-            if (wk->wu.cmwk[14] <= 0) {
-                wk->wu.cmwk[14] = 1;
-            }
-
-            wk->wu.routine_no[2] = 5;
-            wk->wu.routine_no[3] = 2;
-            setup_smoke_type(wk);
-            break;
+        damage_07000_case_2_common_init(wk);
+        if (!damage_07000_case_2_advance(wk)) {
+            damage_07000_case_2_finish(wk);
         }
-
-        if (wk->wu.cmwk[14] <= 0) {
-            wk->wu.routine_no[1] = 0;
-            wk->wu.routine_no[2] = 38;
-            wk->wu.routine_no[3] = 1;
-            wk->wu.cg_type = 0;
-            wk->wu.cg_next_ix = 0;
-            char_move_wca(&wk->wu);
-        }
-
         break;
 
     case 3:
         char_move(&wk->wu);
         break;
     }
+}
+
+static void apply_damage_case(WORK* wk, s16 ix, s32 ay) {
+    switch (ix) {
+    case 0:
+        wk->mvxy.a[0].sp = (wk->mvxy.a[0].sp * 80) / 100;
+        wk->mvxy.a[1].sp = (wk->mvxy.a[1].sp * 120) / 100;
+        cal_initial_speed_y(wk, ris_data_table[0][wk->dm_attlv], wk->xyz[1].disp.pos);
+        wk->mvxy.a[1].sp += (ay * 60) / 100;
+        break;
+
+    case 1:
+        wk->mvxy.a[0].sp = (wk->mvxy.a[0].sp * 75) / 100;
+        wk->mvxy.a[1].sp = (wk->mvxy.a[1].sp * 100) / 100;
+        cal_initial_speed_y(wk, ris_data_table[1][wk->dm_attlv], wk->xyz[1].disp.pos);
+        wk->mvxy.a[1].sp += (ay * 35) / 100;
+        break;
+
+    case 2:
+        wk->mvxy.a[0].sp = (wk->mvxy.a[0].sp * 70) / 100;
+        wk->mvxy.a[1].sp = (wk->mvxy.a[1].sp * 80) / 100;
+        cal_initial_speed_y(wk, ris_data_table[2][wk->dm_attlv], wk->xyz[1].disp.pos);
+        wk->mvxy.a[1].sp += (ay * 20) / 100;
+        break;
+
+    case 3:
+        wk->mvxy.a[0].sp = (wk->mvxy.a[0].sp * 80) / 100;
+        wk->mvxy.a[1].sp = (wk->mvxy.a[1].sp - 0x8000) - 0x8000;
+        wk->mvxy.a[1].sp += (ay * 10) / 100;
+        break;
+
+    default:
+        wk->mvxy.a[0].sp = (wk->mvxy.a[0].sp * 90) / 100;
+        wk->mvxy.a[1].sp = wk->mvxy.a[1].sp + 0xFFFE0000;
+        break;
+    }
+}
+
+static void apply_normal_case(WORK* wk, s32 ay, s32 dy) {
+    wk->mvxy.a[0].sp = (wk->mvxy.a[0].sp * 120) / 100;
+
+    if (ay >= 0) {
+        wk->mvxy.a[1].sp = ay;
+    } else {
+        wk->mvxy.a[1].sp = (ay * 60) / 100;
+    }
+
+    wk->mvxy.d[1].sp = dy;
 }
 
 s32 remake_initial_speeds(WORK* wk) {
@@ -433,49 +538,9 @@ s32 remake_initial_speeds(WORK* wk) {
     ix = dir32_guard_air[cal_move_dir_forecast(wk, 5)];
 
     if (wk->dm_attlv) {
-        switch (ix) {
-        case 0:
-            wk->mvxy.a[0].sp = (wk->mvxy.a[0].sp * 80) / 100;
-            wk->mvxy.a[1].sp = (wk->mvxy.a[1].sp * 120) / 100;
-            cal_initial_speed_y(wk, ris_data_table[0][wk->dm_attlv], wk->xyz[1].disp.pos);
-            wk->mvxy.a[1].sp += (ay * 60) / 100;
-            break;
-
-        case 1:
-            wk->mvxy.a[0].sp = (wk->mvxy.a[0].sp * 75) / 100;
-            wk->mvxy.a[1].sp = (wk->mvxy.a[1].sp * 100) / 100;
-            cal_initial_speed_y(wk, ris_data_table[1][wk->dm_attlv], wk->xyz[1].disp.pos);
-            wk->mvxy.a[1].sp += (ay * 35) / 100;
-            break;
-
-        case 2:
-            wk->mvxy.a[0].sp = (wk->mvxy.a[0].sp * 70) / 100;
-            wk->mvxy.a[1].sp = (wk->mvxy.a[1].sp * 80) / 100;
-            cal_initial_speed_y(wk, ris_data_table[2][wk->dm_attlv], wk->xyz[1].disp.pos);
-            wk->mvxy.a[1].sp += (ay * 20) / 100;
-            break;
-
-        case 3:
-            wk->mvxy.a[0].sp = (wk->mvxy.a[0].sp * 80) / 100;
-            wk->mvxy.a[1].sp = (wk->mvxy.a[1].sp - 0x8000) - 0x8000;
-            wk->mvxy.a[1].sp += (ay * 10) / 100;
-            break;
-
-        default:
-            wk->mvxy.a[0].sp = (wk->mvxy.a[0].sp * 90) / 100;
-            wk->mvxy.a[1].sp = wk->mvxy.a[1].sp + 0xFFFE0000;
-            break;
-        }
+        apply_damage_case(wk, ix, ay);
     } else {
-        wk->mvxy.a[0].sp = (wk->mvxy.a[0].sp * 120) / 100;
-
-        if (ay >= 0) {
-            wk->mvxy.a[1].sp = ay;
-        } else {
-            wk->mvxy.a[1].sp = (ay * 60) / 100;
-        }
-
-        wk->mvxy.d[1].sp = dy;
+        apply_normal_case(wk, ay, dy);
     }
 
     if ((wk->xyz[1].disp.pos < 12) && (cal_move_quantity3(wk, 3) <= 0)) {
@@ -490,50 +555,15 @@ void Damage_12000(PLW* wk) {
 
     switch (wk->wu.routine_no[3]) {
     case 0:
-        wk->wu.routine_no[3]++;
-        wk->wu.rl_flag = (wk->wu.dm_rl + 1) & 1;
-        wk->dm_ix = wk->as->char_ix + wk->wu.dm_attlv;
-        set_char_move_init(&wk->wu, 1, wk->dm_ix);
-        wk->dm_step_tbl = _dm_step_data[_select_hit_dsd[wk->wu.dm_impact][get_weight_point(&wk->wu)]];
-        wk->zuru_timer = 0;
-        wk->zuru_ix_counter = 0;
-
-        if (wk->wu.dm_attribute) {
-            setup_accessories(wk, wk->wu.pat_status);
-
-            if (wk->wu.dm_attribute != 2) {
-                effect_D9_init(wk, (u8)wk->wu.dm_attribute);
-            }
-        }
-
+        damage_12000_case0(wk);
         break;
 
     case 1:
-        wk->wu.routine_no[3]++;
-        setup_smoke_type(wk);
-
-        if (wk->wu.pat_status == 32) {
-            wk->wu.cmwk[14] = _damage_pause_table[1][wk->wu.dm_attlv];
-        } else {
-            wk->wu.cmwk[14] = _damage_pause_table[0][wk->wu.dm_attlv];
-        }
-        if (wk->wu.dm_jump_att_flag) {
-            wk->wu.cmwk[14] = _damage_pause_table[2][wk->wu.dm_attlv];
-        }
-
-        char_move_wca(&wk->wu);
-        add_dm_step_tbl(wk, 1);
+        damage_12000_case1(wk);
         break;
 
     case 2:
-        add_dm_step_tbl(wk, 1);
-
-        if (--wk->wu.cmwk[14] <= 0) {
-            wk->wu.routine_no[3]++;
-            char_move_wca(&wk->wu);
-            break;
-        }
-
+        if (damage_12000_case2(wk)) break;
         /* fallthrough */
 
     default:
@@ -546,35 +576,122 @@ void Damage_12000(PLW* wk) {
     }
 }
 
-void Damage_14000(PLW* wk) {
+static void damage_12000_case0(PLW* wk) {
+    wk->wu.routine_no[3]++;
+    wk->wu.rl_flag = (wk->wu.dm_rl + 1) & 1;
+    wk->dm_ix = wk->as->char_ix + wk->wu.dm_attlv;
+    set_char_move_init(&wk->wu, 1, wk->dm_ix);
+    wk->dm_step_tbl = _dm_step_data[_select_hit_dsd[wk->wu.dm_impact][get_weight_point(&wk->wu)]];
+    wk->zuru_timer = 0;
+    wk->zuru_ix_counter = 0;
+
+    if (wk->wu.dm_attribute) {
+        setup_accessories(wk, wk->wu.pat_status);
+
+        if (wk->wu.dm_attribute != 2) {
+            effect_D9_init(wk, (u8)wk->wu.dm_attribute);
+        }
+    }
+}
+
+static void damage_12000_case1(PLW* wk) {
+    wk->wu.routine_no[3]++;
+    setup_smoke_type(wk);
+
+    if (wk->wu.pat_status == 32) {
+        wk->wu.cmwk[14] = _damage_pause_table[1][wk->wu.dm_attlv];
+    } else {
+        wk->wu.cmwk[14] = _damage_pause_table[0][wk->wu.dm_attlv];
+    }
+    if (wk->wu.dm_jump_att_flag) {
+        wk->wu.cmwk[14] = _damage_pause_table[2][wk->wu.dm_attlv];
+    }
+
+    char_move_wca(&wk->wu);
+    add_dm_step_tbl(wk, 1);
+}
+
+static int damage_12000_case2(PLW* wk) {
+    add_dm_step_tbl(wk, 1);
+
+    if (--wk->wu.cmwk[14] <= 0) {
+        wk->wu.routine_no[3]++;
+        char_move_wca(&wk->wu);
+        return 1;
+    }
+    return 0;
+}
+
+static void damage_case0a(PLW* wk) {
+    wk->wu.routine_no[3]++;
+    wk->wu.dm_rl = ((WORK*)wk->wu.dmg_adrs)->rl_flag;
+    wk->wu.rl_flag = (wk->wu.dm_rl + 1) & 1;
+    wk->dm_ix = wk->as->char_ix + wk->wu.dm_attlv;
+    set_char_move_init(&wk->wu, 1, wk->dm_ix);
+    setup_butt_own_data(&wk->wu);
+    wk->wu.mvxy.a[1].sp = wk->wu.mvxy.d[1].sp = wk->wu.mvxy.kop[1] = 0;
+    wk->zuru_timer = 0;
+    wk->zuru_ix_counter = 0;
+}
+
+static void damage_case0b(PLW* wk) {
+    wk->wu.routine_no[3]++;
+    wk->wu.dm_rl = ((WORK*)wk->wu.dmg_adrs)->rl_flag;
+    wk->wu.rl_flag = (wk->wu.dm_rl + 1) & 1;
+    setup_butt_own_data(&wk->wu);
+    buttobi_add_y_check(wk);
+    set_char_move_init(&wk->wu, 6, wk->as->char_ix);
+    check_dmpat_to_dmpat(wk);
+    get_sky_dm_timer(wk);
+}
+
+static void damage_case1_common(PLW* wk) {
+    wk->wu.routine_no[3]++;
+    char_move_wca_init(&wk->wu);
+}
+
+static void damage_case2_set_flag(PLW* wk, void (*uf)(PLW*, s16, s16), s16 num, s16 dv) {
+    wk->dm_hos_flag = 1;
+    uf(wk, num, dv);
+}
+
+static void damage_case2_sky(PLW* wk, void (*uf)(PLW*, s16, s16), s16 num, s16 dv) {
+    set_dm_hos_flag_sky(wk);
+    uf(wk, num, dv);
+}
+
+static void damage_common_case3(PLW* wk) {
+    char_move(&wk->wu);
+    buttobi_chakuchi_cg_type_check(wk);
+}
+
+static void run_damage_routine(PLW* wk, dm_routine_cfg* cfg) {
     switch (wk->wu.routine_no[3]) {
     case 0:
-        wk->wu.routine_no[3]++;
-        wk->wu.dm_rl = ((WORK*)wk->wu.dmg_adrs)->rl_flag;
-        wk->wu.rl_flag = (wk->wu.dm_rl + 1) & 1;
-        wk->dm_ix = wk->as->char_ix + wk->wu.dm_attlv;
-        set_char_move_init(&wk->wu, 1, wk->dm_ix);
-        setup_butt_own_data(&wk->wu);
-        wk->wu.mvxy.a[1].sp = wk->wu.mvxy.d[1].sp = wk->wu.mvxy.kop[1] = 0;
-        wk->zuru_timer = 0;
-        wk->zuru_ix_counter = 0;
+        cfg->case0_func(wk);
         break;
 
     case 1:
-        wk->wu.routine_no[3]++;
-        char_move_wca_init(&wk->wu);
+        damage_case1_common(wk);
         /* fallthrough */
 
     case 2:
-        wk->dm_hos_flag = 1;
-        first_TtktV_union(wk, 3, 4);
+        cfg->case2_func(wk, cfg->uf, cfg->num, cfg->dv);
         break;
 
     case 3:
-        char_move(&wk->wu);
-        buttobi_chakuchi_cg_type_check(wk);
+        damage_common_case3(wk);
         break;
     }
+}
+
+void Damage_14000(PLW* wk) {
+    dm_routine_cfg cfg = { .case0_func = damage_case0a,
+                           .case2_func = damage_case2_set_flag,
+                           .uf         = first_TtktV_union,
+                           .num        = 3,
+                           .dv         = 4 };
+    run_damage_routine(wk, &cfg);
 }
 
 void Damage_16000(PLW* wk) {
@@ -610,57 +727,72 @@ void Damage_16000(PLW* wk) {
     }
 }
 
+static void damage_17000_case_0(PLW* wk) {
+    wk->wu.routine_no[3]++;
+    wk->wu.rl_flag = (wk->wu.dm_rl + 1) & 1;
+    set_char_move_init(&wk->wu, 6, wk->as->char_ix);
+    check_dmpat_to_dmpat(wk);
+    buttobi_add_y_check(wk);
+    setup_butt_own_data(&wk->wu);
+    cal_initial_speed_y(&wk->wu, _buttobi_time_table[wk->as->char_ix][wk->wu.dm_attlv], wk->wu.xyz[1].disp.pos);
+    get_sky_dm_timer(wk);
+}
+
+static void damage_17000_case_1(PLW* wk) {
+    wk->wu.routine_no[3]++;
+    char_move_wca_init(&wk->wu);
+    wk->wu.cmwk[14] = _damage_pause_table[3][wk->wu.dm_attlv];
+}
+
+static void damage_17000_case_2(PLW* wk) {
+    jumping_union_process(&wk->wu, 3);
+    set_dm_hos_flag_sky(wk);
+
+    if (wk->wu.cg_ja.boix == 0) {
+        wk->guard_flag = 0;
+    }
+
+    if (wk->wu.routine_no[3] == 3) {
+        wk->guard_flag = 0;
+        wk->tsukamarenai_flag = 7;
+        combo_rp_clear_check(wk->wu.id);
+        return;
+    }
+
+    if (wk->wu.cmwk[14] > 0 && --wk->wu.cmwk[14] == 0) {
+        char_move_wca(&wk->wu);
+    }
+
+    if (!(wk->spmv_ng_flag & DIP_AUTO_AIR_RECOVERY_DISABLED) && wk->wu.mvxy.a[1].real.h < -2) {
+        wk->wu.routine_no[1] = 0;
+        wk->wu.routine_no[2] = 23;
+        wk->wu.routine_no[3] = 1;
+        exset_char_move_init(&wk->wu, wk->wu.now_koc, dm17_to_nm23_change[wk->player_number]);
+    }
+
+    wk->tsukamarenai_flag = 7;
+}
+
+static void damage_17000_case_3(PLW* wk) {
+    char_move(&wk->wu);
+    wk->guard_flag = 0;
+}
+
 void Damage_17000(PLW* wk) {
     switch (wk->wu.routine_no[3]) {
     case 0:
-        wk->wu.routine_no[3]++;
-        wk->wu.rl_flag = (wk->wu.dm_rl + 1) & 1;
-        set_char_move_init(&wk->wu, 6, wk->as->char_ix);
-        check_dmpat_to_dmpat(wk);
-        buttobi_add_y_check(wk);
-        setup_butt_own_data(&wk->wu);
-        cal_initial_speed_y(&wk->wu, _buttobi_time_table[wk->as->char_ix][wk->wu.dm_attlv], wk->wu.xyz[1].disp.pos);
-        get_sky_dm_timer(wk);
+        damage_17000_case_0(wk);
         break;
 
     case 1:
-        wk->wu.routine_no[3]++;
-        char_move_wca_init(&wk->wu);
-        wk->wu.cmwk[14] = _damage_pause_table[3][wk->wu.dm_attlv];
+        damage_17000_case_1(wk);
         /* fallthrough */
-
     case 2:
-        jumping_union_process(&wk->wu, 3);
-        set_dm_hos_flag_sky(wk);
-
-        if (wk->wu.cg_ja.boix == 0) {
-            wk->guard_flag = 0;
-        }
-
-        if (wk->wu.routine_no[3] == 3) {
-            wk->guard_flag = 0;
-            wk->tsukamarenai_flag = 7;
-            combo_rp_clear_check(wk->wu.id);
-            break;
-        }
-
-        if (wk->wu.cmwk[14] > 0 && --wk->wu.cmwk[14] == 0) {
-            char_move_wca(&wk->wu);
-        }
-
-        if (!(wk->spmv_ng_flag & DIP_AUTO_AIR_RECOVERY_DISABLED) && wk->wu.mvxy.a[1].real.h < -2) {
-            wk->wu.routine_no[1] = 0;
-            wk->wu.routine_no[2] = 23;
-            wk->wu.routine_no[3] = 1;
-            exset_char_move_init(&wk->wu, wk->wu.now_koc, dm17_to_nm23_change[wk->player_number]);
-        }
-
-        wk->tsukamarenai_flag = 7;
+        damage_17000_case_2(wk);
         break;
 
     case 3:
-        char_move(&wk->wu);
-        wk->guard_flag = 0;
+        damage_17000_case_3(wk);
         break;
     }
 }
@@ -744,111 +876,58 @@ void Damage_19000(PLW* wk) {
 }
 
 void Damage_20000(PLW* wk) {
-    switch (wk->wu.routine_no[3]) {
-    case 0:
-        wk->wu.routine_no[3]++;
-        wk->wu.dm_rl = ((WORK*)wk->wu.dmg_adrs)->rl_flag;
-        wk->wu.rl_flag = (wk->wu.dm_rl + 1) & 1;
-        setup_butt_own_data(&wk->wu);
-        buttobi_add_y_check(wk);
-        set_char_move_init(&wk->wu, 6, wk->as->char_ix);
-        check_dmpat_to_dmpat(wk);
-        get_sky_dm_timer(wk);
-        break;
-
-    case 1:
-        wk->wu.routine_no[3]++;
-        char_move_wca_init(&wk->wu);
-        /* fallthrough */
-
-    case 2:
-        set_dm_hos_flag_sky(wk);
-        first_flight_union(wk, 3, 4);
-        break;
-
-    case 3:
-        char_move(&wk->wu);
-        buttobi_chakuchi_cg_type_check(wk);
-        break;
-    }
+    dm_routine_cfg cfg = { .case0_func = damage_case0b,
+                           .case2_func = damage_case2_sky,
+                           .uf         = first_flight_union,
+                           .num        = 3,
+                           .dv         = 4 };
+    run_damage_routine(wk, &cfg);
 }
 
 void Damage_21000(PLW* wk) {
-    switch (wk->wu.routine_no[3]) {
-    case 0:
-        wk->wu.routine_no[3]++;
-        wk->wu.dm_rl = ((WORK*)wk->wu.dmg_adrs)->rl_flag;
-        wk->wu.rl_flag = (wk->wu.dm_rl + 1) & 1;
-        wk->dm_ix = wk->as->char_ix + wk->wu.dm_attlv;
-        set_char_move_init(&wk->wu, 1, wk->dm_ix);
-        setup_butt_own_data(&wk->wu);
-        wk->wu.mvxy.a[1].sp = wk->wu.mvxy.d[1].sp = wk->wu.mvxy.kop[1] = 0;
-        wk->zuru_timer = 0;
-        wk->zuru_ix_counter = 0;
-        break;
-
-    case 1:
-        wk->wu.routine_no[3]++;
-        char_move_wca_init(&wk->wu);
-        /* fallthrough */
-
-    case 2:
-        wk->dm_hos_flag = 1;
-        first_TtktV_union(wk, 3, 2);
-        break;
-
-    case 3:
-        char_move(&wk->wu);
-        buttobi_chakuchi_cg_type_check(wk);
-        break;
-    }
+    dm_routine_cfg cfg = { .case0_func = damage_case0a,
+                           .case2_func = damage_case2_set_flag,
+                           .uf         = first_TtktV_union,
+                           .num        = 3,
+                           .dv         = 2 };
+    run_damage_routine(wk, &cfg);
 }
 
 void Damage_23000(PLW* wk) {
-    switch (wk->wu.routine_no[3]) {
-    case 0:
-        wk->wu.routine_no[3]++;
-        wk->wu.dm_rl = ((WORK*)wk->wu.dmg_adrs)->rl_flag;
-        wk->wu.rl_flag = (wk->wu.dm_rl + 1) & 1;
-        setup_butt_own_data(&wk->wu);
-        buttobi_add_y_check(wk);
-        set_char_move_init(&wk->wu, 6, wk->as->char_ix);
-        check_dmpat_to_dmpat(wk);
-        get_sky_dm_timer(wk);
-        break;
+    dm_routine_cfg cfg = { .case0_func = damage_case0b,
+                           .case2_func = damage_case2_sky,
+                           .uf         = first_flight_union,
+                           .num        = 3,
+                           .dv         = 2 };
+    run_damage_routine(wk, &cfg);
+}
 
-    case 1:
-        wk->wu.routine_no[3]++;
-        char_move_wca_init(&wk->wu);
-        /* fallthrough */
+static void damage_24000_case_0(PLW* wk) {
+    wk->wu.routine_no[3]++;
+    wk->wu.rl_flag = (wk->wu.dm_rl + 1) & 1;
+    wk->dm_step_tbl = _dm_step_data[_select_hit_dsd[wk->wu.dm_impact][get_weight_point(&wk->wu)]];
 
-    case 2:
-        set_dm_hos_flag_sky(wk);
-        first_flight_union(wk, 3, 2);
-        break;
-
-    case 3:
-        char_move(&wk->wu);
-        buttobi_chakuchi_cg_type_check(wk);
-        break;
+    if (damage_24000_is_bonus_char(wk) && damage_24000_has_bonus_point(wk)) {
+        set_char_move_init(&wk->wu, 1, 0x45);
+    } else {
+        wk->zuru_timer = 0;
+        wk->zuru_ix_counter = 0;
+        set_char_move_init(&wk->wu, 1, wk->as->char_ix);
     }
+}
+
+static int damage_24000_is_bonus_char(PLW* wk) {
+    return wk->as->char_ix == 0x44;
+}
+
+static int damage_24000_has_bonus_point(PLW* wk) {
+    return wk->dm_point == 2 || wk->dm_point == 3;
 }
 
 void Damage_24000(PLW* wk) {
     switch (wk->wu.routine_no[3]) {
     case 0:
-        wk->wu.routine_no[3]++;
-        wk->wu.rl_flag = (wk->wu.dm_rl + 1) & 1;
-        wk->dm_step_tbl = _dm_step_data[_select_hit_dsd[wk->wu.dm_impact][get_weight_point(&wk->wu)]];
-
-        if (wk->as->char_ix == 0x44 && (wk->dm_point == 2 || wk->dm_point == 3)) {
-            set_char_move_init(&wk->wu, 1, 0x45);
-        } else {
-            wk->zuru_timer = 0;
-            wk->zuru_ix_counter = 0;
-            set_char_move_init(&wk->wu, 1, wk->as->char_ix);
-        }
-
+        damage_24000_case_0(wk);
         break;
 
     case 1:
@@ -941,13 +1020,7 @@ void Damage_26000(PLW* wk) {
         wk->wu.mvxy.a[0].sp /= 4;
         wk->wu.mvxy.d[0].sp = 0;
 
-        if (wk->wu.mvxy.a[0].real.h > 4) {
-            wk->wu.mvxy.a[0].real.h = 4;
-        }
-
-        if (wk->wu.mvxy.a[0].real.h <= 0) {
-            wk->wu.mvxy.a[0].real.h = 1;
-        }
+        damage_26000_case_0_normalize_h(wk);
 
         get_sky_dm_timer(wk);
         break;
@@ -961,7 +1034,7 @@ void Damage_26000(PLW* wk) {
         set_dm_hos_flag_sky(wk);
         first_flight_union(wk, 3, 3);
 
-        if (wk->wu.routine_no[3] == 3 && wk->player_number == 8) {
+        if (damage_26000_case_2_check_rl_flag(wk)) {
             wk->wu.rl_flag = (wk->wu.rl_flag + 1) & 1;
         }
 
@@ -972,6 +1045,20 @@ void Damage_26000(PLW* wk) {
         buttobi_chakuchi_cg_type_check(wk);
         break;
     }
+}
+
+static void damage_26000_case_0_normalize_h(PLW* wk) {
+    if (wk->wu.mvxy.a[0].real.h > 4) {
+        wk->wu.mvxy.a[0].real.h = 4;
+    }
+
+    if (wk->wu.mvxy.a[0].real.h <= 0) {
+        wk->wu.mvxy.a[0].real.h = 1;
+    }
+}
+
+static bool damage_26000_case_2_check_rl_flag(PLW* wk) {
+    return wk->wu.routine_no[3] == 3 && wk->player_number == 8;
 }
 
 void Damage_27000(PLW* wk) {
@@ -987,13 +1074,11 @@ void Damage_27000(PLW* wk) {
         break;
 
     case 1:
-        wk->wu.routine_no[3]++;
-        char_move_wca_init(&wk->wu);
+        damage_case1_common(wk);
         /* fallthrough */
 
     default:
-        char_move(&wk->wu);
-        buttobi_chakuchi_cg_type_check(wk);
+        damage_common_case3(wk);
         break;
     }
 }
@@ -1080,6 +1165,16 @@ void Damage_29000(PLW* wk) {
     }
 }
 
+static void handle_buttobi_effects(PLW* wk) {
+    if (wk->wu.dm_attribute) {
+        setup_accessories(wk, wk->wu.pat_status);
+
+        if (wk->wu.dm_attribute != 2) {
+            effect_D9_init(wk, (u8)wk->wu.dm_attribute);
+        }
+    }
+}
+
 void Damage_30000(PLW* wk) {
     switch (wk->wu.routine_no[3]) {
     case 0:
@@ -1117,14 +1212,7 @@ void Damage_30000(PLW* wk) {
         setup_butt_own_data(&wk->wu);
         cal_initial_speed_y(&wk->wu, _buttobi_time_table[wk->as->data_ix][wk->wu.dm_attlv], wk->wu.xyz[1].disp.pos);
         get_sky_dm_timer(wk);
-
-        if (wk->wu.dm_attribute) {
-            setup_accessories(wk, wk->wu.pat_status);
-
-            if (wk->wu.dm_attribute != 2) {
-                effect_D9_init(wk, (u8)wk->wu.dm_attribute);
-            }
-        }
+        handle_buttobi_effects(wk);
 
         wk->wu.hit_stop = 3;
         wk->wu.hit_quake = 0;
@@ -1141,20 +1229,24 @@ void Damage_30000(PLW* wk) {
     }
 }
 
+static void damage_31000_case_0(PLW* wk) {
+    wk->wu.routine_no[3]++;
+    wk->wu.dm_rl = ((WORK*)wk->wu.dmg_adrs)->rl_flag;
+    wk->wu.rl_flag = (wk->wu.dm_rl + 1) & 1;
+
+    if (wk->wu.xyz[1].disp.pos <= 0) {
+        wk->wu.xyz[1].disp.pos = 1;
+    }
+
+    set_char_move_init(&wk->wu, 6, 10);
+    setup_butt_own_data(&wk->wu);
+    get_sky_dm_timer(wk);
+}
+
 void Damage_31000(PLW* wk) {
     switch (wk->wu.routine_no[3]) {
     case 0:
-        wk->wu.routine_no[3]++;
-        wk->wu.dm_rl = ((WORK*)wk->wu.dmg_adrs)->rl_flag;
-        wk->wu.rl_flag = (wk->wu.dm_rl + 1) & 1;
-
-        if (wk->wu.xyz[1].disp.pos <= 0) {
-            wk->wu.xyz[1].disp.pos = 1;
-        }
-
-        set_char_move_init(&wk->wu, 6, 10);
-        setup_butt_own_data(&wk->wu);
-        get_sky_dm_timer(wk);
+        damage_31000_case_0(wk);
         break;
 
     case 1:
@@ -1254,6 +1346,43 @@ void first_TtktV_union(PLW* wk, s16 num, s16 dv) {
     }
 }
 
+static void case_2_handle(PLW* wk) {
+    if (wk->wu.mvxy.a[0].sp > 0) {
+        add_mvxy_speed_direct(&wk->wu, 128, 0);
+        return;
+    }
+    if (wk->wu.mvxy.a[0].sp < 0) {
+        add_mvxy_speed_direct(&wk->wu, -128, 0);
+    }
+}
+
+static s32 quick_stand_condition_ok(PLW* wk) {
+    if (!(wk->spmv_ng_flag2 & DIP2_QUICK_STAND_DISABLED) && wk->ukemi_success) {
+        if ((wk->dead_flag == 0) && (wk->py->flag == 0)) {
+            if ((wk->wu.vital_new > 0) && (pcon_dp_flag == 0)) {
+                return 1;
+            }
+        }
+    }
+    return 0;
+}
+
+static void case_5_handle(PLW* wk) {
+    if (quick_stand_condition_ok(wk)) {
+        wk->wu.routine_no[2] = oki_select_table2[wk->wu.rl_waza + (wk->wu.rl_flag * 2)];
+        wk->wu.routine_no[3] = 0;
+        add_sp_arts_gauge_ukemi(wk);
+        grade_add_quick_stand(wk->wu.id);
+    }
+    if (wk->wu.mvxy.a[0].sp > 0) {
+        add_mvxy_speed_direct(&wk->wu, 64, 0);
+        return;
+    }
+    if (wk->wu.mvxy.a[0].sp < 0) {
+        add_mvxy_speed_direct(&wk->wu, -64, 0);
+    }
+}
+
 void buttobi_chakuchi_cg_type_check(PLW* wk) {
     switch (wk->wu.cg_type) {
     case 9:
@@ -1264,35 +1393,11 @@ void buttobi_chakuchi_cg_type_check(PLW* wk) {
         break;
 
     case 2:
-        if (wk->wu.mvxy.a[0].sp > 0) {
-            add_mvxy_speed_direct(&wk->wu, 128, 0);
-            break;
-        }
-
-        if (wk->wu.mvxy.a[0].sp < 0) {
-            add_mvxy_speed_direct(&wk->wu, -128, 0);
-        }
-
+        case_2_handle(wk);
         break;
 
     case 5:
-        if (!(wk->spmv_ng_flag2 & DIP2_QUICK_STAND_DISABLED) && wk->ukemi_success && (wk->dead_flag == 0) &&
-            (wk->py->flag == 0) && (wk->wu.vital_new > 0) && (pcon_dp_flag == 0)) {
-            wk->wu.routine_no[2] = oki_select_table2[wk->wu.rl_waza + (wk->wu.rl_flag * 2)];
-            wk->wu.routine_no[3] = 0;
-            add_sp_arts_gauge_ukemi(wk);
-            grade_add_quick_stand(wk->wu.id);
-        }
-
-        if (wk->wu.mvxy.a[0].sp > 0) {
-            add_mvxy_speed_direct(&wk->wu, 64, 0);
-            break;
-        }
-
-        if (wk->wu.mvxy.a[0].sp < 0) {
-            add_mvxy_speed_direct(&wk->wu, -64, 0);
-        }
-
+        case_5_handle(wk);
         break;
     }
 }
@@ -1303,6 +1408,22 @@ void buttobi_add_y_check(PLW* wk) {
     if (wk->wu.xyz[1].disp.pos < ady) {
         wk->wu.xyz[1].disp.pos = ady;
     }
+}
+
+static u8 compute_smoke_index(s16 total) {
+    if (total >= 80) {
+        return 3;
+    }
+    if (total >= 64) {
+        return 2;
+    }
+    if (total >= 48) {
+        return 1;
+    }
+    if (total >= 32) {
+        return 0;
+    }
+    return 0xFF;
 }
 
 void setup_smoke_type(PLW* wk) {
@@ -1322,21 +1443,9 @@ void setup_smoke_type(PLW* wk) {
         total = -total;
     }
 
-    if (total >= 32) {
-        ix = 0;
+    ix = compute_smoke_index(total);
 
-        if (total >= 48) {
-            ix = 1;
-
-            if (total >= 64) {
-                ix = 2;
-
-                if (total >= 80) {
-                    ix = 3;
-                }
-            }
-        }
-
+    if (ix < 4) {
         effect_G6_init(&wk->wu, ix);
     }
 }
@@ -1357,32 +1466,24 @@ void check_dmpat_to_dmpat(PLW* /* unused */) {
     // Do nothing
 }
 
-void set_dm_hos_flag_sky(PLW* wk) {
-    PLW* twk = (PLW*)wk->wu.target_adrs;
-    s16 disx = wk->wu.xyz[0].disp.pos - twk->wu.xyz[0].disp.pos;
+static bool is_opponent_target_state(PLW* twk) {
+    return twk->player_number == 0 && twk->wu.now_koc == 5 && twk->wu.char_index == 59;
+}
 
-    if (disx < 0) {
-        disx = -disx;
-    }
-
-    if (wk->wu.dm_work_id & 8) {
-        if (wk->wu.mvxy.a[1].real.h <= 0) {
-            if (disx > 96) {
-                return;
-            }
-        } else if (disx > 160) {
+static void check_first_block(PLW* wk, s16 disx) {
+    if (wk->wu.mvxy.a[1].real.h <= 0) {
+        if (disx > 96) {
             return;
         }
-
-        wk->dm_hos_flag = 1;
+    } else if (disx > 160) {
         return;
     }
 
-    if (!(wk->wu.dm_work_id & 1)) {
-        return;
-    }
+    wk->dm_hos_flag = 1;
+}
 
-    if (twk->player_number == 0 && twk->wu.now_koc == 5 && twk->wu.char_index == 59) {
+static void check_second_block(PLW* wk, s16 disx) {
+    if (is_opponent_target_state((PLW*)wk->wu.target_adrs)) {
         return;
     }
 
@@ -1395,6 +1496,26 @@ void set_dm_hos_flag_sky(PLW* wk) {
     }
 
     wk->dm_hos_flag = 1;
+}
+
+void set_dm_hos_flag_sky(PLW* wk) {
+    PLW* twk = (PLW*)wk->wu.target_adrs;
+    s16 disx = wk->wu.xyz[0].disp.pos - twk->wu.xyz[0].disp.pos;
+
+    if (disx < 0) {
+        disx = -disx;
+    }
+
+    if (wk->wu.dm_work_id & 8) {
+        check_first_block(wk, disx);
+        return;
+    }
+
+    if (!(wk->wu.dm_work_id & 1)) {
+        return;
+    }
+
+    check_second_block(wk, disx);
 }
 
 void set_dm_hos_flag_grd(PLW* wk) {
@@ -1439,75 +1560,152 @@ void get_sky_dm_timer(PLW* wk) {
     wk->zuru_timer = sky_dm_zuru_table[omop_otedama_ix[(wk->wu.id + 1) & 1]][wk->zuru_ix_counter];
 }
 
+static s32 subtract_dm_vital_routine_01_or_high(PLW* wk);
+static s32 subtract_dm_vital_routine_03_nonzero(PLW* wk);
+static void subtract_dm_vital_apply_bonus_score(PLW* wk);
+static void subtract_dm_vital_set_backup(PLW* wk);
+static void subtract_dm_vital_initial_prep(PLW* wk);
+static s32 subtract_dm_vital_guard_start_ok(PLW* wk);
+static s32 subtract_dm_vital_vital_in_small_negative(PLW* wk);
+static void subtract_dm_vital_moderate_vital_damage(PLW* wk);
+static void subtract_dm_vital_set_dead_state(PLW* wk);
+static void subtract_dm_vital_add_piyori_stun(PLW* wk);
+static void subtract_dm_vital_calculate_and_apply_lifesaving(PLW* wk);
+static s32 subtract_dm_vital_is_skip_routine_group_a(PLW* wk);
+static s32 subtract_dm_vital_is_skip_routine_group_b(PLW* wk);
+static void subtract_dm_vital_process(PLW* wk);
+static void subtract_dm_vital_post_process(PLW* wk);
+
+static s32 subtract_dm_vital_routine_01_or_high(PLW* wk) {
+    return wk->wu.routine_no[1] != 1 || wk->wu.routine_no[2] > 11;
+}
+
+static s32 subtract_dm_vital_routine_03_nonzero(PLW* wk) {
+    return wk->wu.routine_no[3] != 0;
+}
+
+static void subtract_dm_vital_apply_bonus_score(PLW* wk) {
+    if (wk->wu.dm_vital && (subtract_dm_vital_routine_01_or_high(wk) || subtract_dm_vital_routine_03_nonzero(wk))) {
+        Additinal_Score_DM((WORK_Other*)wk->wu.dmg_adrs, wk->wu.dm_ten_ix);
+    }
+}
+
+static void subtract_dm_vital_set_backup(PLW* wk) {
+    if (wk->atemi_flag) {
+        wk->dm_vital_backup = wk->wu.dm_vital;
+    } else {
+        wk->dm_vital_backup = 0;
+    }
+}
+
+static void subtract_dm_vital_initial_prep(PLW* wk) {
+    wk->dm_vital_use = 0;
+
+    if (omop_vital_ix[wk->wu.id] == 5) {
+        wk->wu.dm_vital = 0;
+    }
+}
+
+static s32 subtract_dm_vital_guard_start_ok(PLW* wk) {
+    return wk->wu.dm_guard_success == -1 && wk->wu.vital_old > 0;
+}
+
+static s32 subtract_dm_vital_vital_in_small_negative(PLW* wk) {
+    return wk->wu.vital_new < 0 && wk->wu.vital_new > -3;
+}
+
+static void subtract_dm_vital_moderate_vital_damage(PLW* wk) {
+    if (subtract_dm_vital_guard_start_ok(wk) && subtract_dm_vital_vital_in_small_negative(wk)) {
+        wk->wu.vital_new = 0;
+    }
+
+    if (wk->wu.dm_nodeathattack && wk->wu.vital_new < 0) {
+        wk->wu.vital_new = 0;
+    }
+}
+
+static void subtract_dm_vital_set_dead_state(PLW* wk) {
+    wk->wu.vital_new = -1;
+    wk->dead_flag = 1;
+    dead_voice_flag = true;
+
+    if (wk->wu.dm_guard_success != -1) {
+        wk->kezurijini_flag = 1;
+    }
+
+    if (!round_slow_flag) {
+        set_conclusion_slow();
+        round_slow_flag = true;
+    }
+}
+
+static void subtract_dm_vital_add_piyori_stun(PLW* wk) {
+    if (wk->py->flag == 0) {
+        wk->py->now.quantity.h += wk->wu.dm_piyo;
+
+        if (wk->py->now.quantity.h >= wk->py->genkai) {
+            wk->py->now.timer = 0;
+            wk->py->flag = 1;
+        }
+    }
+}
+
+static void subtract_dm_vital_calculate_and_apply_lifesaving(PLW* wk) {
+    subtract_dm_vital_moderate_vital_damage(wk);
+
+    if (wk->wu.vital_new < 0) {
+        subtract_dm_vital_set_dead_state(wk);
+    } else if (wk->py->flag == 0) {
+        subtract_dm_vital_add_piyori_stun(wk);
+    }
+}
+
+static void subtract_dm_vital_process(PLW* wk) {
+    subtract_dm_vital_apply_bonus_score(wk);
+
+    add_sp_arts_gauge_hit_dm(wk);
+
+    subtract_dm_vital_set_backup(wk);
+
+    wk->dm_vital_use = 0;
+
+    subtract_dm_vital_initial_prep(wk);
+
+    wk->wu.vital_new -= wk->wu.dm_vital;
+
+    subtract_dm_vital_calculate_and_apply_lifesaving(wk);
+}
+
+static s32 subtract_dm_vital_is_skip_routine_group_a(PLW* wk) {
+    s16 r = wk->wu.routine_no[2];
+    if (r >= 1 && r <= 3) {
+        return 1;
+    }
+    if (r >= 12 && r <= 13) {
+        return 1;
+    }
+    return 0;
+}
+
+static s32 subtract_dm_vital_is_skip_routine_group_b(PLW* wk) {
+    s16 r = wk->wu.routine_no[2];
+    return r == 16 || r == 19;
+}
+
+static void subtract_dm_vital_post_process(PLW* wk) {
+    if (wk->guard_chuu == 0) {
+        if (!subtract_dm_vital_is_skip_routine_group_a(wk) && !subtract_dm_vital_is_skip_routine_group_b(wk)) {
+            pp_pulpara_remake_dm_all(&wk->wu);
+        }
+    }
+}
+
 void subtract_dm_vital(PLW* wk) {
     if (wk->dead_flag == 0) {
-        if (wk->wu.dm_vital && (wk->wu.routine_no[1] != 1 || wk->wu.routine_no[2] > 11 || wk->wu.routine_no[3] != 0)) {
-            Additinal_Score_DM((WORK_Other*)wk->wu.dmg_adrs, wk->wu.dm_ten_ix);
-        }
-
-        add_sp_arts_gauge_hit_dm(wk);
-
-        if (wk->atemi_flag) {
-            wk->dm_vital_backup = wk->wu.dm_vital;
-        } else {
-            wk->dm_vital_backup = 0;
-        }
-
-        wk->dm_vital_use = 0;
-
-        if (omop_vital_ix[wk->wu.id] == 5) {
-            wk->wu.dm_vital = 0;
-        }
-
-        wk->wu.vital_new -= wk->wu.dm_vital;
-
-        if (wk->wu.dm_guard_success == -1 && wk->wu.vital_old > 0 && wk->wu.vital_new < 0 && wk->wu.vital_new > -3) {
-            wk->wu.vital_new = 0;
-        }
-
-        if (wk->wu.dm_nodeathattack && wk->wu.vital_new < 0) {
-            wk->wu.vital_new = 0;
-        }
-
-        if (wk->wu.vital_new < 0) {
-            wk->wu.vital_new = -1;
-            wk->dead_flag = 1;
-            dead_voice_flag = true;
-
-            if (wk->wu.dm_guard_success != -1) {
-                wk->kezurijini_flag = 1;
-            }
-
-            if (!round_slow_flag) {
-                set_conclusion_slow();
-                round_slow_flag = true;
-            }
-        } else if (wk->py->flag == 0) {
-            wk->py->now.quantity.h += wk->wu.dm_piyo;
-
-            if (wk->py->now.quantity.h >= wk->py->genkai) {
-                wk->py->now.timer = 0;
-                wk->py->flag = 1;
-            }
-        }
+        subtract_dm_vital_process(wk);
     }
 
-    if (wk->guard_chuu == 0) {
-        switch (wk->wu.routine_no[2]) {
-        case 1:
-        case 2:
-        case 3:
-        case 12:
-        case 13:
-        case 19:
-        case 16:
-            break;
-
-        default:
-            pp_pulpara_remake_dm_all(&wk->wu);
-            break;
-        }
-    }
+    subtract_dm_vital_post_process(wk);
 
     if (Mode_Type == MODE_NORMAL_TRAINING && (Training_ID != wk->wu.id)) {
         Training_Damage_Set(wk->wu.dm_vital, wk->wu.dm_piyo, wk->wu.kezurare_flag);
@@ -1517,55 +1715,15 @@ void subtract_dm_vital(PLW* wk) {
     wk->wu.dm_piyo = 0;
 }
 
+static void subtract_dm_vital_aiuchi_apply_bonus_score(PLW* wk);
+static s32 subtract_dm_vital_aiuchi_guard_start_ok(PLW* wk);
+static s32 subtract_dm_vital_aiuchi_dead_state(PLW* wk);
+static void subtract_dm_vital_aiuchi_add_piyori_stun(PLW* wk);
+static void subtract_dm_vital_aiuchi_process_inner(PLW* wk);
+
 void subtract_dm_vital_aiuchi(PLW* wk) {
     if (wk->dead_flag == 0) {
-        if (wk->wu.dm_vital && (wk->wu.routine_no[1] != 1 || wk->wu.routine_no[2] > 11 || wk->wu.routine_no[3] != 0)) {
-            Additinal_Score_DM((WORK_Other*)wk->wu.dmg_adrs, wk->wu.dm_ten_ix);
-        }
-
-        if (wk->atemi_flag) {
-            wk->dm_vital_backup = wk->wu.dm_vital;
-        } else {
-            wk->dm_vital_backup = 0;
-        }
-
-        wk->dm_vital_use = 0;
-
-        if (omop_vital_ix[wk->wu.id] == 5) {
-            wk->wu.dm_vital = 0;
-        }
-
-        wk->wu.vital_new -= wk->wu.dm_vital;
-
-        if (wk->wu.dm_guard_success == -1 && wk->wu.vital_old > 0 && wk->wu.vital_new < 0 && wk->wu.vital_new > -3) {
-            wk->wu.vital_new = 0;
-        }
-
-        if (wk->wu.dm_nodeathattack && wk->wu.vital_new < 0) {
-            wk->wu.vital_new = 0;
-        }
-
-        if (wk->wu.vital_new < 0) {
-            wk->wu.vital_new = -1;
-            wk->dead_flag = 1;
-            dead_voice_flag = true;
-
-            if (wk->wu.dm_guard_success != -1) {
-                wk->kezurijini_flag = 1;
-            }
-
-            if (!round_slow_flag) {
-                set_conclusion_slow();
-                round_slow_flag = true;
-            }
-        } else if (wk->py->flag == 0) {
-            wk->py->now.quantity.h += wk->wu.dm_piyo;
-
-            if (wk->py->now.quantity.h >= wk->py->genkai) {
-                wk->py->now.timer = 0;
-                wk->py->flag = 1;
-            }
-        }
+        subtract_dm_vital_aiuchi_process_inner(wk);
     }
 
     pp_pulpara_remake_dm_all(&wk->wu);
@@ -1578,15 +1736,85 @@ void subtract_dm_vital_aiuchi(PLW* wk) {
     wk->wu.dm_piyo = 0;
 }
 
-void get_damage_reaction_data(PLW* wk) {
+static void subtract_dm_vital_aiuchi_apply_bonus_score(PLW* wk) {
+    if (wk->wu.dm_vital && (wk->wu.routine_no[1] != 1 || wk->wu.routine_no[2] > 11 || wk->wu.routine_no[3] != 0)) {
+        Additinal_Score_DM((WORK_Other*)wk->wu.dmg_adrs, wk->wu.dm_ten_ix);
+    }
+}
+
+static s32 subtract_dm_vital_aiuchi_guard_start_ok(PLW* wk) {
+    return wk->wu.dm_guard_success == -1 && wk->wu.vital_old > 0 && wk->wu.vital_new < 0 && wk->wu.vital_new > -3;
+}
+
+static s32 subtract_dm_vital_aiuchi_dead_state(PLW* wk) {
+    wk->wu.vital_new = -1;
+    wk->dead_flag = 1;
+    dead_voice_flag = true;
+
+    if (wk->wu.dm_guard_success != -1) {
+        wk->kezurijini_flag = 1;
+    }
+
+    if (!round_slow_flag) {
+        set_conclusion_slow();
+        round_slow_flag = true;
+    }
+    return 1;
+}
+
+static void subtract_dm_vital_aiuchi_add_piyori_stun(PLW* wk) {
+    if (wk->py->flag == 0) {
+        wk->py->now.quantity.h += wk->wu.dm_piyo;
+
+        if (wk->py->now.quantity.h >= wk->py->genkai) {
+            wk->py->now.timer = 0;
+            wk->py->flag = 1;
+        }
+    }
+}
+
+static void subtract_dm_vital_aiuchi_process_inner(PLW* wk) {
+    subtract_dm_vital_aiuchi_apply_bonus_score(wk);
+
+    if (wk->atemi_flag) {
+        wk->dm_vital_backup = wk->wu.dm_vital;
+    } else {
+        wk->dm_vital_backup = 0;
+    }
+
+    wk->dm_vital_use = 0;
+
+    if (omop_vital_ix[wk->wu.id] == 5) {
+        wk->wu.dm_vital = 0;
+    }
+
+    wk->wu.vital_new -= wk->wu.dm_vital;
+
+    if (subtract_dm_vital_aiuchi_guard_start_ok(wk)) {
+        wk->wu.vital_new = 0;
+    }
+
+    if (wk->wu.dm_nodeathattack && wk->wu.vital_new < 0) {
+        wk->wu.vital_new = 0;
+    }
+
+    if (wk->wu.vital_new < 0) {
+        subtract_dm_vital_aiuchi_dead_state(wk);
+    } else {
+        subtract_dm_vital_aiuchi_add_piyori_stun(wk);
+    }
+}
+
+static s32 handle_atemi_flag2(PLW* wk) {
     if (wk->atemi_flag == 2) {
         wk->wu.dm_vital = 0;
         damage_atemi_setup(wk, (PLW*)wk->wu.dmg_adrs);
-        return;
+        return 1;
     }
+    return 0;
+}
 
-    subtract_dm_vital(wk);
-
+static void adjust_routine_no_after_88(PLW* wk) {
     if (wk->wu.routine_no[2] == 88) {
         wk->wu.routine_no[2] = check_buttobi_type(wk);
     }
@@ -1598,21 +1826,42 @@ void get_damage_reaction_data(PLW* wk) {
     if (!(((PLW*)wk->wu.target_adrs)->spmv_ng_flag & DIP_AIR_KNOCKDOWNS_DISABLED) && wk->wu.routine_no[2] == 88) {
         wk->wu.routine_no[2] = 91;
     }
+}
 
+static void convert_to_death_state(PLW* wk) {
     if (wk->dead_flag) {
         wk->wu.routine_no[2] = dd_convert[wk->wu.routine_no[2]][wk->wu.dm_attlv];
         if (wk->wu.routine_no[2] > 19 && wk->wu.routine_no[2] < 88 && wk->wu.routine_no[2] != 70) {
             wk->wu.routine_no[2] = check_buttobi_type2(wk);
         }
     }
+}
 
+static s32 handle_atemi_flag1(PLW* wk) {
     if (wk->atemi_flag == 1) {
         if (wk->py->flag) {
             wk->atemi_flag = 0;
         } else {
             damage_atemi_setup(wk, (PLW*)wk->wu.dmg_adrs);
-            return;
+            return 1;
         }
+    }
+    return 0;
+}
+
+void get_damage_reaction_data(PLW* wk) {
+    if (handle_atemi_flag2(wk)) {
+        return;
+    }
+
+    subtract_dm_vital(wk);
+
+    adjust_routine_no_after_88(wk);
+
+    convert_to_death_state(wk);
+
+    if (handle_atemi_flag1(wk)) {
+        return;
     }
 
     wk->as = &dm_reaction_table[wk->wu.routine_no[2]];

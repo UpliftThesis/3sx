@@ -78,87 +78,147 @@ void combo_cont_init() { // 🟡
     SDL_zero(cmst_buff);
 }
 
+// Moved from combo_cont_main: handles Stop_Combo reset (CPS3 deferred reset logic).
+static void handle_stop_combo_reset(void) {
+    if (Demo_Flag && !ArcadeBalance_IsEnabled()) {
+        return;
+    }
+    combo_cont_init();
+
+    if (Demo_Flag) {
+        Stop_Combo = 0;
+    }
+
+    return;
+}
+
+static void do_player_ops(s8 forward_flag);
+static void paused_player_loop(void);
+
 void combo_cont_main() { // 🟡
     s8 i;
 
     if (Stop_Combo) {
-        // CPS3 resets active combo state here; the port normally defers it.
-        if (Demo_Flag && !ArcadeBalance_IsEnabled()) {
-            return;
-        }
-        combo_cont_init();
-
-        if (Demo_Flag) {
-            Stop_Combo = 0;
-        }
-
+        handle_stop_combo_reset();
         return;
     }
 
     if (Demo_Flag != 0) {
         if (Game_pause == 0) {
-            if (Game_timer & 1) {
-                for (i = 0; i < 2; i++) {
-                    combo_control(i);
-                    combo_window_trans(i);
-                }
-            } else {
-                for (i = 1; i > -1; i--) {
-                    combo_control(i);
-                    combo_window_trans(i);
-                }
-            }
+            do_player_ops(Game_timer & 1);
         } else {
-            for (i = 0; i < 2; i++) {
-                combo_window_trans(i);
-            }
+            paused_player_loop();
         }
 
         cmb_all_stock[0] = cmb_stock[0] + cmb_stock[1];
     }
 }
 
+// Processes a single player's combo state and window transition.
+static void process_single_player(s8 pl) {
+    combo_control(pl);
+    combo_window_trans(pl);
+}
+
+// Processes players in forward order (index 0, then 1).
+static void process_players_forward(void) {
+    s8 i;
+    for (i = 0; i < 2; i++) {
+        process_single_player(i);
+    }
+}
+
+// Processes players in reverse order (index 1, then 0).
+static void process_players_reverse(void) {
+    s8 i;
+    for (i = 1; i > -1; i--) {
+        process_single_player(i);
+    }
+}
+
+// Iterates over player indices: forward or reverse order.
+static void do_player_ops(s8 forward_flag) {
+    if (forward_flag) {
+        process_players_forward();
+    } else {
+        process_players_reverse();
+    }
+}
+
+// Called during pause: only updates window transitions for both players.
+static void paused_player_loop(void) {
+    s8 i;
+
+    for (i = 0; i < 2; i++) {
+        combo_window_trans(i);
+    }
+}
+
+static s8 check_combo_flag(s8 PL);
+static s8 handle_reversal_logic(s8 PL, s8 do_combo);
+static s8 handle_reversal_combos(s8 PL, s8 do_combo);
+
 void combo_control(s8 PL) { // 🟡
-    s16 cmb_flag;
+    s8 do_combo;
 
-    cmb_flag = check_combo_end(PL + 0);
+    do_combo = check_combo_flag(PL);
 
-    if (cmb_flag) {
+    if (reversal_check(PL) == 0) {
+        if (handle_reversal_logic(PL, do_combo)) {
+            return;
+        }
+    }
+}
+
+static s8 handle_reversal_combos(s8 PL, s8 do_combo) {
+    if (first_attack == 0) {
+        first_attack = plw[PL].wu.id + 1;
+        combo_window_push(PL, 4);
+        return 1;
+    }
+
+    if (pcon_dp_flag && last_hit_time == 0) {
+        super_arts_last_check(PL);
+    }
+
+    if (do_combo != 0) {
+        return 1;
+    } else if (plw[PL].cb->total == 1) {
+        // Port-only training telemetry does not affect combo rules.
+        training_disp_data_set(PL, 1);
+        super_arts_finish_check(PL);
+        combo_hensuu_clear(PL);
+        first_attack = 3;
+        return 1;
+    }
+
+    check_and_set_combo(PL);
+    return 0;
+}
+
+static s8 handle_reversal_logic(s8 PL, s8 do_combo) {
+    if (rever_attack[PL]) {
+        reversal_continue_check(PL);
+    }
+
+    if (!paring_check(PL) && plw[PL].cb->total) {
+        return handle_reversal_combos(PL, do_combo);
+    }
+    return 0;
+}
+
+static s8 check_combo_flag(s8 PL) {
+    s16 tmp;
+
+    tmp = check_combo_end(PL + 0);
+
+    if (tmp) {
         cmb_calc_now[PL] = 1;
     } else {
         cmb_calc_now[PL] = 0;
     }
 
-    if (reversal_check(PL) == 0) {
-        if (rever_attack[PL]) {
-            reversal_continue_check(PL);
-        }
-
-        if (!paring_check(PL) && plw[PL].cb->total) {
-            if (first_attack == 0) {
-                first_attack = plw[PL].wu.id + 1;
-                combo_window_push(PL, 4);
-                return;
-            }
-
-            if (pcon_dp_flag && last_hit_time == 0) {
-                super_arts_last_check(PL);
-            }
-
-            if (cmb_flag != 0) {
-                return;
-            } else if (plw[PL].cb->total == 1) {
-                // Port-only training telemetry does not affect combo rules.
-                training_disp_data_set(PL, 1);
-                super_arts_finish_check(PL);
-                combo_hensuu_clear(PL);
-                first_attack = 3;
-                return;
-            }
-
-            check_and_set_combo(PL);
-        }
-    }
+    return tmp ? 1 : 0;
 }
 
 // CPS3 inlines the gameplay portion of this port helper in combo_control.
@@ -203,9 +263,20 @@ void combo_hensuu_clear(s8 PL) { // 🟡
     tr_data[PL].total_damage = 0;
 }
 
+static s8 rp_clear_routine_sanity(s8 PL) {
+    return plw[PL].wu.routine_no[1] != 1 || plw[PL].wu.routine_no[2] != 17;
+}
+
+static s8 rp_clear_routine_end(s8 PL) {
+    return plw[PL].wu.routine_no[3] == 0 || plw[PL].wu.routine_no[3] == 3;
+}
+
+static s8 rp_condition_met(s8 PL) {
+    return rp_clear_routine_sanity(PL) || rp_clear_routine_end(PL);
+}
+
 void combo_rp_clear_check(s8 PL) { // 🟢
-    if (plw[PL].wu.routine_no[1] != 1 || plw[PL].wu.routine_no[2] != 17 || plw[PL].wu.routine_no[3] == 0 ||
-        plw[PL].wu.routine_no[3] == 3) {
+    if (rp_condition_met(PL)) {
         SDL_zerop(plw[PL].rp);
     }
 }
@@ -239,6 +310,11 @@ void first_attack_pts_check(s8 PL) { // 🟢
     }
 }
 
+static s32 is_reversal_candidate(s8 PL) {
+    return plw[PL].wu.routine_no[1] == 4 && plw[PL].wu.old_rno[1] == 1 && !pcon_dp_flag &&
+        plw[PL].wu.routine_no[2] >= 0x10;
+}
+
 s32 reversal_check(s8 PL) { // 🟢
     s8 PLS;
 
@@ -246,8 +322,7 @@ s32 reversal_check(s8 PL) { // 🟢
         return 0;
     }
 
-    if (plw[PL].wu.routine_no[1] == 4 && plw[PL].wu.old_rno[1] == 1 && !pcon_dp_flag &&
-        plw[PL].wu.routine_no[2] >= 0x10) {
+    if (is_reversal_candidate(PL)) {
         rever_attack[PL] = 1;
 
         if (PL == 0) {
@@ -294,6 +369,16 @@ s32 paring_check(s8 PL) { // 🟢
     return 0;
 }
 
+static void hit_combo_bonus(s8 PL, s8 lpx) {
+    if (lpx < 8) {
+        bonus_pts[PL] += 2;
+        sa_kind = 2;
+    } else {
+        bonus_pts[PL] += 3;
+        sa_kind = 3;
+    }
+}
+
 void hit_combo_check(s8 PL) { // 🟢
     s32* sa_ptr = (s32*)plw[PL].cb->kind_of[4][0];
     s8 lpx;
@@ -301,14 +386,7 @@ void hit_combo_check(s8 PL) { // 🟢
     for (lpx = 0; lpx < 20; lpx++) {
         if (!(*sa_ptr++ == 0)) {
             if (arts_finish_check(PL)) {
-                if (lpx < 8) {
-                    bonus_pts[PL] += 2;
-                    sa_kind = 2;
-                } else {
-                    bonus_pts[PL] += 3;
-                    sa_kind = 3;
-                }
-
+                hit_combo_bonus(PL, lpx);
                 combo_window_push(PL, 2);
                 return;
             }
@@ -321,16 +399,37 @@ void hit_combo_check(s8 PL) { // 🟢
     combo_window_push(PL, 0);
 }
 
+static s32 is_arts_finish_precondition(s8 PL) {
+    return Conclusion_Flag && Conclusion_Type == 0;
+}
+
+static s32 is_arts_finish_active(s8 PL) {
+    return Loser_id == PL && sarts_finish_flag[PL];
+}
+
+static s32 is_arts_finish_condition(s8 PL) {
+    return is_arts_finish_precondition(PL) && is_arts_finish_active(PL);
+}
+
 s32 arts_finish_check(s8 PL) { // 🟢
-    if (Conclusion_Flag && Conclusion_Type == 0 && Loser_id == PL && sarts_finish_flag[PL]) {
+    if (is_arts_finish_condition(PL)) {
         return 1;
     }
 
     return 0;
 }
 
+static s32 arts_finish2_valid_conclusion(s8 PL, u8 conclusion_flag, u8 conclusion_type, s8 loser_id) {
+    return conclusion_flag && conclusion_type == 0 && loser_id == PL;
+}
+
+static s32 arts_finish2_power_full(s32 new_dm) {
+    return (new_dm & 0x3F) >= 32;
+}
+
 s32 arts_finish_check2(u8 PL) { // 🟢
-    if (Conclusion_Flag && Conclusion_Type == 0 && Loser_id == PL && (plw[PL].cb->new_dm & 0x3F) >= 32) {
+    if (arts_finish2_valid_conclusion(PL, Conclusion_Flag, Conclusion_Type, Loser_id)
+            && arts_finish2_power_full(plw[PL].cb->new_dm)) {
         return 1;
     }
 
@@ -418,12 +517,19 @@ void SCORE_PLUS(s8 PL, u32 PTS) { // 🟡
     }
 }
 
-void combo_window_push(s8 PL, s8 KIND) { // 🟡
+static void compute_score_digits(u32 pts, CMST_BUFF* entry);
+static int check_versus_mode(void);
+static s8 get_pts_flag_value(s8 PL, s8 PLS);
+static u32 calc_basic_kind_score(s8 KIND, u32 base_score);
+static void calc_special_kind_score(s8 KIND, s8 PLS, CMST_BUFF* entry, u32* score_ptr);
+static u32 calc_stock_full_score(u32 score, s8 KIND, s8 PLS);
+static s8 is_arcade_disabled_and_versus(void);
+static s8 should_sub_score(s8 PLS);
+static void handle_stock_full(s8 PL, s8 KIND, s8 PLS, u32 score);
+
+void combo_window_push(s8 PL, s8 KIND) {
     u32 score;
     s8 PLS;
-    u32 Pts_Buff;
-    s32 xx;
-    s16 i;
 
     if (KIND < 3) {
         score = SCORE_CALCULATION(PL);
@@ -440,126 +546,430 @@ void combo_window_push(s8 PL, s8 KIND) { // 🟡
     const s8 stock_capacity = ArcadeBalance_IsEnabled() ? 4 : 5;
 
     if (cmb_stock[PL] == stock_capacity) {
-        switch (KIND) {
-        case 2:
-            if (sa_kind == 2) {
-                score += 20000;
-            } else {
-                score += 30000;
-            }
-            break;
+        handle_stock_full(PL, KIND, PLS, score);
+        return;
+    }
 
-        case 3:
-            if (sa_kind == 2) {
-                score = 20000;
-            } else {
-                score = 30000;
-            }
-            break;
+    cmb_stock[PL]++;
+    CMST_BUFF* entry = &cmst_buff[PL][cst_write[PL]];
+    entry->routine_num = 0;
+    entry->hit_hi = (u8)hit_num / 10;
+    entry->hit_low = (u8)hit_num - (entry->hit_hi * 10);
+    entry->kind = KIND;
+    entry->pts_flag = get_pts_flag_value(PL, PLS);
 
-        case 4:
-            score = 1500;
-            grade_get_first_attack(PLS);
-            break;
+    score = calc_basic_kind_score(KIND, score);
+    calc_special_kind_score(KIND, PLS, entry, &score);
 
-        case 6:
-            score = paring_counter[PLS] * 100;
-            break;
+    if (score >= 1000000) {
+        score = 999900;
+    }
+
+    // The port precomputes renderer digits here; CPS3 prepares tiles while transitioning the record.
+    entry->pts = score;
+    compute_score_digits(score, entry);
+
+    entry->move[1] = entry->first_digit + 6;
+
+    if (cst_write[PL] == stock_capacity - 1) {
+        cst_write[PL] = 0;
+    } else {
+        cst_write[PL]++;
+    }
+}
+
+static int check_versus_mode(void) {
+    return Mode_Type == MODE_VERSUS || Mode_Type == 5;
+}
+
+static s8 get_pts_flag_value(s8 PL, s8 PLS) {
+    if (ArcadeBalance_IsEnabled()) {
+        return plw[PLS].wu.operator != 0;
+    }
+    if (check_versus_mode() || plw[PLS].wu.operator) {
+        return 1;
+    }
+    return 0;
+}
+
+static u32 calc_basic_kind_score(s8 KIND, u32 base_score) {
+    switch (KIND) {
+    case 0:
+    case 1:
+        break;
+    case 2:
+        if (sa_kind == 2) {
+            base_score += 20000;
+        } else {
+            base_score += 30000;
+        }
+        break;
+    case 3:
+        if (sa_kind == 2) {
+            base_score = 20000;
+        } else {
+            base_score = 30000;
+        }
+        break;
+    }
+    return base_score;
+}
+
+static void calc_special_kind_score(s8 KIND, s8 PLS, CMST_BUFF* entry, u32* score_ptr) {
+    switch (KIND) {
+    case 4:
+        *score_ptr = 1500;
+        grade_get_first_attack(PLS);
+        break;
+    case 5:
+        *score_ptr = 0;
+        entry->pts_flag = 0;
+        break;
+    case 6:
+        *score_ptr = paring_counter[PLS] * 100;
+        break;
+    }
+}
+
+static u32 calc_stock_full_score(u32 score, s8 KIND, s8 PLS) {
+    switch (KIND) {
+    case 2:
+        if (sa_kind == 2) {
+            score += 20000;
+        } else {
+            score += 30000;
+        }
+        break;
+
+    case 3:
+        if (sa_kind == 2) {
+            score = 20000;
+        } else {
+            score = 30000;
+        }
+        break;
+
+    case 4:
+        score = 1500;
+        grade_get_first_attack(PLS);
+        break;
+
+    case 6:
+        score = paring_counter[PLS] * 100;
+        break;
+    }
+    return score;
+}
+
+static s8 is_arcade_disabled_and_versus(void) {
+    return !ArcadeBalance_IsEnabled() && Mode_Type == MODE_VERSUS;
+}
+
+static s8 should_sub_score(s8 PLS) {
+    return is_arcade_disabled_and_versus() || plw[PLS].wu.operator;
+}
+
+static void handle_stock_full(s8 PL, s8 KIND, s8 PLS, u32 score) {
+    score = calc_stock_full_score(score, KIND, PLS);
+
+    if (score >= 1000000) {
+        score = 999900;
+    }
+
+    SCORE_PLUS(PLS, score);
+
+    if (should_sub_score(PLS)) {
+        Score_Sub();
+    }
+}
+
+static void compute_score_digits(u32 pts, CMST_BUFF* entry) {
+    s16 i;
+    s32 xx = 100000;
+    u32 Pts_Buff = pts;
+
+    entry->first_digit = -1;
+
+    i = 3;
+    while (i >= 0) {
+        entry->pts_digit[i] = Pts_Buff / xx & 0xFF;
+        Pts_Buff -= (entry->pts_digit[i] * xx);
+
+        if (entry->first_digit < 0 && entry->pts_digit[i]) {
+            entry->first_digit = i;
         }
 
-        if (score >= 1000000) {
-            score = 999900;
+        i--;
+        xx /= 10;
+    }
+}
+
+static void set_combo_message(s8 PL, u8* pf);
+static s32 advance_phase_one_position(s8 PL, u8* pf);
+static s32 handle_timer_and_phase_two(s8 PL, u8* pf);
+static void detect_boundary_crossing(s8 PL, u8* pf);
+static s32 check_phase_transition_and_score(s8 PL, u8* pf);
+static bool mode_matches_arcade_condition(void);
+static bool should_reduce_score_after_point(s8 PLS);
+
+static void combo_window_trans_case1_body_true(s8 PL, u8* pf) {
+    set_combo_message(PL, pf);
+    advance_phase_one_position(PL, pf);
+    handle_timer_and_phase_two(PL, pf);
+    check_phase_transition_and_score(PL, pf);
+}
+
+static void set_combo_message(s8 PL, u8* pf) {
+    if (cmst_buff[PL][cst_read[PL]].x_posnum[0] != 0) {
+        combo_message_set(
+            PL,
+            cmst_buff[PL][cst_read[PL]].kind,
+            cmb_pos_tbl[PL][cmst_buff[PL][cst_read[PL]].x_posnum[0] - 1],
+            cmst_buff[PL][cst_read[PL]].x_posnum[0],
+            cmst_buff[PL][cst_read[PL]].hit_hi,
+            cmst_buff[PL][cst_read[PL]].hit_low
+        );
+    }
+    (void)pf;
+}
+
+static s32 advance_phase_one_position(s8 PL, u8* pf) {
+    if (!(Game_pause & 0x80) && !(*pf & 1)) {
+        if (cmst_buff[PL][cst_read[PL]].x_posnum[0] < cmst_buff[PL][cst_read[PL]].move[0]) {
+            cmst_buff[PL][cst_read[PL]].x_posnum[0]++;
+        } else {
+            *pf |= 1;
+        }
+    }
+    return 0;
+}
+
+static s32 handle_timer_and_phase_two(s8 PL, u8* pf) {
+    if (*pf & 2) {
+        combo_pts_set(
+            PL,
+            cmb_pos_tbl[PL][cmst_buff[PL][cst_read[PL]].x_posnum[1] - 1],
+            (cmst_buff[PL][cst_read[PL]].move[1] - 1),
+            &cmst_buff[PL][cst_read[PL]].pts_digit[0],
+            cmst_buff[PL][cst_read[PL]].first_digit
+        );
+        return 0;
+    }
+
+    if (!(Game_pause & 0x80)) {
+        cmst_buff[PL][cst_read[PL]].timer[0]--;
+    }
+
+    if (cmst_buff[PL][cst_read[PL]].timer[0] >= 0) {
+        return 0;
+    }
+
+    detect_boundary_crossing(PL, pf);
+    return 0;
+}
+
+static void detect_boundary_crossing(s8 PL, u8* pf) {
+    if (cmst_buff[PL][cst_read[PL]].x_posnum[1] >= (cmst_buff[PL][cst_read[PL]].move[1] + 2)) {
+        *pf |= 2;
+
+        combo_pts_set(
+            PL,
+            cmb_pos_tbl[PL][cmst_buff[PL][cst_read[PL]].x_posnum[1] - 1],
+            (cmst_buff[PL][cst_read[PL]].move[1] - 1),
+            &cmst_buff[PL][cst_read[PL]].pts_digit[0],
+            cmst_buff[PL][cst_read[PL]].first_digit
+        );
+    } else {
+        if (cmst_buff[PL][cst_read[PL]].x_posnum[1] < cmst_buff[PL][cst_read[PL]].move[1]) {
+            if (cmst_buff[PL][cst_read[PL]].x_posnum[1] != 0) {
+                combo_pts_set(
+                    PL,
+                    cmb_pos_tbl[PL][cmst_buff[PL][cst_read[PL]].x_posnum[1] - 1],
+                    cmst_buff[PL][cst_read[PL]].x_posnum[1],
+                    &cmst_buff[PL][cst_read[PL]].pts_digit[0],
+                    cmst_buff[PL][cst_read[PL]].first_digit
+                );
+            }
+        } else if (cmst_buff[PL][cst_read[PL]].x_posnum[1] != 0) {
+            combo_pts_set(
+                PL,
+                cmb_pos_tbl[PL][cmst_buff[PL][cst_read[PL]].x_posnum[1] - 1],
+                (cmst_buff[PL][cst_read[PL]].move[1] - 1),
+                &cmst_buff[PL][cst_read[PL]].pts_digit[0],
+                cmst_buff[PL][cst_read[PL]].first_digit
+            );
         }
 
-        SCORE_PLUS(PLS, score);
+        if (!(Game_pause & 0x80)) {
+            cmst_buff[PL][cst_read[PL]].x_posnum[1]++;
+        }
+    }
+}
 
-        if ((!ArcadeBalance_IsEnabled() && Mode_Type == MODE_VERSUS) || plw[PLS].wu.operator) {
+static bool mode_matches_arcade_condition(void) {
+    return !ArcadeBalance_IsEnabled() && Mode_Type == MODE_VERSUS;
+}
+
+static bool should_reduce_score_after_point(s8 PLS) {
+    return mode_matches_arcade_condition() || plw[PLS].wu.operator;
+}
+
+static s32 check_phase_transition_and_score(s8 PL, u8* pf) {
+    if (!(Game_pause & 0x80) && ((*pf & 3) == 3)) {
+        cmst_buff[PL][cst_read[PL]].routine_num++;
+        cmst_buff[PL][cst_read[PL]].timer[1] = cmb_window_time_tbl[cmst_buff[PL][cst_read[PL]].kind];
+
+        s8 PLS = (PL == 0) ? 1 : 0;
+
+        SCORE_PLUS(PLS, cmst_buff[PL][cst_read[PL]].pts);
+
+        if (should_reduce_score_after_point(PLS)) {
             Score_Sub();
         }
+    }
+    (void)pf;
+    return 0;
+}
 
-        return;
+static void set_combo_display_msg(s8 PL) {
+    combo_message_set(
+        PL,
+        cmst_buff[PL][cst_read[PL]].kind,
+        cmb_pos_tbl[PL][cmst_buff[PL][cst_read[PL]].x_posnum[0] - 1],
+        cmst_buff[PL][cst_read[PL]].x_posnum[0],
+        cmst_buff[PL][cst_read[PL]].hit_hi,
+        cmst_buff[PL][cst_read[PL]].hit_low
+    );
+}
+
+static bool combo_window_trans_case2_body_true(s8 PL) {
+    if (!(Game_pause & 0x80)) {
+        cmst_buff[PL][cst_read[PL]].timer[1]--;
+
+        if (cmst_buff[PL][cst_read[PL]].timer[1]) {
+            set_combo_display_msg(PL);
+            combo_pts_set(
+                PL,
+                cmb_pos_tbl[PL][cmst_buff[PL][cst_read[PL]].x_posnum[1] - 1],
+                (cmst_buff[PL][cst_read[PL]].move[1] - 1),
+                &cmst_buff[PL][cst_read[PL]].pts_digit[0],
+                cmst_buff[PL][cst_read[PL]].first_digit
+            );
+            return true;
+        }
     } else {
-        cmb_stock[PL]++;
-        cmst_buff[PL][cst_write[PL]].routine_num = 0;
-        cmst_buff[PL][cst_write[PL]].hit_hi = (u8)hit_num / 10;
-        cmst_buff[PL][cst_write[PL]].hit_low = (u8)hit_num - (cmst_buff[PL][cst_write[PL]].hit_hi * 10);
-        cmst_buff[PL][cst_write[PL]].kind = KIND;
+        set_combo_display_msg(PL);
+        combo_pts_set(
+            PL,
+            cmb_pos_tbl[PL][cmst_buff[PL][cst_read[PL]].x_posnum[1] - 1],
+            (cmst_buff[PL][cst_read[PL]].move[1] - 1),
+            &cmst_buff[PL][cst_read[PL]].pts_digit[0],
+            cmst_buff[PL][cst_read[PL]].first_digit
+        );
+        return true;
+    }
+    return false;
+}
 
-        if (ArcadeBalance_IsEnabled()) {
-            // CPS3 ties delayed score display only to the opposing operator.
-            cmst_buff[PL][cst_write[PL]].pts_flag = plw[PLS].wu.operator != 0;
-        } else if (Mode_Type == MODE_VERSUS || Mode_Type == 5 || plw[PLS].wu.operator) {
-            cmst_buff[PL][cst_write[PL]].pts_flag = 1;
+static void case1_body(s8 PL) {
+    if (!(Game_pause & 0x80)) {
+        if ((cmst_buff[PL][cst_read[PL]].x_posnum[0]) < (cmst_buff[PL][cst_read[PL]].move[0])) {
+            cmst_buff[PL][cst_read[PL]].x_posnum[0]++;
         } else {
-            cmst_buff[PL][cst_write[PL]].pts_flag = 0;
+            cmst_buff[PL][cst_read[PL]].timer[1] = 36;
+            cmst_buff[PL][cst_read[PL]].routine_num++;
         }
+    }
 
-        switch (KIND) {
-        case 0:
-        case 1:
-            break;
+    set_combo_display_msg(PL);
+}
 
-        case 2:
-            if (sa_kind == 2) {
-                score += 20000;
-            } else {
-                score += 30000;
-            }
-            break;
+static void finalize_queue_and_stock(s8 PL) {
+    if (cst_read[PL] == (ArcadeBalance_IsEnabled() ? 3 : 4)) {
+        cst_read[PL] = 0;
+    } else {
+        cst_read[PL]++;
+    }
 
-        case 3:
-            if (sa_kind == 2) {
-                score = 20000;
-            } else {
-                score = 30000;
-            }
-            break;
+    cmb_stock[PL]--;
+}
 
-        case 4:
-            score = 1500;
-            grade_get_first_attack(PLS);
-            break;
+static bool case2_body_non_pts(s8 PL) {
+    if (!(Game_pause & 0x80)) {
+        cmst_buff[PL][cst_read[PL]].timer[1]--;
 
-        case 5:
-            score = 0;
-            cmst_buff[PL][cst_write[PL]].pts_flag = 0;
-            break;
-
-        case 6:
-            score = paring_counter[PLS] * 100;
-            break;
+        if (cmst_buff[PL][cst_read[PL]].timer[1]) {
+            combo_message_set(
+                PL,
+                cmst_buff[PL][cst_read[PL]].kind,
+                cmb_pos_tbl[PL][cmst_buff[PL][cst_read[PL]].x_posnum[0] - 1],
+                cmst_buff[PL][cst_read[PL]].x_posnum[0],
+                cmst_buff[PL][cst_read[PL]].hit_hi,
+                cmst_buff[PL][cst_read[PL]].hit_low
+            );
+            return true;
         }
+    } else {
+        combo_message_set(
+            PL,
+            cmst_buff[PL][cst_read[PL]].kind,
+            cmb_pos_tbl[PL][cmst_buff[PL][cst_read[PL]].x_posnum[0] - 1],
+            cmst_buff[PL][cst_read[PL]].x_posnum[0],
+            cmst_buff[PL][cst_read[PL]].hit_hi,
+            cmst_buff[PL][cst_read[PL]].hit_low
+        );
+        return true;
+    }
 
-        if (score >= 1000000) {
-            score = 999900;
+    if (cmst_buff[PL][cst_read[PL]].pts_flag) {
+        cmst_buff[PL][cst_read[PL]].routine_num++;
+        return true;
+    }
+
+    return false;
+}
+
+static void combo_window_trans_handle_pts(s8 PL) {
+    switch (cmst_buff[PL][cst_read[PL]].routine_num) {
+    case 0:
+        end_flag[PL] = 0;
+        cmst_buff[PL][cst_read[PL]].move[0] = cmb_window_move_tbl[(cmst_buff[PL][cst_read[PL]].kind)];
+        cmst_buff[PL][cst_read[PL]].x_posnum[0] = 0;
+        cmst_buff[PL][cst_read[PL]].timer[0] = 8;
+        cmst_buff[PL][cst_read[PL]].x_posnum[1] = 0;
+        cmst_buff[PL][cst_read[PL]].routine_num++;
+        break;
+
+    case 1:
+        combo_window_trans_case1_body_true(PL, &end_flag[PL]);
+        break;
+
+    case 2:
+        if (!combo_window_trans_case2_body_true(PL)) {
+            finalize_queue_and_stock(PL);
         }
+        break;
+    }
+}
 
-        // The port precomputes renderer digits here; CPS3 prepares tiles while transitioning the record.
-        Pts_Buff = cmst_buff[PL][cst_write[PL]].pts = score;
-        i = 3;
-        xx = 100000;
+static void combo_window_trans_handle_non_pts(s8 PL) {
+    switch ((cmst_buff[PL][cst_read[PL]].routine_num)) {
+    case 0:
+        cmst_buff[PL][cst_read[PL]].move[0] = cmb_window_move_tbl[(cmst_buff[PL][cst_read[PL]].kind)];
+        // CPS3 starts at zero and advances before drawing; the port normally starts at one.
+        cmst_buff[PL][cst_read[PL]].x_posnum[0] = ArcadeBalance_IsEnabled() ? 0 : 1;
+        cmst_buff[PL][cst_read[PL]].routine_num++;
+        break;
 
-        cmst_buff[PL][cst_write[PL]].first_digit = -1;
+    case 1:
+        case1_body(PL);
+        break;
 
-        while (i >= 0) {
-            cmst_buff[PL][cst_write[PL]].pts_digit[i] = Pts_Buff / xx & 0xFF;
-            Pts_Buff -= (cmst_buff[PL][cst_write[PL]].pts_digit[i] * xx);
-
-            if (cmst_buff[PL][cst_write[PL]].first_digit < 0 && cmst_buff[PL][cst_write[PL]].pts_digit[i]) {
-                cmst_buff[PL][cst_write[PL]].first_digit = i;
-            }
-
-            i--;
-            xx /= 10;
+    case 2:
+        if (!case2_body_non_pts(PL)) {
+            finalize_queue_and_stock(PL);
         }
-
-        cmst_buff[PL][cst_write[PL]].move[1] = cmst_buff[PL][cst_write[PL]].first_digit + 6;
-
-        if (cst_write[PL] == stock_capacity - 1) {
-            cst_write[PL] = 0;
-        } else {
-            cst_write[PL]++;
-        }
+        break;
     }
 }
 
@@ -577,233 +987,9 @@ void combo_window_trans(s8 PL) { // 🟡
     }
 
     if (cmst_buff[PL][cst_read[PL]].pts_flag) {
-        switch (cmst_buff[PL][cst_read[PL]].routine_num) {
-        case 0:
-            end_flag[PL] = 0;
-            cmst_buff[PL][cst_read[PL]].move[0] = cmb_window_move_tbl[(cmst_buff[PL][cst_read[PL]].kind)];
-            cmst_buff[PL][cst_read[PL]].x_posnum[0] = 0;
-            cmst_buff[PL][cst_read[PL]].timer[0] = 8;
-            cmst_buff[PL][cst_read[PL]].x_posnum[1] = 0;
-            cmst_buff[PL][cst_read[PL]].routine_num++;
-            break;
-
-        case 1:
-            if (cmst_buff[PL][cst_read[PL]].x_posnum[0] != 0) {
-                combo_message_set(
-                    PL,
-                    cmst_buff[PL][cst_read[PL]].kind,
-                    cmb_pos_tbl[PL][cmst_buff[PL][cst_read[PL]].x_posnum[0] - 1],
-                    cmst_buff[PL][cst_read[PL]].x_posnum[0],
-                    cmst_buff[PL][cst_read[PL]].hit_hi,
-                    cmst_buff[PL][cst_read[PL]].hit_low
-                );
-            }
-
-            if (!(Game_pause & 0x80) && !(end_flag[PL] & 1)) {
-                if (cmst_buff[PL][cst_read[PL]].x_posnum[0] < cmst_buff[PL][cst_read[PL]].move[0]) {
-                    cmst_buff[PL][cst_read[PL]].x_posnum[0]++;
-                } else {
-                    end_flag[PL] |= 1;
-                }
-            }
-
-            if (!(end_flag[PL] & 2)) {
-                if (!(Game_pause & 0x80)) {
-                    cmst_buff[PL][cst_read[PL]].timer[0]--;
-                }
-
-                if (cmst_buff[PL][cst_read[PL]].timer[0] < 0) {
-                    if (cmst_buff[PL][cst_read[PL]].x_posnum[1] < (cmst_buff[PL][cst_read[PL]].move[1] + 2)) {
-                        if (cmst_buff[PL][cst_read[PL]].x_posnum[1] < cmst_buff[PL][cst_read[PL]].move[1]) {
-                            if (cmst_buff[PL][cst_read[PL]].x_posnum[1] != 0) {
-                                combo_pts_set(
-                                    PL,
-                                    cmb_pos_tbl[PL][cmst_buff[PL][cst_read[PL]].x_posnum[1] - 1],
-                                    cmst_buff[PL][cst_read[PL]].x_posnum[1],
-                                    &cmst_buff[PL][cst_read[PL]].pts_digit[0],
-                                    cmst_buff[PL][cst_read[PL]].first_digit
-                                );
-                            }
-                        } else if (cmst_buff[PL][cst_read[PL]].x_posnum[1] != 0) {
-                            combo_pts_set(
-                                PL,
-                                cmb_pos_tbl[PL][cmst_buff[PL][cst_read[PL]].x_posnum[1] - 1],
-                                (cmst_buff[PL][cst_read[PL]].move[1] - 1),
-                                &cmst_buff[PL][cst_read[PL]].pts_digit[0],
-                                cmst_buff[PL][cst_read[PL]].first_digit
-                            );
-                        }
-
-                        if (!(Game_pause & 0x80)) {
-                            cmst_buff[PL][cst_read[PL]].x_posnum[1]++;
-                        }
-                    } else {
-                        end_flag[PL] |= 2;
-
-                        combo_pts_set(
-                            PL,
-                            cmb_pos_tbl[PL][cmst_buff[PL][cst_read[PL]].x_posnum[1] - 1],
-                            (cmst_buff[PL][cst_read[PL]].move[1] - 1),
-                            &cmst_buff[PL][cst_read[PL]].pts_digit[0],
-                            cmst_buff[PL][cst_read[PL]].first_digit
-                        );
-                    }
-                }
-            } else {
-                combo_pts_set(
-                    PL,
-                    cmb_pos_tbl[PL][cmst_buff[PL][cst_read[PL]].x_posnum[1] - 1],
-                    (cmst_buff[PL][cst_read[PL]].move[1] - 1),
-                    &cmst_buff[PL][cst_read[PL]].pts_digit[0],
-                    cmst_buff[PL][cst_read[PL]].first_digit
-                );
-            }
-
-            if (!(Game_pause & 0x80) && ((end_flag[PL] & 3) == 3)) {
-                cmst_buff[PL][cst_read[PL]].routine_num++;
-                cmst_buff[PL][cst_read[PL]].timer[1] = cmb_window_time_tbl[cmst_buff[PL][cst_read[PL]].kind];
-
-                if (PL == 0) {
-                    PLS = 1;
-                } else {
-                    PLS = 0;
-                }
-
-                SCORE_PLUS(PLS, cmst_buff[PL][cst_read[PL]].pts);
-
-                if ((!ArcadeBalance_IsEnabled() && Mode_Type == MODE_VERSUS) || plw[PLS].wu.operator) {
-                    Score_Sub();
-                }
-            }
-
-            break;
-
-        case 2:
-            if (!(Game_pause & 0x80)) {
-                cmst_buff[PL][cst_read[PL]].timer[1]--;
-
-                if (cmst_buff[PL][cst_read[PL]].timer[1]) {
-                    combo_message_set(
-                        PL,
-                        cmst_buff[PL][cst_read[PL]].kind,
-                        cmb_pos_tbl[PL][cmst_buff[PL][cst_read[PL]].x_posnum[0] - 1],
-                        cmst_buff[PL][cst_read[PL]].x_posnum[0],
-                        cmst_buff[PL][cst_read[PL]].hit_hi,
-                        cmst_buff[PL][cst_read[PL]].hit_low
-                    );
-
-                    combo_pts_set(
-                        PL,
-                        cmb_pos_tbl[PL][cmst_buff[PL][cst_read[PL]].x_posnum[1] - 1],
-                        (cmst_buff[PL][cst_read[PL]].move[1] - 1),
-                        &cmst_buff[PL][cst_read[PL]].pts_digit[0],
-                        cmst_buff[PL][cst_read[PL]].first_digit
-                    );
-
-                    return;
-                }
-            } else {
-                combo_message_set(
-                    PL,
-                    cmst_buff[PL][cst_read[PL]].kind,
-                    cmb_pos_tbl[PL][cmst_buff[PL][cst_read[PL]].x_posnum[0] - 1],
-                    cmst_buff[PL][cst_read[PL]].x_posnum[0],
-                    cmst_buff[PL][cst_read[PL]].hit_hi,
-                    cmst_buff[PL][cst_read[PL]].hit_low
-                );
-                combo_pts_set(
-                    PL,
-                    cmb_pos_tbl[PL][cmst_buff[PL][cst_read[PL]].x_posnum[1] - 1],
-                    (cmst_buff[PL][cst_read[PL]].move[1] - 1),
-                    &cmst_buff[PL][cst_read[PL]].pts_digit[0],
-                    cmst_buff[PL][cst_read[PL]].first_digit
-                );
-                return;
-            }
-
-            // CPS3 wraps its four-record queue after index 3.
-            if (cst_read[PL] == (ArcadeBalance_IsEnabled() ? 3 : 4)) {
-                cst_read[PL] = 0;
-            } else {
-                cst_read[PL]++;
-            }
-
-            cmb_stock[PL]--;
-            break;
-        }
+        combo_window_trans_handle_pts(PL);
     } else {
-        switch ((cmst_buff[PL][cst_read[PL]].routine_num)) {
-        case 0:
-            cmst_buff[PL][cst_read[PL]].move[0] = cmb_window_move_tbl[(cmst_buff[PL][cst_read[PL]].kind)];
-            // CPS3 starts at zero and advances before drawing; the port normally starts at one.
-            cmst_buff[PL][cst_read[PL]].x_posnum[0] = ArcadeBalance_IsEnabled() ? 0 : 1;
-            cmst_buff[PL][cst_read[PL]].routine_num++;
-            break;
-
-        case 1:
-            if (!(Game_pause & 0x80)) {
-                if ((cmst_buff[PL][cst_read[PL]].x_posnum[0]) < (cmst_buff[PL][cst_read[PL]].move[0])) {
-                    cmst_buff[PL][cst_read[PL]].x_posnum[0]++;
-                } else {
-                    cmst_buff[PL][cst_read[PL]].timer[1] = 36;
-                    cmst_buff[PL][cst_read[PL]].routine_num++;
-                }
-            }
-
-            combo_message_set(
-                PL,
-                cmst_buff[PL][cst_read[PL]].kind,
-                cmb_pos_tbl[PL][cmst_buff[PL][cst_read[PL]].x_posnum[0] - 1],
-                cmst_buff[PL][cst_read[PL]].x_posnum[0],
-                cmst_buff[PL][cst_read[PL]].hit_hi,
-                cmst_buff[PL][cst_read[PL]].hit_low
-            );
-
-            break;
-
-        case 2:
-            if (!(Game_pause & 0x80)) {
-                cmst_buff[PL][cst_read[PL]].timer[1]--;
-
-                if (cmst_buff[PL][cst_read[PL]].timer[1]) {
-                    combo_message_set(
-                        PL,
-                        cmst_buff[PL][cst_read[PL]].kind,
-                        cmb_pos_tbl[PL][cmst_buff[PL][cst_read[PL]].x_posnum[0] - 1],
-                        cmst_buff[PL][cst_read[PL]].x_posnum[0],
-                        cmst_buff[PL][cst_read[PL]].hit_hi,
-                        cmst_buff[PL][cst_read[PL]].hit_low
-                    );
-
-                    return;
-                }
-            } else {
-                combo_message_set(
-                    PL,
-                    cmst_buff[PL][cst_read[PL]].kind,
-                    cmb_pos_tbl[PL][cmst_buff[PL][cst_read[PL]].x_posnum[0] - 1],
-                    cmst_buff[PL][cst_read[PL]].x_posnum[0],
-                    cmst_buff[PL][cst_read[PL]].hit_hi,
-                    cmst_buff[PL][cst_read[PL]].hit_low
-                );
-
-                return;
-            }
-
-            if (cmst_buff[PL][cst_read[PL]].pts_flag) {
-                cmst_buff[PL][cst_read[PL]].routine_num++;
-                return;
-            }
-
-            if (cst_read[PL] == (ArcadeBalance_IsEnabled() ? 3 : 4)) {
-                cst_read[PL] = 0;
-            } else {
-                cst_read[PL]++;
-            }
-
-            cmb_stock[PL]--;
-            break;
-        }
+        combo_window_trans_handle_non_pts(PL);
     }
 }
 
