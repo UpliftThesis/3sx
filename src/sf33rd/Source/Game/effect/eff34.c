@@ -17,6 +17,60 @@
 #include "sf33rd/Source/Game/stage/bg_sub.h"
 #include "sf33rd/Source/Game/stage/ta_sub.h"
 
+static bool is_case1_blocked(WORK_Other* ewk) {
+    if (EXE_flag || Game_pause) return true;
+    return bg_w.bgw[1].xy[1].disp.pos >= 104;
+}
+
+static void handle_case1(WORK_Other* ewk, WORK* oya_ptr) {
+    if (is_case1_blocked(ewk)) {
+        suzi_sync_pos_set(ewk);
+        sort_push_request(&ewk->wu);
+        return;
+    }
+    char_move(&ewk->wu);
+    suzi_sync_pos_set(ewk);
+    sort_push_request(&ewk->wu);
+    if (ewk->wu.cg_type == 1) {
+        ewk->wu.routine_no[0]++;
+        ewk->wu.cg_type = 0;
+        oya_ptr->cmwk[1] = 9;
+    }
+}
+
+static void handle_case2(WORK_Other* ewk) {
+    if (EXE_flag || Game_pause) {
+        suzi_sync_pos_set(ewk);
+        sort_push_request(&ewk->wu);
+        return;
+    }
+    char_move(&ewk->wu);
+    suzi_sync_pos_set(ewk);
+    sort_push_request(&ewk->wu);
+    if (ewk->wu.cg_type == 0xFF) {
+        ewk->wu.routine_no[0]++;
+        ewk->wu.rl_flag = ewk->wu.rl_flag ? 0 : 1;
+        set_char_move_init(&ewk->wu, 0, 0);
+    }
+}
+
+static void handle_case3(WORK_Other* ewk) {
+    if (EXE_flag || Game_pause) {
+        suzi_sync_pos_set(ewk);
+        sort_push_request(&ewk->wu);
+        return;
+    }
+    if (ewk->wu.old_rno[0]--) {
+        char_move(&ewk->wu);
+        add_x_sub(&ewk->wu);
+        suzi_sync_pos_set(ewk);
+        sort_push_request(&ewk->wu);
+        return;
+    }
+    ewk->wu.routine_no[0]++;
+    ewk->wu.disp_flag = 0;
+}
+
 void effect_34_move(WORK_Other* ewk) {
     WORK* oya_ptr = (WORK*)ewk->my_master;
 
@@ -33,68 +87,18 @@ void effect_34_move(WORK_Other* ewk) {
         ewk->wu.old_rno[0] = 60;
         cal_initial_speed(&ewk->wu, ewk->wu.old_rno[0], ewk->wu.old_rno[1], ewk->wu.xyz[1].disp.pos);
         break;
-
     case 1:
-        if (EXE_flag || Game_pause || bg_w.bgw[1].xy[1].disp.pos >= 104) {
-            suzi_sync_pos_set(ewk);
-            sort_push_request(&ewk->wu);
-            break;
-        }
-
-        char_move(&ewk->wu);
-        suzi_sync_pos_set(ewk);
-        sort_push_request(&ewk->wu);
-
-        if (ewk->wu.cg_type == 1) {
-            ewk->wu.routine_no[0]++;
-            ewk->wu.cg_type = 0;
-            oya_ptr->cmwk[1] = 9;
-        }
-
+        handle_case1(ewk, oya_ptr);
         break;
-
     case 2:
-        if (EXE_flag || Game_pause) {
-            suzi_sync_pos_set(ewk);
-            sort_push_request(&ewk->wu);
-            break;
-        }
-
-        char_move(&ewk->wu);
-        suzi_sync_pos_set(ewk);
-        sort_push_request(&ewk->wu);
-
-        if (ewk->wu.cg_type == 0xFF) {
-            ewk->wu.routine_no[0]++;
-            ewk->wu.rl_flag = ewk->wu.rl_flag ? 0 : 1;
-            set_char_move_init(&ewk->wu, 0, 0);
-        }
-
+        handle_case2(ewk);
         break;
-
     case 3:
-        if (EXE_flag || Game_pause) {
-            suzi_sync_pos_set(ewk);
-            sort_push_request(&ewk->wu);
-            break;
-        }
-
-        if (ewk->wu.old_rno[0]--) {
-            char_move(&ewk->wu);
-            add_x_sub(&ewk->wu);
-            suzi_sync_pos_set(ewk);
-            sort_push_request(&ewk->wu);
-            break;
-        }
-
-        ewk->wu.routine_no[0]++;
-        ewk->wu.disp_flag = 0;
+        handle_case3(ewk);
         break;
-
     case 4:
         ewk->wu.routine_no[0]++;
         break;
-
     case 5:
     default:
         push_effect_work(&ewk->wu);

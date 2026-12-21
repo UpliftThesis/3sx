@@ -19,10 +19,60 @@ const s16 plhos_data[20][3] = { { 2, 136, 4 }, { 40, 92, 3 },  { -4, 104, 2 },  
                                 { 2, 92, 5 },  { -4, 104, 2 }, { -4, 104, 5 },  { 2, 136, 4 },  { -4, 104, 2 },
                                 { 6, 90, 2 },  { -4, 104, 2 }, { -41, 127, 5 }, { -4, 104, 4 }, { -4, 104, 4 } };
 
+static bool effect_c0_case1_check(WORK_Other* ewk, PLW* mwk) {
+    if (ewk->wu.dead_f == 1 || Suicide[0] != 0) {
+        ewk->wu.disp_flag = 0;
+        ewk->wu.routine_no[0]++;
+        return true;
+    }
+    if (mwk->wu.routine_no[1] != 1 || mwk->wu.routine_no[2] != 25) {
+        ewk->wu.disp_flag = 0;
+        ewk->wu.routine_no[0]++;
+        return true;
+    }
+    return false;
+}
+
+static bool effect_c0_case1_exenot_started(PLW* mwk) {
+    return EXE_flag == 0 && Game_pause == 0;
+}
+
+static bool effect_c0_case1_sa_not_stopped(PLW* mwk) {
+    return mwk->sa_stop_flag != 1;
+}
+
+static void effect_c0_case1_execute(WORK_Other* ewk, PLW* mwk, s16 hok) {
+    s16 i;
+    for (i = 0; i < hok; i++) {
+        char_move(&ewk->wu);
+    }
+
+    ewk->wu.position_x = mwk->wu.position_x;
+
+    if (mwk->wu.rl_flag) {
+        ewk->wu.position_x += plhos_data[mwk->player_number][0];
+    } else {
+        ewk->wu.position_x -= plhos_data[mwk->player_number][0];
+    }
+
+    ewk->wu.position_y = mwk->wu.position_y + plhos_data[mwk->player_number][1];
+    ewk->wu.position_z = mwk->wu.position_z - 4;
+    sort_push_request8(&ewk->wu);
+}
+
+static void effect_c0_case1_execute_body(WORK_Other* ewk, PLW* mwk) {
+    s16 hok;
+    if (mwk->cp->lgp > 13) {
+        hok = 3;
+    } else {
+        hok = hok_table_ef[mwk->cp->lgp / 2];
+    }
+
+    effect_c0_case1_execute(ewk, mwk, hok);
+}
+
 void effect_C0_move(WORK_Other* ewk) {
     PLW* mwk = (PLW*)ewk->my_master;
-    s16 i;
-    s16 hok;
 
     switch (ewk->wu.routine_no[0]) {
     case 0:
@@ -34,41 +84,11 @@ void effect_C0_move(WORK_Other* ewk) {
         /* fallthrough */
 
     case 1:
-        if (ewk->wu.dead_f == 1 || Suicide[0] != 0) {
-            ewk->wu.disp_flag = 0;
-            ewk->wu.routine_no[0]++;
-            break;
+        if (effect_c0_case1_check(ewk, mwk)) break;
+        if (effect_c0_case1_exenot_started(mwk) && effect_c0_case1_sa_not_stopped(mwk)) {
+            effect_c0_case1_execute_body(ewk, mwk);
         }
 
-        if (mwk->wu.routine_no[1] != 1 || mwk->wu.routine_no[2] != 25) {
-            ewk->wu.disp_flag = 0;
-            ewk->wu.routine_no[0]++;
-            break;
-        }
-
-        if (EXE_flag == 0 && Game_pause == 0 && mwk->sa_stop_flag != 1) {
-            if (mwk->cp->lgp > 13) {
-                hok = 3;
-            } else {
-                hok = hok_table_ef[mwk->cp->lgp / 2];
-            }
-
-            for (i = 0; i < hok; i++) {
-                char_move(&ewk->wu);
-            }
-        }
-
-        ewk->wu.position_x = mwk->wu.position_x;
-
-        if (mwk->wu.rl_flag) {
-            ewk->wu.position_x += plhos_data[mwk->player_number][0];
-        } else {
-            ewk->wu.position_x -= plhos_data[mwk->player_number][0];
-        }
-
-        ewk->wu.position_y = mwk->wu.position_y + plhos_data[mwk->player_number][1];
-        ewk->wu.position_z = mwk->wu.position_z - 4;
-        sort_push_request8(&ewk->wu);
         break;
 
     case 2:
