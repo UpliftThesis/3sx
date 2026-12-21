@@ -271,6 +271,50 @@ void Att_EX__D_R_A(PLW* wk) {
     }
 }
 
+static bool att_kuuchuu_hissatsu_case1_cg_type_check(PLW* wk) {
+    if ((wk->wu.routine_no[3] != 2) && (wk->wu.cg_type == 20)) {
+        setup_mvxy_data(&wk->wu, wk->wu.mvxy.index);
+        wk->wu.mvxy.index++;
+        wk->wu.cg_type = 0;
+        return true;
+    }
+    return false;
+}
+
+static bool att_kuuchuu_hissatsu_case1_routine_check(PLW* wk) {
+    if (wk->wu.routine_no[3] == 2) {
+        if (wk->wu.mvxy.kop[0] == 2) {
+            wk->wu.mvxy.kop[0] = 1;
+        }
+
+        wk->wu.mvxy.d[1].sp = 0;
+        wk->wu.mvxy.a[1].sp = 0;
+        return true;
+    }
+    return false;
+}
+
+static bool att_kuuchuu_hissatsu_case2_conditionals(PLW* wk) {
+    if (wk->wu.cg_type == 20) {
+        setup_mvxy_data(&wk->wu, wk->wu.mvxy.index);
+        wk->wu.mvxy.index++;
+        wk->wu.cg_type = 0;
+    }
+
+    if (wk->wu.cg_type == 21) {
+        reset_mvxy_data(&wk->wu);
+        wk->wu.routine_no[3]++;
+        wk->wu.cg_type = 0;
+    }
+
+    if (wk->wu.cg_type == 64 || wk->wu.cg_type == 0xFF) {
+        wk->wu.routine_no[3]++;
+        wk->wu.mvxy.d[0].sp = 0;
+        wk->wu.mvxy.a[0].sp = 0;
+    }
+    return false;
+}
+
 void Att_KUUCHUUHISSATU(PLW* wk) {
     switch (wk->wu.routine_no[3]) {
     case 0:
@@ -282,19 +326,10 @@ void Att_KUUCHUUHISSATU(PLW* wk) {
     case 1:
         jumping_union_process(&wk->wu, 2);
 
-        if ((wk->wu.routine_no[3] != 2) && (wk->wu.cg_type == 20)) {
-            setup_mvxy_data(&wk->wu, wk->wu.mvxy.index);
-            wk->wu.mvxy.index++;
-            wk->wu.cg_type = 0;
+        if (att_kuuchuu_hissatsu_case1_cg_type_check(wk)) {
         }
 
-        if (wk->wu.routine_no[3] == 2) {
-            if (wk->wu.mvxy.kop[0] == 2) {
-                wk->wu.mvxy.kop[0] = 1;
-            }
-
-            wk->wu.mvxy.d[1].sp = 0;
-            wk->wu.mvxy.a[1].sp = 0;
+        if (att_kuuchuu_hissatsu_case1_routine_check(wk)) {
         }
 
         break;
@@ -304,22 +339,7 @@ void Att_KUUCHUUHISSATU(PLW* wk) {
         add_mvxy_speed(&wk->wu);
         cal_mvxy_speed(&wk->wu);
 
-        if (wk->wu.cg_type == 20) {
-            setup_mvxy_data(&wk->wu, wk->wu.mvxy.index);
-            wk->wu.mvxy.index++;
-            wk->wu.cg_type = 0;
-        }
-
-        if (wk->wu.cg_type == 21) {
-            reset_mvxy_data(&wk->wu);
-            wk->wu.routine_no[3]++;
-            wk->wu.cg_type = 0;
-        }
-
-        if (wk->wu.cg_type == 64 || wk->wu.cg_type == 0xFF) {
-            wk->wu.routine_no[3]++;
-            wk->wu.mvxy.d[0].sp = 0;
-            wk->wu.mvxy.a[0].sp = 0;
+        if (att_kuuchuu_hissatsu_case2_conditionals(wk)) {
         }
 
         break;
