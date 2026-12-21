@@ -185,54 +185,63 @@ void eff25_04(WORK_Other* ewk) {
     eff25_04_08_process(ewk);
 }
 
+static void eff25_06_case0(WORK_Other* ewk) {
+    if (eff_hit_flag[ewk->wu.type]) {
+        ewk->wu.disp_flag = 1;
+        set_char_move_init(&ewk->wu, 0, ewk->wu.old_rno[7]);
+        ewk->wu.routine_no[1] = 4;
+        return;
+    }
+    eff25_char_set(ewk);
+}
+
+static void eff25_06_case1(WORK_Other* ewk) {
+    if (eff_hit_check(ewk, ewk->wu.old_rno[4])) {
+        piece_set(ewk);
+        ewk->wu.routine_no[1]++;
+        set_char_move_init(&ewk->wu, 0, ewk->wu.old_rno[1]);
+        return;
+    }
+    if (ewk->wu.hit_stop && !EXE_obroll) {
+        char_move(&ewk->wu);
+    }
+}
+
+static bool eff25_06_case2(WORK_Other* ewk) {
+    if (!EXE_obroll) {
+        char_move(&ewk->wu);
+    }
+    if (ewk->wu.cg_type) {
+        set_char_move_init(&ewk->wu, 0, ewk->wu.old_rno[3]);
+        ewk->wu.routine_no[1]++;
+        return true;
+    }
+    return false;
+}
+
+static void eff25_06_case4(WORK_Other* ewk) {
+    if (!EXE_obroll) {
+        char_move(&ewk->wu);
+    }
+}
+
 void eff25_06(WORK_Other* ewk) {
     switch (ewk->wu.routine_no[1]) {
     case 0:
-        if (eff_hit_flag[ewk->wu.type]) {
-            ewk->wu.disp_flag = 1;
-            set_char_move_init(&ewk->wu, 0, ewk->wu.old_rno[7]);
-            ewk->wu.routine_no[1] = 4;
-            break;
-        }
-
-        eff25_char_set(ewk);
+        eff25_06_case0(ewk);
         break;
-
     case 1:
-        if (eff_hit_check(ewk, ewk->wu.old_rno[4])) {
-            piece_set(ewk);
-            ewk->wu.routine_no[1]++;
-            set_char_move_init(&ewk->wu, 0, ewk->wu.old_rno[1]);
-            break;
-        }
-
-        if (ewk->wu.hit_stop && !EXE_obroll) {
-            char_move(&ewk->wu);
-        }
-
+        eff25_06_case1(ewk);
         break;
-
     case 2:
-        if (!EXE_obroll) {
-            char_move(&ewk->wu);
-        }
-
-        if (ewk->wu.cg_type) {
-            set_char_move_init(&ewk->wu, 0, ewk->wu.old_rno[3]);
-            ewk->wu.routine_no[1]++;
+        if (eff25_06_case2(ewk)) {
             break;
         }
-
         break;
-
     case 3:
         break;
-
     case 4:
-        if (!EXE_obroll) {
-            char_move(&ewk->wu);
-        }
-
+        eff25_06_case4(ewk);
         break;
     }
 }
