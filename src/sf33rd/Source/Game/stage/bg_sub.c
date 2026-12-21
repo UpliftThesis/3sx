@@ -22,6 +22,11 @@ void (*scr_x_mv_jp[35])() = { scr_10_20,   scr_10_21,   scr_10_22,   scr_x_dummy
 // Forward decls
 static s16 remake_x_mvstep(s16 mvstep);
 static s32 suzi_offset_set_sub(WORK_Other* ewk);
+static void scr_11_21_common(int less_than, s16 op_satse, s16 op_bgoff,
+                             s16 off_const, void (*const check_fn)(s16));
+static void scr_11_22_common(int index, s16 meri);
+static void clamp_pos_upper_bound(void);
+static void clamp_pos_lower_bound(void);
 
 void check_cg_zoom() {
     s16 i;
@@ -274,70 +279,86 @@ void bg_chase_move() {
     }
 }
 
-void chase_start_check() {
-    s16 work;
-    s16 work2;
+static void update_chase_x_start(void) {
+    s16 work = zoom_req_flag_old & 0xF00;
+    s16 work2 = ~(zoom_request_flag & 0xF00);
+    work &= work2;
 
-    if (zoom_request_flag & 0xF00) {
-        if (chase_x != scr_req_x) {
-            chase_x = scr_req_x;
+    if ((zoom_request_flag & 0xF00) && (chase_x != scr_req_x)) {
+        chase_x = scr_req_x;
 
-            if (bgw_ptr->zuubun) {
-                bgw_ptr->chase_xy[0].disp.pos = bgw_ptr->abs_x + bg_w.pos_offset;
-            } else {
-                bgw_ptr->chase_xy[0].disp.pos = bgw_ptr->position_x + bg_w.pos_offset;
-            }
-
-            chase_time_x = 6;
-            cal_bg_speed_data_x(bgw_ptr->fam_no, chase_time_x, chase_x);
-            bg_w.chase_flag |= 1;
-            bg_w.chase_flag &= ~2;
-            bg_w.old_chase_flag = 1;
+        if (bgw_ptr->zuubun) {
+            bgw_ptr->chase_xy[0].disp.pos = bgw_ptr->abs_x + bg_w.pos_offset;
+        } else {
+            bgw_ptr->chase_xy[0].disp.pos = bgw_ptr->position_x + bg_w.pos_offset;
         }
-    } else {
-        work = zoom_req_flag_old & 0xF00;
-        work2 = ~(zoom_request_flag & 0xF00);
-        work &= work2;
 
-        if (work) {
-            bg_w.chase_flag |= 2;
-            bg_w.chase_flag &= ~1;
-            chase_x = bgw_ptr->wxy[0].disp.pos;
-            chase_time_x = 6;
-            cal_bg_speed_data_x(bgw_ptr->fam_no, chase_time_x, chase_x);
-        }
+        chase_time_x = 6;
+        cal_bg_speed_data_x(bgw_ptr->fam_no, chase_time_x, chase_x);
+        bg_w.chase_flag |= 1;
+        bg_w.chase_flag &= ~2;
+        bg_w.old_chase_flag = 1;
     }
+
+    if (work) {
+        bg_w.chase_flag |= 2;
+        bg_w.chase_flag &= ~1;
+        chase_x = bgw_ptr->wxy[0].disp.pos;
+        chase_time_x = 6;
+        cal_bg_speed_data_x(bgw_ptr->fam_no, chase_time_x, chase_x);
+    }
+}
+
+static void update_chase_y_start(void) {
+    s16 work = zoom_req_flag_old & 0xF000;
+    s16 work2 = ~(zoom_request_flag & 0xF000);
+    work &= work2;
 
     if (zoom_request_flag & 0xF000) {
         bg_w.chase_flag |= 0x10;
         bg_w.chase_flag &= ~0x20;
         bg_w.old_chase_flag |= 0x10;
         bg_w.old_chase_flag &= ~0x20;
+    }
 
-        if (chase_y != scr_req_y) {
-            chase_y = scr_req_y;
+    if ((zoom_request_flag & 0xF000) && (chase_y != scr_req_y)) {
+        chase_y = scr_req_y;
 
-            if (bgw_ptr->abs_y < 0) {
-                bgw_ptr->chase_xy[1].disp.pos = 0;
-            } else {
-                bgw_ptr->chase_xy[1].disp.pos = bgw_ptr->abs_y;
-            }
-
-            chase_time_y = 6;
-            cal_bg_speed_data_y(bgw_ptr->fam_no, chase_time_y, chase_y);
+        if (bgw_ptr->abs_y < 0) {
+            bgw_ptr->chase_xy[1].disp.pos = 0;
+        } else {
+            bgw_ptr->chase_xy[1].disp.pos = bgw_ptr->abs_y;
         }
-    } else {
-        work = zoom_req_flag_old & 0xF000;
-        work2 = ~(zoom_request_flag & 0xF000);
-        work &= work2;
 
-        if (work) {
-            bg_w.chase_flag |= 0x20;
-            bg_w.chase_flag &= ~0x10;
-            chase_y = bgw_ptr->xy[1].disp.pos;
-            chase_time_y = 6;
-            cal_bg_speed_data_y(bgw_ptr->fam_no, chase_time_y, chase_y);
-        }
+        chase_time_y = 6;
+        cal_bg_speed_data_y(bgw_ptr->fam_no, chase_time_y, chase_y);
+    }
+
+    if (work) {
+        bg_w.chase_flag |= 0x20;
+        bg_w.chase_flag &= ~0x10;
+        chase_y = bgw_ptr->xy[1].disp.pos;
+        chase_time_y = 6;
+        cal_bg_speed_data_y(bgw_ptr->fam_no, chase_time_y, chase_y);
+    }
+}
+
+void chase_start_check(void) {
+    update_chase_x_start();
+    update_chase_y_start();
+}
+
+static void clamp_pos_upper_bound(void) {
+    if (bgw_ptr->chase_xy[0].disp.pos > bgw_ptr->r_limit2) {
+        bgw_ptr->chase_xy[0].disp.pos = bgw_ptr->r_limit2;
+        bgw_ptr->chase_xy[0].disp.low = 0;
+    }
+}
+
+static void clamp_pos_lower_bound(void) {
+    if (bgw_ptr->chase_xy[0].disp.pos < bgw_ptr->l_limit2) {
+        bgw_ptr->chase_xy[0].disp.pos = bgw_ptr->l_limit2;
+        bgw_ptr->chase_xy[0].disp.low = 0;
     }
 }
 
@@ -367,15 +388,9 @@ void chase_xy_move() {
             }
         }
 
-        if (bgw_ptr->chase_xy[0].disp.pos > bgw_ptr->r_limit2) {
-            bgw_ptr->chase_xy[0].disp.pos = bgw_ptr->r_limit2;
-            bgw_ptr->chase_xy[0].disp.low = 0;
-        }
+        clamp_pos_upper_bound();
 
-        if (bgw_ptr->chase_xy[0].disp.pos < bgw_ptr->l_limit2) {
-            bgw_ptr->chase_xy[0].disp.pos = bgw_ptr->l_limit2;
-            bgw_ptr->chase_xy[0].disp.low = 0;
-        }
+        clamp_pos_lower_bound();
 
         bg_w.bg2_sp_x = bg_w.bg2_sp_x2 = bgw_ptr->chase_xy[0].disp.pos - bgw_ptr->pos_x_work;
     }
@@ -437,6 +452,40 @@ void x_left_check(s16 d0) {
 
 void scr_x_dummy() {}
 
+static void scr_11_21_common(int less_than, s16 op_satse, s16 op_bgoff,
+                             s16 off_const, void (*const check_fn)(s16)) {
+    s16 meri;
+
+    if (less_than ? plw[0].wu.scr_mv_x < plw[1].wu.scr_mv_x
+                  : plw[0].wu.scr_mv_x > plw[1].wu.scr_mv_x) {
+        meri = plw[0].wu.scr_mv_x + op_satse * satse[plw[0].player_number];
+    } else {
+        meri = plw[1].wu.scr_mv_x + op_satse * satse[plw[1].player_number];
+    }
+
+    meri = meri - (ideal_w.iw[0].disp.pos + op_bgoff * bg_w.pos_offset + off_const);
+
+    check_fn(meri);
+}
+
+static void scr_11_22_common(int index, s16 meri) {
+    s16 meri2;
+
+    meri >>= 1;
+    meri2 = plw[0].wu.scr_mv_x + plw[1].wu.scr_mv_x;
+    meri2 >>= 1;
+    meri2 += meri;
+    meri2 -= ideal_w.iw[0].disp.pos;
+
+    if (meri2 < 0) {
+        if (index ? plw[0].micchaku_flag != 1 : plw[1].micchaku_flag != 1) {
+            x_left_check(meri2);
+        }
+    } else if (index ? plw[1].micchaku_flag != 2 : plw[0].micchaku_flag != 2) {
+        x_right_check(meri2);
+    }
+}
+
 void scr_10_20() {}
 
 void scr_10_21() {
@@ -464,37 +513,14 @@ void scr_11_20() {
 }
 
 void scr_11_21() {
-    s16 meri;
-
-    if (plw[0].wu.scr_mv_x < plw[1].wu.scr_mv_x) {
-        meri = plw[0].wu.scr_mv_x - satse[plw[0].player_number];
-    } else {
-        meri = plw[1].wu.scr_mv_x - satse[plw[1].player_number];
-    }
-
-    meri = meri - (ideal_w.iw[0].disp.pos - bg_w.pos_offset + 0x40);
-
-    x_left_check(meri);
+    scr_11_21_common(1, -1, -1, 0x40, x_left_check);
 }
 
 void scr_11_22() {
     s16 meri;
-    s16 meri2;
 
     meri = (satse[plw[1].player_number] - satse[plw[0].player_number]);
-    meri >>= 1;
-    meri2 = plw[0].wu.scr_mv_x + plw[1].wu.scr_mv_x;
-    meri2 >>= 1;
-    meri2 += meri;
-    meri2 -= ideal_w.iw[0].disp.pos;
-
-    if (meri2 < 0) {
-        if (plw[1].micchaku_flag != 1) {
-            x_left_check(meri2);
-        }
-    } else if (plw[0].micchaku_flag != 2) {
-        x_right_check(meri2);
-    }
+    scr_11_22_common(0, meri);
 }
 
 void scr_12_20() {
@@ -507,85 +533,66 @@ void scr_12_20() {
 
 void scr_12_21() {
     s16 meri;
-    s16 meri2;
 
     meri = (satse[plw[0].player_number] - satse[plw[1].player_number]);
-    meri >>= 1;
-    meri2 = plw[0].wu.scr_mv_x + plw[1].wu.scr_mv_x;
-    meri2 >>= 1;
-    meri2 += meri;
-    meri2 -= ideal_w.iw[0].disp.pos;
-
-    if (meri2 < 0) {
-        if (plw[0].micchaku_flag != 1) {
-            x_left_check(meri2);
-        }
-    } else if (plw[1].micchaku_flag != 2) {
-        x_right_check(meri2);
-    }
+    scr_11_22_common(1, meri);
 }
 
 void scr_12_22() {
-    s16 meri;
+    scr_11_21_common(0, 1, 1, -0x3F, x_right_check);
+}
 
-    if (plw[0].wu.scr_mv_x > plw[1].wu.scr_mv_x) {
-        meri = plw[0].wu.scr_mv_x + satse[plw[0].player_number];
-    } else {
-        meri = plw[1].wu.scr_mv_x + satse[plw[1].player_number];
+static s16 calc_player_work(s8 player_idx, s16 bg_pos) {
+    if (plw[player_idx].wu.scr_mv_x < ideal_w.iw[0].disp.pos) {
+        return plw[player_idx].wu.scr_mv_x - *&satse[plw[player_idx].player_number] - bg_pos;
     }
+    return plw[player_idx].wu.scr_mv_x + *&satse[plw[player_idx].player_number] - bg_pos;
+}
 
-    meri = meri - (ideal_w.iw[0].disp.pos + bg_w.pos_offset - 0x3F);
+static s16 clamp_0_17f(s16 val) {
+    if (val < 0) {
+        return 0;
+    }
+    if (val > 0x17F) {
+        return 0x17F;
+    }
+    return val;
+}
 
-    x_right_check(meri);
+static s8 calc_state(s16 work_val) {
+    if (0 <= work_val && work_val < 0x40) {
+        return 1;
+    }
+    if (work_val >= 0x140 && work_val < 0x180) {
+        return 2;
+    }
+    return 0;
 }
 
 void bg_base_x_move_sub() {
     s16 work[2];
     s8 st[2];
-    s8 i;
     s16 bg_pos;
 
     bg_pos = ideal_w.iw[0].disp.pos - bg_w.pos_offset;
 
-    if (plw[0].wu.scr_mv_x < ideal_w.iw[0].disp.pos) {
-        work[0] = plw[0].wu.scr_mv_x - *&satse[plw[0].player_number];
-    } else {
-        work[0] = plw[0].wu.scr_mv_x + *&satse[plw[0].player_number];
-    }
-
-    work[0] -= bg_pos;
-
-    if (plw[1].wu.scr_mv_x < ideal_w.iw[0].disp.pos) {
-        work[1] = plw[1].wu.scr_mv_x - *&satse[plw[1].player_number];
-    } else {
-        work[1] = plw[1].wu.scr_mv_x + *&satse[plw[1].player_number];
-    }
-
-    work[1] -= bg_pos;
-
-    if (work[0] < 0) {
-        work[0] = 0;
-    } else if (work[0] > 0x17F) {
-        work[0] = 0x17F;
-    }
-
-    if (work[1] < 0) {
-        work[1] = 0;
-    } else if (work[1] > 0x17F) {
-        work[1] = 0x17F;
-    }
-
-    for (i = 0; i < 2; i++) {
-        if (0 <= work[i] && work[i] < 0x40) {
-            st[i] = 1;
-        } else if (work[i] >= 0x140 && work[i] < 0x180) {
-            st[i] = 2;
-        } else {
-            st[i] = 0;
-        }
-    }
+    work[0] = calc_player_work(0, bg_pos);
+    work[1] = calc_player_work(1, bg_pos);
+    work[0] = clamp_0_17f(work[0]);
+    work[1] = clamp_0_17f(work[1]);
+    st[0] = calc_state(work[0]);
+    st[1] = calc_state(work[1]);
 
     scr_x_mv_jp[(st[0] << 4) + st[1]]();
+}
+
+static s16 calc_clamped_x_mvstep(s16 mvstep, s16 max_x_lim) {
+    if (mvstep == 0) return 0;
+    s16 abs_val = mvstep < 0 ? -mvstep : mvstep;
+    if (abs_val > max_x_lim) {
+        abs_val = max_x_lim;
+    }
+    return mvstep < 0 ? -remake_x_mvstep(abs_val) : remake_x_mvstep(abs_val);
 }
 
 void bg_base_x_move_check() {
@@ -608,19 +615,7 @@ void bg_base_x_move_check() {
         ideal_w.iw[0].cal = 0;
         ideal_w.iw[0].disp.pos = mvstep;
 
-        if (mvstep) {
-            if (mvstep < 0) {
-                if (mvstep < -bg_w.max_x) {
-                    mvstep = -bg_w.max_x;
-                }
-                mvstep = -remake_x_mvstep(-mvstep);
-            } else {
-                if (mvstep > bg_w.max_x) {
-                    mvstep = bg_w.max_x;
-                }
-                mvstep = remake_x_mvstep(mvstep);
-            }
-        }
+        mvstep = calc_clamped_x_mvstep(mvstep, bg_w.max_x);
 
         ideal_w.iw[0].disp.pos = mvstep;
         Bg_mv_tw(ideal_w.iw[0].cal, 0);
@@ -663,49 +658,51 @@ void Bg_Y_Sitei(u8 on_off, s16 pos) {
     y_sitei_pos = pos;
 }
 
+static int calc_hi_pos(void) {
+    if (y_sitei_flag == 1) {
+        return y_sitei_pos;
+    }
+    if (bg_stop)
+        return 0;
+    if (bg_app_stop)
+        return 0;
+    return plw[0].wu.scr_mv_y > plw[1].wu.scr_mv_y ? plw[0].wu.scr_mv_y : plw[1].wu.scr_mv_y;
+}
+
+static void bg_clamp_and_apply(s16 hi_pos) {
+    s32 pos_w = 0x1C000 * hi_pos;
+
+    bgw_ptr->xy[1].cal = 0;
+    bgw_ptr->wxy[1].cal = 0;
+
+    bgw_ptr->xy[1].cal += pos_w;
+    bgw_ptr->wxy[1].cal += pos_w;
+
+    if (bgw_ptr->xy[1].disp.pos > bgw_ptr->y_limit2) {
+        bgw_ptr->xy[1].disp.pos = bgw_ptr->y_limit2;
+        bgw_ptr->xy[1].disp.low = 0;
+        bgw_ptr->wxy[1].disp.pos = bgw_ptr->y_limit2;
+        bgw_ptr->wxy[1].disp.low = 0;
+        bg_w.scr_stop &= 0x7FFF;
+    }
+}
+
 void bg_base_y_move_check() {
-    s32 pos_w, kake;
     s16 hi_pos;
 
-    if (y_sitei_flag == 1) {
-        hi_pos = y_sitei_pos;
-    } else {
-        if (bg_stop)
-            goto end;
-        if (bg_app_stop)
-            goto end;
-
-        if (plw[0].wu.scr_mv_y > plw[1].wu.scr_mv_y) {
-            hi_pos = plw[0].wu.scr_mv_y;
-        } else {
-            hi_pos = plw[1].wu.scr_mv_y;
-        }
-    }
+    hi_pos = calc_hi_pos();
+    if (hi_pos == 0)
+        return;
 
     hi_pos -= 0x58;
 
-    if (hi_pos <= 0) {
-        bgw_ptr->wxy[1].cal = 0;
-        bgw_ptr->xy[1].cal = 0;
+    if (hi_pos > 0) {
+        bg_clamp_and_apply(hi_pos);
     } else {
-        kake = 0x1C000;
-        pos_w = kake * hi_pos;
-
-        bgw_ptr->xy[1].cal = 0;
         bgw_ptr->wxy[1].cal = 0;
-
-        bgw_ptr->xy[1].cal += pos_w;
-        bgw_ptr->wxy[1].cal += pos_w;
-
-        if (bgw_ptr->xy[1].disp.pos > bgw_ptr->y_limit2) {
-            bgw_ptr->xy[1].disp.pos = bgw_ptr->y_limit2;
-            bgw_ptr->xy[1].disp.low = 0;
-            bgw_ptr->wxy[1].disp.pos = bgw_ptr->y_limit2;
-            bgw_ptr->wxy[1].disp.low = 0;
-            bg_w.scr_stop &= 0x7FFF;
-        }
+        bgw_ptr->xy[1].cal = 0;
     }
-end:
+
     bg_w.bg2_sp_y = bgw_ptr->xy[1].disp.pos - bgw_ptr->pos_y_work;
 }
 
@@ -755,83 +752,63 @@ void bg_y_move_check() {
     bgw_ptr->wxy[1].cal = bgw_ptr->xy[1].cal;
 }
 
-void zoom_ud_check() {
-    s16 work;
-    s16 work2;
-    s16 pos_w;
-
+static bool zoom_ud_early_exit(void) {
     if (bg_app) {
-        return;
+        return true;
     }
 
     if (Bonus_Game_Flag) {
-        return;
+        return true;
     }
 
     if (bg_app_stop && bg_w.bg_f_x == 64) {
-        return;
+        return true;
     }
 
-    work2 = zoom_request_flag & 0xFF;
-    bg_w.frame_deff = 64 - zoom_request_level;
-    work = (~(zoom_req_flag_old) & (zoom_request_flag) & 0xFF);
+    return false;
+}
 
-    if (work && !bg_w.frame_flag) {
-        bg_w.frame_flag = 1;
-        bg_w.old_frame_flag = 1;
-        bg_w.center_y = 224 - scr_req_y;
+static void apply_center_x_bound(void) {
+    s16 pos_w;
 
-        if (bg_w.center_y < 0) {
-            bg_w.center_y = 0;
-        }
-
-        if (scr_req_x < bg_w.bgw[1].l_limit2) {
-            if (bg_w.bgw[1].zuubun != 0) {
-                bg_w.center_x = scr_req_x + 512;
-                pos_w = bg_w.bgw[1].wxy[0].disp.pos + 512;
-            } else {
-                bg_w.center_x = scr_req_x;
-                pos_w = bg_w.bgw[1].wxy[0].disp.pos;
-            }
-
-            pos_w -= bg_w.pos_offset;
-            bg_w.center_x -= pos_w;
-        } else if (bg_w.bgw[1].r_limit2 < scr_req_x) {
-            if (bg_w.bgw[1].zuubun != 0) {
-                bg_w.center_x = scr_req_x + 512;
-                pos_w = bg_w.bgw[1].wxy[0].disp.pos + 512;
-            } else {
-                bg_w.center_x = scr_req_x;
-                pos_w = bg_w.bgw[1].wxy[0].disp.pos;
-            }
-
-            pos_w -= bg_w.pos_offset;
-            bg_w.center_x -= pos_w;
-        } else {
-            bg_w.center_x = 192;
-            bg_w.center_y = 224;
-        }
+    if (bg_w.bgw[1].zuubun != 0) {
+        bg_w.center_x = scr_req_x + 512;
+        pos_w = bg_w.bgw[1].wxy[0].disp.pos + 512;
+    } else {
+        bg_w.center_x = scr_req_x;
+        pos_w = bg_w.bgw[1].wxy[0].disp.pos;
     }
 
-    if (work2) {
-        if (bg_w.bg_f_x > bg_w.frame_deff) {
-            Frame_Up((u16)bg_w.center_x, (u16)bg_w.center_y, 1);
-            bg_w.bg_f_x--;
-            bg_w.bg_f_y--;
-            return;
-        }
+    pos_w -= bg_w.pos_offset;
+    bg_w.center_x -= pos_w;
+}
 
-        if (bg_w.bg_f_x < bg_w.frame_deff) {
-            Frame_Down((u16)bg_w.center_x, (u16)bg_w.center_y, 1);
-            bg_w.bg_f_x++;
-            bg_w.bg_f_y++;
+static void set_zoom_center_position(s16 calc_work) {
+    bg_w.frame_flag = 1;
+    bg_w.old_frame_flag = 1;
+    bg_w.center_y = 224 - scr_req_y;
 
-            if (bg_w.bg_f_x == 64) {
-                bg_w.frame_flag = 0;
-                Zoomf_Init();
-            }
-        }
-    } else if (bg_w.bg_f_x < 64) {
+    if (bg_w.center_y < 0) {
+        bg_w.center_y = 0;
+    }
+
+    if (scr_req_x < bg_w.bgw[1].l_limit2 || bg_w.bgw[1].r_limit2 < scr_req_x) {
+        apply_center_x_bound();
+    } else {
+        bg_w.center_x = 192;
+        bg_w.center_y = 224;
+    }
+}
+
+static bool handle_active_zoom(void) {
+    if (bg_w.bg_f_x > bg_w.frame_deff) {
+        Frame_Up((u16)bg_w.center_x, (u16)bg_w.center_y, 1);
+        bg_w.bg_f_x--;
+        bg_w.bg_f_y--;
+        return true;
+    }
+
+    if (bg_w.bg_f_x < bg_w.frame_deff) {
         Frame_Down((u16)bg_w.center_x, (u16)bg_w.center_y, 1);
         bg_w.bg_f_x++;
         bg_w.bg_f_y++;
@@ -840,6 +817,47 @@ void zoom_ud_check() {
             bg_w.frame_flag = 0;
             Zoomf_Init();
         }
+    }
+
+    return false;
+}
+
+static bool adjust_zoom_frame(s16 calc_work) {
+    if (calc_work) {
+        return handle_active_zoom();
+    }
+
+    if (bg_w.bg_f_x < 64) {
+        Frame_Down((u16)bg_w.center_x, (u16)bg_w.center_y, 1);
+        bg_w.bg_f_x++;
+        bg_w.bg_f_y++;
+
+        if (bg_w.bg_f_x == 64) {
+            bg_w.frame_flag = 0;
+            Zoomf_Init();
+        }
+    }
+
+    return false;
+}
+
+void zoom_ud_check(void) {
+    s16 work;
+    s16 work2;
+
+    if (zoom_ud_early_exit()) {
+        return;
+    }
+
+    work2 = zoom_request_flag & 0xFF;
+    bg_w.frame_deff = 64 - zoom_request_level;
+    work = (~(zoom_req_flag_old) & (zoom_request_flag) & 0xFF);
+
+    if (work && !bg_w.frame_flag) {
+        set_zoom_center_position(work);
+    }
+
+    if (!adjust_zoom_frame(work2)) {
     }
 }
 
@@ -1115,7 +1133,7 @@ void bg_initialize() {
     y_sitei_flag = 0;
     y_sitei_pos = 0;
 
-    if (G_No[0] != 2 || G_No[1] != 2 || G_No[2] != 2) {
+    if (G_No[0] != 2 | G_No[1] != 2 | G_No[2] != 2) {
         Bg_Texture_Load_EX();
     }
 

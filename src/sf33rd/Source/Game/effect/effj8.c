@@ -17,6 +17,146 @@
 #include "sf33rd/Source/Game/stage/bg_sub.h"
 #include "sf33rd/Source/Game/stage/ta_sub.h"
 
+static void dragonfly_stop_action(WORK_Other* ewk, int do_init) {
+    dragonfly_stop_timer(ewk);
+    if (do_init) {
+        set_char_move_init(&ewk->wu, 0, 6);
+    }
+}
+
+typedef enum { RIGHT_CMP_GT, RIGHT_CMP_GE } right_cmp_t;
+
+static bool execute_left_boundary_check(WORK_Other* ewk, bool do_init) {
+    add_x_sub(&ewk->wu);
+    add_y_sub(&ewk->wu);
+
+    if (ewk->wu.xyz[0].disp.pos <= bg_w.bgw[1].l_limit2 - bg_w.pos_offset - 24) {
+        dragonfly_stop_action(ewk, do_init ? 1 : 0);
+        return true;
+    }
+
+    return false;
+}
+
+static bool execute_right_boundary_check(WORK_Other* ewk, right_cmp_t cmp, bool do_init) {
+    add_x_sub(&ewk->wu);
+    add_y_sub(&ewk->wu);
+
+    if (ewk->wu.xyz[0].disp.pos > bg_w.bgw[1].r_limit2 + bg_w.pos_offset + 24) {
+        dragonfly_stop_action(ewk, do_init ? 1 : 0);
+        return true;
+    }
+
+    if (cmp != RIGHT_CMP_GT &&
+        ewk->wu.xyz[0].disp.pos >= bg_w.bgw[1].r_limit2 + bg_w.pos_offset + 24) {
+        dragonfly_stop_action(ewk, do_init ? 1 : 0);
+        return true;
+    }
+
+    return false;
+}
+
+/* Unified dispatcher for dragonfly move_2 and move_3 helpers. */
+typedef enum {
+    DRAGONFLY_MOVE_L2,
+    DRAGONFLY_MOVE_L3,
+    DRAGONFLY_MOVE_R2,
+    DRAGONFLY_MOVE_R3,
+} dragonfly_move_kind_t;
+
+static s16 helper_dragonfly_move(WORK_Other* ewk, dragonfly_move_kind_t kind) {
+    switch (kind) {
+        case DRAGONFLY_MOVE_L2:
+            char_move(&ewk->wu);
+            if (execute_left_boundary_check(ewk, false)) {
+                return 99;
+            }
+            if (ewk->wu.mvxy.a[0].sp < -0x2FFFF) {
+                return 1;
+            }
+            break;
+        case DRAGONFLY_MOVE_L3:
+            if (execute_left_boundary_check(ewk, true)) {
+                return 99;
+            }
+            if (ewk->wu.mvxy.a[0].sp >= 0) {
+                dragonfly_stop_action(ewk, 1);
+                return 1;
+            }
+            break;
+        case DRAGONFLY_MOVE_R2:
+            char_move(&ewk->wu);
+            if (execute_right_boundary_check(ewk, RIGHT_CMP_GT, false)) {
+                return 99;
+            }
+            if (ewk->wu.mvxy.a[0].sp < 0x30001) {
+                return 1;
+            }
+            break;
+        case DRAGONFLY_MOVE_R3:
+            if (execute_right_boundary_check(ewk, RIGHT_CMP_GE, true)) {
+                return 99;
+            }
+            if (ewk->wu.mvxy.a[0].sp <= 0) {
+                dragonfly_stop_action(ewk, 1);
+                return 1;
+            }
+            break;
+    }
+    return 0;
+}
+
+static void helper_set_case0_state(WORK_Other* ewk, s16 rl_val) {
+    ewk->wu.routine_no[2]++;
+    ewk->wu.rl_flag = rl_val;
+    dragonfly_stop_timer(ewk);
+}
+
+static void helper_default_case_body(WORK_Other* ewk) {
+    ewk->wu.dir_timer--;
+
+    if (ewk->wu.dir_timer <= 0) {
+        dragonfly_move_next(ewk);
+        set_char_move_init(&ewk->wu, 0, 4);
+    }
+}
+
+typedef struct {
+    s16 routine_inc;
+    s16 dir_timer;
+    s32 a0_sp;
+    s32 d0_sp;
+    s32 a1_sp;
+    s32 d1_sp;
+    s32 pos_x;
+    s16 pos_y;
+} case_state_params_t;
+
+static void apply_case1_state(WORK_Other* ewk, const case_state_params_t* p) {
+    ewk->wu.routine_no[2] += p->routine_inc;
+    ewk->wu.dir_timer = p->dir_timer;
+    ewk->wu.mvxy.a[0].sp = p->a0_sp;
+    ewk->wu.mvxy.d[0].sp = p->d0_sp;
+    ewk->wu.mvxy.a[1].sp = p->a1_sp;
+    ewk->wu.mvxy.d[1].sp = p->d1_sp;
+}
+
+static void apply_case2_pos(WORK_Other* ewk, const case_state_params_t* p) {
+    ewk->wu.xyz[0].disp.pos = p->pos_x;
+    ewk->wu.xyz[0].disp.low = 0;
+    ewk->wu.xyz[1].disp.pos = p->pos_y;
+    ewk->wu.xyz[1].disp.low = 0;
+}
+
+static bool dir_timer_expired(WORK_Other* ewk) {
+    ewk->wu.dir_timer--;
+    return ewk->wu.dir_timer <= 0;
+}
+
+static bool is_in_dragonfly_movement(void) {
+    return !EXE_flag && !Game_pause && !EXE_obroll;
+}
+
 void effect_J8_move(WORK_Other* ewk) {
     if (obr_no_disp_check()) {
         return;
@@ -36,7 +176,7 @@ void effect_J8_move(WORK_Other* ewk) {
             break;
         }
 
-        if (!EXE_flag && !Game_pause && !EXE_obroll) {
+        if (is_in_dragonfly_movement()) {
             dragonfly_move(ewk);
         }
 
@@ -74,39 +214,11 @@ void dragonfly_l_move_1(WORK_Other* ewk) {
 }
 
 s16 dragonfly_l_move_2(WORK_Other* ewk) {
-    char_move(&ewk->wu);
-    add_x_sub(&ewk->wu);
-    add_y_sub(&ewk->wu);
-
-    if (ewk->wu.xyz[0].disp.pos <= bg_w.bgw[1].l_limit2 - bg_w.pos_offset - 24) {
-        dragonfly_stop_timer(ewk);
-        return 99;
-    }
-
-    if (ewk->wu.mvxy.a[0].sp < -0x2FFFF) {
-        return 1;
-    }
-
-    return 0;
+    return helper_dragonfly_move(ewk, DRAGONFLY_MOVE_L2);
 }
 
 s16 dragonfly_l_move_3(WORK_Other* ewk) {
-    add_x_sub(&ewk->wu);
-    add_y_sub(&ewk->wu);
-
-    if (ewk->wu.xyz[0].disp.pos <= bg_w.bgw[1].l_limit2 - bg_w.pos_offset - 24) {
-        dragonfly_stop_timer(ewk);
-        set_char_move_init(&ewk->wu, 0, 6);
-        return 99;
-    }
-
-    if (ewk->wu.mvxy.a[0].sp >= 0) {
-        dragonfly_stop_timer(ewk);
-        set_char_move_init(&ewk->wu, 0, 6);
-        return 1;
-    }
-
-    return 0;
+    return helper_dragonfly_move(ewk, DRAGONFLY_MOVE_L3);
 }
 
 s16 dragonfly_l_move_4(WORK_Other* ewk) {
@@ -152,13 +264,7 @@ void dragonfly_l_move(WORK_Other* ewk) {
         break;
 
     default:
-        ewk->wu.dir_timer--;
-
-        if (ewk->wu.dir_timer <= 0) {
-            dragonfly_move_next(ewk);
-            set_char_move_init(&ewk->wu, 0, 4);
-        }
-
+        helper_default_case_body(ewk);
         break;
     }
 }
@@ -180,39 +286,11 @@ void dragonfly_r_move_1(WORK_Other* ewk) {
 }
 
 s16 dragonfly_r_move_2(WORK_Other* ewk) {
-    char_move(&ewk->wu);
-    add_x_sub(&ewk->wu);
-    add_y_sub(&ewk->wu);
-
-    if (ewk->wu.xyz[0].disp.pos > bg_w.bgw[1].r_limit2 + bg_w.pos_offset + 24) {
-        dragonfly_stop_timer(ewk);
-        return 99;
-    }
-
-    if (ewk->wu.mvxy.a[0].sp < 0x30001) {
-        return 1;
-    }
-
-    return 0;
+    return helper_dragonfly_move(ewk, DRAGONFLY_MOVE_R2);
 }
 
 s16 dragonfly_r_move_3(WORK_Other* ewk) {
-    add_x_sub(&ewk->wu);
-    add_y_sub(&ewk->wu);
-
-    if (ewk->wu.xyz[0].disp.pos >= bg_w.bgw[1].r_limit2 + bg_w.pos_offset + 24) {
-        dragonfly_stop_timer(ewk);
-        set_char_move_init(&ewk->wu, 0, 6);
-        return 99;
-    }
-
-    if (ewk->wu.mvxy.a[0].sp <= 0) {
-        dragonfly_stop_timer(ewk);
-        set_char_move_init(&ewk->wu, 0, 6);
-        return 1;
-    }
-
-    return 0;
+    return helper_dragonfly_move(ewk, DRAGONFLY_MOVE_R3);
 }
 
 s16 dragonfly_r_move_4(WORK_Other* ewk) {
@@ -257,13 +335,7 @@ void dragonfly_r_move(WORK_Other* ewk) {
         break;
 
     default:
-        ewk->wu.dir_timer--;
-
-        if (ewk->wu.dir_timer <= 0) {
-            dragonfly_move_next(ewk);
-            set_char_move_init(&ewk->wu, 0, 4);
-        }
-
+        helper_default_case_body(ewk);
         break;
     }
 }
@@ -283,28 +355,16 @@ void dragonfly_move_0000(WORK_Other* ewk) {
         break;
 
     case 1:
-        ewk->wu.dir_timer--;
-
-        if (ewk->wu.dir_timer <= 0) {
-            ewk->wu.routine_no[2]++;
-            ewk->wu.dir_timer = 150;
-            ewk->wu.mvxy.a[0].sp = -0x32C5F;
-            ewk->wu.mvxy.d[0].sp = 0;
-            ewk->wu.mvxy.a[1].sp = -0x1B4E;
-            ewk->wu.mvxy.d[1].sp = 0;
+        if (dir_timer_expired(ewk)) {
+            apply_case1_state(ewk, &(case_state_params_t){ .routine_inc = 1, .dir_timer = 150, .a0_sp = -0x32C5F, .d0_sp = 0, .a1_sp = -0x1B4E, .d1_sp = 0 });
         }
 
         break;
 
     case 2:
-        ewk->wu.dir_timer--;
-
-        if (ewk->wu.dir_timer <= 0) {
+        if (dir_timer_expired(ewk)) {
             dragonfly_move_next(ewk);
-            ewk->wu.xyz[0].disp.pos = 512;
-            ewk->wu.xyz[0].disp.low = 0;
-            ewk->wu.xyz[1].disp.pos = 91;
-            ewk->wu.xyz[1].disp.low = 0;
+            apply_case2_pos(ewk, &(case_state_params_t){ .pos_x = 512, .pos_y = 91 });
             break;
         }
 
@@ -318,57 +378,63 @@ const s16 effj8_timer_tbl[8] = { 60, 120, 180, 90, 150, 30, 220, 160 };
 
 const s16 effj8_y_tbl[8] = { 128, 80, 96, 160, 176, 112, 144, 168 };
 
+static void dragonfly_case_5_body(WORK_Other* ewk) {
+    char_move(&ewk->wu);
+    if (dragonfly_l_move_4(ewk)) {
+        ewk->wu.routine_no[2] = 2;
+    }
+}
+
+static void helper_case_0(WORK_Other* ewk) {
+    char_move(&ewk->wu);
+    ewk->wu.routine_no[2]++;
+    ewk->wu.rl_flag = 1;
+    dragonfly_stop_timer(ewk);
+}
+
+static void helper_case_1_body(WORK_Other* ewk) {
+    char_move(&ewk->wu);
+    if (dir_timer_expired(ewk)) {
+        ewk->wu.routine_no[2]++;
+    }
+}
+
+static void helper_case_2_body(WORK_Other* ewk) {
+    ewk->wu.routine_no[2]++;
+    dragonfly_l_move_1(ewk);
+}
+
+static void helper_case_3_body(WORK_Other* ewk) {
+    ewk->wu.routine_no[2] += dragonfly_l_move_2(ewk);
+}
+
+static void helper_case_4_body(WORK_Other* ewk) {
+    ewk->wu.routine_no[2] += dragonfly_l_move_3(ewk);
+}
+
 void dragonfly_move_0001(WORK_Other* ewk) {
     switch (ewk->wu.routine_no[2]) {
     case 0:
-        char_move(&ewk->wu);
-        ewk->wu.routine_no[2]++;
-        ewk->wu.rl_flag = 1;
-        dragonfly_stop_timer(ewk);
+        helper_case_0(ewk);
         break;
-
     case 1:
-        char_move(&ewk->wu);
-        ewk->wu.dir_timer--;
-
-        if (ewk->wu.dir_timer <= 0) {
-            ewk->wu.routine_no[2]++;
-            break;
-        }
-
+        helper_case_1_body(ewk);
         break;
-
     case 2:
-        ewk->wu.routine_no[2]++;
-        dragonfly_l_move_1(ewk);
-        /* fallthrough */
-
+        helper_case_2_body(ewk);
+        helper_case_3_body(ewk);
+        break;
     case 3:
-        ewk->wu.routine_no[2] += dragonfly_l_move_2(ewk);
+        helper_case_3_body(ewk);
         break;
-
     case 4:
-        ewk->wu.routine_no[2] += dragonfly_l_move_3(ewk);
+        helper_case_4_body(ewk);
         break;
-
     case 5:
-        char_move(&ewk->wu);
-
-        if (dragonfly_l_move_4(ewk)) {
-            ewk->wu.routine_no[2] = 2;
-            break;
-        }
-
+        dragonfly_case_5_body(ewk);
         break;
-
     default:
-        ewk->wu.dir_timer--;
-
-        if (ewk->wu.dir_timer <= 0) {
-            dragonfly_move_next(ewk);
-            set_char_move_init(&ewk->wu, 0, 4);
-        }
-
+        helper_default_case_body(ewk);
         break;
     }
 }
@@ -378,34 +444,20 @@ void dragonfly_move_0004(WORK_Other* ewk) {
 
     switch (ewk->wu.routine_no[2]) {
     case 0:
-        ewk->wu.routine_no[2]++;
-        ewk->wu.rl_flag = 0;
-        dragonfly_stop_timer(ewk);
+        helper_set_case0_state(ewk, 0);
         break;
 
     case 1:
-        ewk->wu.dir_timer--;
-
-        if (ewk->wu.dir_timer <= 0) {
-            ewk->wu.routine_no[2]++;
-            ewk->wu.dir_timer = 180;
-            ewk->wu.mvxy.a[0].sp = 0x364FA;
-            ewk->wu.mvxy.d[0].sp = 0;
-            ewk->wu.mvxy.a[1].sp = -0x27D2;
-            ewk->wu.mvxy.d[1].sp = 0;
+        if (dir_timer_expired(ewk)) {
+            apply_case1_state(ewk, &(case_state_params_t){ .routine_inc = 1, .dir_timer = 180, .a0_sp = 0x364FA, .d0_sp = 0, .a1_sp = -0x27D2, .d1_sp = 0 });
         }
 
         break;
 
     case 2:
-        ewk->wu.dir_timer--;
-
-        if (ewk->wu.dir_timer <= 0) {
+        if (dir_timer_expired(ewk)) {
             dragonfly_move_next(ewk);
-            ewk->wu.xyz[0].disp.pos = 627;
-            ewk->wu.xyz[0].disp.low = 0;
-            ewk->wu.xyz[1].disp.pos = 92;
-            ewk->wu.xyz[1].disp.low = 0;
+            apply_case2_pos(ewk, &(case_state_params_t){ .pos_x = 627, .pos_y = 92 });
             break;
         }
 
@@ -415,22 +467,30 @@ void dragonfly_move_0004(WORK_Other* ewk) {
     }
 }
 
+static void handle_case1_direction(WORK_Other* ewk) {
+    if (dir_timer_expired(ewk)) {
+        ewk->wu.routine_no[2]++;
+    }
+}
+
+static void handle_case5_attack(WORK_Other* ewk) {
+    char_move(&ewk->wu);
+
+    if (dragonfly_r_move_4(ewk)) {
+        ewk->wu.routine_no[2] = 2;
+    }
+}
+
 void dragonfly_move_0005(WORK_Other* ewk) {
     char_move(&ewk->wu);
 
     switch (ewk->wu.routine_no[2]) {
     case 0:
-        ewk->wu.routine_no[2]++;
-        ewk->wu.rl_flag = 0;
-        dragonfly_stop_timer(ewk);
+        helper_set_case0_state(ewk, 0);
         break;
 
     case 1:
-        ewk->wu.dir_timer--;
-        if (ewk->wu.dir_timer <= 0) {
-            ewk->wu.routine_no[2]++;
-            break;
-        }
+        handle_case1_direction(ewk);
         break;
 
     case 2:
@@ -447,23 +507,11 @@ void dragonfly_move_0005(WORK_Other* ewk) {
         break;
 
     case 5:
-        char_move(&ewk->wu);
-
-        if (dragonfly_r_move_4(ewk)) {
-            ewk->wu.routine_no[2] = 2;
-            break;
-        }
-
+        handle_case5_attack(ewk);
         break;
 
     default:
-        ewk->wu.dir_timer--;
-
-        if (ewk->wu.dir_timer <= 0) {
-            dragonfly_move_next(ewk);
-            set_char_move_init(&ewk->wu, 0, 4);
-        }
-
+        helper_default_case_body(ewk);
         break;
     }
 }

@@ -35,290 +35,100 @@ u8 Extra_Counter[2];
 
 const s32 Pos_Z_Data_79[3] = { 0, 5, 10 };
 
+static void case5_sub0(WORK_Other* ewk);
+static void apply_hit_quake_1(WORK_Other* ewk);
+static void apply_hit_quake_2(WORK_Other* ewk);
+static bool bounce_y_set(WORK_Other* ewk);
+static void move_move_case_0(WORK_Other* ewk);
+static int move_move_case_1(WORK_Other* ewk, s16 arrived[]);
+static void move_move_case_2(WORK_Other* ewk);
+static void move_move_case_3(WORK_Other* ewk);
+static void move_79_case_0(WORK_Other* ewk);
+static void move_79_case_1(WORK_Other* ewk, s16 arrived[]);
+static void move_79_case_2(WORK_Other* ewk);
+static void move_79_case_3(WORK_Other* ewk);
+static bool eff79_move_case_6(WORK_Other* ewk, s16 arrived[]);
+static void eff79_move_case_7(WORK_Other* ewk, s16 arrived[]);
+static void eff79_move_case_3(WORK_Other* ewk, s16 arrived[]);
+static void eff79_move_case_5(WORK_Other* ewk);
+static bool eff79_move_case_0(WORK_Other* ewk);
+static void eff79_move_case_1(WORK_Other* ewk);
+static void eff79_move_case_2(WORK_Other* ewk);
+static void eff79_move_case_4(WORK_Other* ewk);
+static bool eff79_move_case_9(WORK_Other* ewk);
+static bool eff79_move_case_10(WORK_Other* ewk);
+static bool eff79_move_default(WORK_Other* ewk);
+static bool select_end_sub_79_hit_quake_0(WORK_Other* ewk);
+static bool select_end_sub_79_extra_counter(WORK_Other* ewk);
+
+typedef struct {
+    int ax;
+    s16 target;
+    s16 cut;
+    bool do_check;
+} MoveAxisSubCtx;
+
 void effect_79_move(WORK_Other* ewk) {
     s16 xx;
     s16 arrived[2];
 
     switch (ewk->wu.routine_no[0]) {
     case 0:
-        if (--ewk->wu.dir_timer) {
+        if (eff79_move_case_0(ewk)) {
             return;
         }
-
-        ewk->wu.disp_flag = 1;
-        ewk->wu.routine_no[0]++;
-        set_char_move_init(&ewk->wu, 0, ewk->wu.char_index);
         break;
 
     case 1:
-        char_move(&ewk->wu);
-
-        if (ewk->wu.cg_type == 1) {
-            OK_Appear79[ewk->master_id] = 1;
-            ewk->wu.routine_no[0]++;
-            ewk->wu.dir_timer = 1;
-        }
-
+        eff79_move_case_1(ewk);
         break;
 
     case 2:
-        if (--ewk->wu.dir_timer == 0) {
-            ewk->wu.routine_no[0] = 5;
-            Move_Super_Arts[ewk->master_id]--;
-            Select_Arts[ewk->master_id]--;
-            effect_80_init(ewk, ewk->master_id, ewk->master_player, ewk->wu.my_family - 1);
-        }
-
+        eff79_move_case_2(ewk);
         break;
 
     case 3:
-        switch (ewk->wu.routine_no[1]) {
-        case 0:
-            if (OK_Appear79[ewk->master_id]) {
-                ewk->wu.routine_no[1]++;
-                ewk->wu.routine_no[5] = 0;
-                ewk->wu.routine_no[6] = 1;
-                ewk->wu.disp_flag = 1;
-                set_char_move_init2(&ewk->wu, 0, ewk->wu.char_index, ewk->wu.dir_step + 1, 0);
-            }
-
-            break;
-
-        case 1:
-            arrived[0] = EFF79_Move_X(ewk);
-            arrived[1] = EFF79_Move_Y(ewk);
-
-            if (arrived[0] == 0 || arrived[1] == 0) {
-                break;
-            }
-
-            ewk->wu.routine_no[0]++;
-            ewk->wu.routine_no[1] = 0;
-            ewk->wu.routine_no[5] = 0;
-            ewk->wu.routine_no[6] = 0;
-            ewk->wu.dir_timer = 1;
-            break;
-        }
-
+        eff79_move_case_3(ewk, arrived);
         break;
 
     case 4:
-        if (--ewk->wu.dir_timer == 0) {
-            ewk->wu.routine_no[0]++;
-            Move_Super_Arts[ewk->master_id]--;
-            Select_Arts[ewk->master_id]--;
-            effect_80_init(ewk, ewk->master_id, ewk->master_player, ewk->wu.my_family - 1);
-        }
-
+        eff79_move_case_4(ewk);
         break;
 
     case 5:
-        switch (ewk->wu.routine_no[1]) {
-        case 0:
-            Plate_Disposal_No[ewk->master_id][ewk->master_player] = 0;
-
-            if (Check_Play_Status_79(ewk)) {
-                break;
-            }
-
-            switch (Moving_Plate[ewk->master_id]) {
-            case 1:
-                switch (ewk->wu.hit_quake) {
-                case 0:
-                    ewk->wu.dmcal_m = 1;
-                    ewk->wu.dm_vital = 3;
-                    Setup_Move_79(ewk, 2, 0x60000, -0x20000, 0);
-                    break;
-
-                case 1:
-                    ewk->wu.dmcal_m = 2;
-                    ewk->wu.dm_vital = 1;
-                    Setup_Move_79(ewk, 2, 0x60000, -0x20000, 0);
-                    break;
-
-                default:
-                    ewk->wu.dmcal_m = 0;
-                    ewk->wu.dm_vital = 2;
-                    Setup_Move_79(ewk, 2, 0x20000, -0x80000, 2);
-                    break;
-                }
-
-                break;
-
-            case 2:
-                switch (ewk->wu.hit_quake) {
-                case 0:
-                    ewk->wu.dmcal_m = 2;
-                    ewk->wu.dm_vital = 3;
-                    Setup_Move_79(ewk, 2, 0x60000, -0x80000, 1);
-                    break;
-
-                case 1:
-                    ewk->wu.dmcal_m = 0;
-                    ewk->wu.dm_vital = 1;
-                    Setup_Move_79(ewk, 1, -0x60000, 0x20000, 0);
-                    break;
-
-                default:
-                    ewk->wu.dmcal_m = 1;
-                    ewk->wu.dm_vital = 2;
-                    Setup_Move_79(ewk, 1, -0x60000, 0x20000, 0);
-                    break;
-                }
-
-                break;
-
-            default:
-                Select_End_Sub_79(ewk);
-                break;
-            }
-
-            break;
-
-        case 1:
-            Move_79(ewk);
-            break;
-
-        case 2:
-            Move_Move_79(ewk);
-            break;
-        }
-
+        eff79_move_case_5(ewk);
         break;
 
     case 6:
-        switch (ewk->wu.routine_no[1]) {
-        case 0:
-            if (--ewk->wu.dir_timer != 0) {
-                break;
-            }
-
-            ewk->wu.routine_no[1]++;
-            ewk->wu.routine_no[5] = 0;
-            ewk->wu.routine_no[6] = 1;
-            ewk->wu.vital_new = Plate_X[ewk->master_id][0];
-            ewk->wu.direction = Plate_Y[ewk->master_id][0];
-            ewk->wu.mvxy.a[1].sp = 0x20000;
-            ewk->wu.mvxy.d[1].sp = 0x2000;
-
-            if (ewk->wu.xyz[0].disp.pos < ewk->wu.vital_new) {
-                ewk->wu.mvxy.a[0].sp = 0x18000;
-                ewk->wu.mvxy.d[0].sp = 0x6000;
-            } else {
-                ewk->wu.mvxy.a[0].sp = -0x18000;
-                ewk->wu.mvxy.d[0].sp = -0x6000;
-            }
-
-            Check_Speed_79(ewk);
-            break;
-
-        case 1:
-            arrived[0] = EFF79_Move_X(ewk);
-            arrived[1] = EFF79_Move_Y(ewk);
-
-            if (arrived[0] == 0 || arrived[1] == 0) {
-                break;
-            }
-
-            ewk->wu.routine_no[0] = 10;
-            ewk->wu.disp_flag = 0;
-            Extra_Counter[ewk->master_id]--;
+        if (eff79_move_case_6(ewk, arrived)) {
             return;
-
-        default:
-            break;
         }
-
         break;
 
     case 7:
-        switch (ewk->wu.routine_no[1]) {
-        case 0:
-            if (--ewk->wu.dir_timer == 0) {
-                ewk->wu.routine_no[1]++;
-            }
-
-            break;
-
-        case 1:
-            char_move(&ewk->wu);
-
-            if (ewk->wu.cg_type == 2) {
-                ewk->wu.routine_no[1]++;
-                Sel_Arts_Complete[ewk->master_id] |= 0x8000;
-
-                if (ewk->wu.xyz[0].disp.pos ==
-                    bg_w.bgw[ewk->wu.my_family - 1].wxy[0].disp.pos + Plate_Pos_Data_79[1][ewk->master_id][0][0]) {
-                    ewk->wu.routine_no[0] = 8;
-                }
-            }
-
-            break;
-
-        case 2:
-            if (Extra_Counter[ewk->master_id] != 0) {
-                break;
-            }
-
-            ewk->wu.routine_no[1]++;
-            ewk->wu.routine_no[5] = 0;
-            ewk->wu.routine_no[6] = 1;
-
-            if (VS_Index[ewk->master_id] < 9) {
-                xx = 0;
-            } else {
-                xx = 2;
-            }
-
-            ewk->wu.vital_new = Plate_Finish_Data_79[ewk->master_id + xx][0];
-            ewk->wu.direction = Plate_Finish_Data_79[ewk->master_id + xx][1];
-            ewk->wu.mvxy.a[1].sp = -0x8000;
-            ewk->wu.mvxy.d[1].sp = -0xE000;
-
-            if (ewk->wu.xyz[0].disp.pos < ewk->wu.vital_new) {
-                ewk->wu.mvxy.a[0].sp = 0x10000;
-                ewk->wu.mvxy.d[0].sp = 0x30000;
-            } else {
-                ewk->wu.mvxy.a[0].sp = -0x10000;
-                ewk->wu.mvxy.d[0].sp = -0x30000;
-            }
-
-            break;
-
-        case 3:
-            arrived[0] = EFF79_Move_X(ewk);
-            arrived[1] = EFF79_Move_Y(ewk);
-
-            if (arrived[0] != 0 && arrived[1] != 0) {
-                ewk->wu.routine_no[0]++;
-            }
-
-            break;
-        }
-
+        eff79_move_case_7(ewk, arrived);
         break;
 
     case 8:
         break;
 
     case 9:
-        if (!Suicide[0]) {
-            break;
+        if (eff79_move_case_9(ewk)) {
+            return;
         }
-
-        ewk->wu.disp_flag = 0;
-        ewk->wu.routine_no[0] = 10;
-        return;
+        break;
 
     case 10:
-        ewk->wu.disp_flag = 0;
-        ewk->wu.routine_no[0]++;
-        return;
+        if (eff79_move_case_10(ewk)) {
+            return;
+        }
+        break;
 
     default:
-        ewk->wu.disp_flag = 0;
-        push_effect_work(&ewk->wu);
-        return;
+        if (eff79_move_default(ewk)) {
+            return;
+        }
+        break;
     }
 
     ewk->wu.position_x = ewk->wu.xyz[0].disp.pos & 0xFFFF;
@@ -326,6 +136,303 @@ void effect_79_move(WORK_Other* ewk) {
     ewk->wu.position_z = ewk->wu.xyz[2].disp.pos;
     PP_Priority[ewk->master_id][ewk->master_player] = ewk->wu.dmcal_m;
     sort_push_request4(&ewk->wu);
+}
+
+static bool eff79_move_case_0(WORK_Other* ewk) {
+    if (--ewk->wu.dir_timer) {
+        return true;
+    }
+    ewk->wu.disp_flag = 1;
+    ewk->wu.routine_no[0]++;
+    set_char_move_init(&ewk->wu, 0, ewk->wu.char_index);
+    return false;
+}
+
+static void eff79_move_case_1(WORK_Other* ewk) {
+    char_move(&ewk->wu);
+
+    if (ewk->wu.cg_type == 1) {
+        OK_Appear79[ewk->master_id] = 1;
+        ewk->wu.routine_no[0]++;
+        ewk->wu.dir_timer = 1;
+    }
+}
+
+static void eff79_move_case_2(WORK_Other* ewk) {
+    if (--ewk->wu.dir_timer == 0) {
+        ewk->wu.routine_no[0] = 5;
+        Move_Super_Arts[ewk->master_id]--;
+        Select_Arts[ewk->master_id]--;
+        effect_80_init(ewk, ewk->master_id, ewk->master_player, ewk->wu.my_family - 1);
+    }
+}
+
+static void eff79_move_case_4(WORK_Other* ewk) {
+    if (--ewk->wu.dir_timer == 0) {
+        ewk->wu.routine_no[0]++;
+        Move_Super_Arts[ewk->master_id]--;
+        Select_Arts[ewk->master_id]--;
+        effect_80_init(ewk, ewk->master_id, ewk->master_player, ewk->wu.my_family - 1);
+    }
+}
+
+static bool eff79_move_case_9(WORK_Other* ewk) {
+    if (!Suicide[0]) {
+        return false;
+    }
+    ewk->wu.disp_flag = 0;
+    ewk->wu.routine_no[0] = 10;
+    return true;
+}
+
+static bool eff79_move_case_10(WORK_Other* ewk) {
+    ewk->wu.disp_flag = 0;
+    ewk->wu.routine_no[0]++;
+    return true;
+}
+
+static bool eff79_move_default(WORK_Other* ewk) {
+    ewk->wu.disp_flag = 0;
+    push_effect_work(&ewk->wu);
+    return true;
+}
+
+static bool eff79_move_case_6(WORK_Other* ewk, s16 arrived[]) {
+    switch (ewk->wu.routine_no[1]) {
+    case 0:
+        if (--ewk->wu.dir_timer != 0) {
+            break;
+        }
+
+        ewk->wu.routine_no[1]++;
+        ewk->wu.routine_no[5] = 0;
+        ewk->wu.routine_no[6] = 1;
+        ewk->wu.vital_new = Plate_X[ewk->master_id][0];
+        ewk->wu.direction = Plate_Y[ewk->master_id][0];
+        ewk->wu.mvxy.a[1].sp = 0x20000;
+        ewk->wu.mvxy.d[1].sp = 0x2000;
+
+        if (ewk->wu.xyz[0].disp.pos < ewk->wu.vital_new) {
+            ewk->wu.mvxy.a[0].sp = 0x18000;
+            ewk->wu.mvxy.d[0].sp = 0x6000;
+        } else {
+            ewk->wu.mvxy.a[0].sp = -0x18000;
+            ewk->wu.mvxy.d[0].sp = -0x6000;
+        }
+
+        Check_Speed_79(ewk);
+        break;
+
+    case 1:
+        arrived[0] = EFF79_Move_X(ewk);
+        arrived[1] = EFF79_Move_Y(ewk);
+
+        if (arrived[0] == 0 || arrived[1] == 0) {
+            break;
+        }
+
+        ewk->wu.routine_no[0] = 10;
+        ewk->wu.disp_flag = 0;
+        Extra_Counter[ewk->master_id]--;
+        return true;
+
+    default:
+        break;
+    }
+
+    return false;
+}
+
+static void eff79_move_case_7_sub0(WORK_Other* ewk) {
+    if (--ewk->wu.dir_timer == 0) {
+        ewk->wu.routine_no[1]++;
+    }
+}
+
+static void eff79_move_case_7_sub1(WORK_Other* ewk) {
+    char_move(&ewk->wu);
+
+    if (ewk->wu.cg_type == 2) {
+        ewk->wu.routine_no[1]++;
+        Sel_Arts_Complete[ewk->master_id] |= 0x8000;
+
+        if (ewk->wu.xyz[0].disp.pos ==
+            bg_w.bgw[ewk->wu.my_family - 1].wxy[0].disp.pos + Plate_Pos_Data_79[1][ewk->master_id][0][0]) {
+            ewk->wu.routine_no[0] = 8;
+        }
+    }
+}
+
+static void eff79_move_case_7_sub2(WORK_Other* ewk) {
+    s16 xx;
+
+    if (Extra_Counter[ewk->master_id] != 0) {
+        return;
+    }
+
+    ewk->wu.routine_no[1]++;
+    ewk->wu.routine_no[5] = 0;
+    ewk->wu.routine_no[6] = 1;
+
+    if (VS_Index[ewk->master_id] < 9) {
+        xx = 0;
+    } else {
+        xx = 2;
+    }
+
+    ewk->wu.vital_new = Plate_Finish_Data_79[ewk->master_id + xx][0];
+    ewk->wu.direction = Plate_Finish_Data_79[ewk->master_id + xx][1];
+    ewk->wu.mvxy.a[1].sp = -0x8000;
+    ewk->wu.mvxy.d[1].sp = -0xE000;
+
+    if (ewk->wu.xyz[0].disp.pos < ewk->wu.vital_new) {
+        ewk->wu.mvxy.a[0].sp = 0x10000;
+        ewk->wu.mvxy.d[0].sp = 0x30000;
+    } else {
+        ewk->wu.mvxy.a[0].sp = -0x10000;
+        ewk->wu.mvxy.d[0].sp = -0x30000;
+    }
+}
+
+static void eff79_move_case_7_sub3(WORK_Other* ewk, s16 arrived[]) {
+    arrived[0] = EFF79_Move_X(ewk);
+    arrived[1] = EFF79_Move_Y(ewk);
+
+    if (arrived[0] != 0 && arrived[1] != 0) {
+        ewk->wu.routine_no[0]++;
+    }
+}
+
+static void eff79_move_case_7(WORK_Other* ewk, s16 arrived[]) {
+    switch (ewk->wu.routine_no[1]) {
+    case 0:
+        eff79_move_case_7_sub0(ewk);
+        break;
+
+    case 1:
+        eff79_move_case_7_sub1(ewk);
+        break;
+
+    case 2:
+        eff79_move_case_7_sub2(ewk);
+        break;
+
+    case 3:
+        eff79_move_case_7_sub3(ewk, arrived);
+        break;
+    }
+}
+
+static void eff79_move_case_3(WORK_Other* ewk, s16 arrived[]) {
+    switch (ewk->wu.routine_no[1]) {
+    case 0:
+        if (OK_Appear79[ewk->master_id]) {
+            ewk->wu.routine_no[1]++;
+            ewk->wu.routine_no[5] = 0;
+            ewk->wu.routine_no[6] = 1;
+            ewk->wu.disp_flag = 1;
+            set_char_move_init2(&ewk->wu, 0, ewk->wu.char_index, ewk->wu.dir_step + 1, 0);
+        }
+
+        break;
+
+    case 1:
+        arrived[0] = EFF79_Move_X(ewk);
+        arrived[1] = EFF79_Move_Y(ewk);
+
+        if (arrived[0] == 0 || arrived[1] == 0) {
+            break;
+        }
+
+        ewk->wu.routine_no[0]++;
+        ewk->wu.routine_no[1] = 0;
+        ewk->wu.routine_no[5] = 0;
+        ewk->wu.routine_no[6] = 0;
+        ewk->wu.dir_timer = 1;
+        break;
+    }
+}
+
+static void eff79_move_case_5(WORK_Other* ewk) {
+    switch (ewk->wu.routine_no[1]) {
+    case 0:
+        case5_sub0(ewk);
+        break;
+
+    case 1:
+        Move_79(ewk);
+        break;
+
+    case 2:
+        Move_Move_79(ewk);
+        break;
+    }
+}
+
+static void case5_sub0(WORK_Other* ewk) {
+    Plate_Disposal_No[ewk->master_id][ewk->master_player] = 0;
+
+    if (Check_Play_Status_79(ewk)) {
+        return;
+    }
+
+    switch (Moving_Plate[ewk->master_id]) {
+    case 1:
+        apply_hit_quake_1(ewk);
+        break;
+
+    case 2:
+        apply_hit_quake_2(ewk);
+        break;
+
+    default:
+        Select_End_Sub_79(ewk);
+        break;
+    }
+}
+
+static void apply_hit_quake_1(WORK_Other* ewk) {
+    switch (ewk->wu.hit_quake) {
+    case 0:
+        ewk->wu.dmcal_m = 1;
+        ewk->wu.dm_vital = 3;
+        Setup_Move_79(ewk, 2, 0x60000, -0x20000, 0);
+        break;
+
+    case 1:
+        ewk->wu.dmcal_m = 2;
+        ewk->wu.dm_vital = 1;
+        Setup_Move_79(ewk, 2, 0x60000, -0x20000, 0);
+        break;
+
+    default:
+        ewk->wu.dmcal_m = 0;
+        ewk->wu.dm_vital = 2;
+        Setup_Move_79(ewk, 2, 0x20000, -0x80000, 2);
+        break;
+    }
+}
+
+static void apply_hit_quake_2(WORK_Other* ewk) {
+    switch (ewk->wu.hit_quake) {
+    case 0:
+        ewk->wu.dmcal_m = 2;
+        ewk->wu.dm_vital = 3;
+        Setup_Move_79(ewk, 2, 0x60000, -0x80000, 1);
+        break;
+
+    case 1:
+        ewk->wu.dmcal_m = 0;
+        ewk->wu.dm_vital = 1;
+        Setup_Move_79(ewk, 1, -0x60000, 0x20000, 0);
+        break;
+
+    default:
+        ewk->wu.dmcal_m = 1;
+        ewk->wu.dm_vital = 2;
+        Setup_Move_79(ewk, 1, -0x60000, 0x20000, 0);
+        break;
+    }
 }
 
 s32 Check_Play_Status_79(WORK_Other* ewk) {
@@ -361,22 +468,71 @@ s32 Check_Play_Status_79(WORK_Other* ewk) {
     return 0;
 }
 
+static void move_move_case_0(WORK_Other* ewk) {
+    if (--ewk->wu.dir_timer == 0) {
+        ewk->wu.routine_no[2]++;
+    }
+}
+
+static int move_move_case_1(WORK_Other* ewk, s16 arrived[]) {
+    arrived[0] = EFF79_Move_X(ewk);
+    arrived[1] = EFF79_Move_Y(ewk);
+
+    return arrived[0] != 0 && arrived[1] != 0;
+}
+
+static void move_move_case_2(WORK_Other* ewk) {
+    if (OK_Moving_SA_Plate[ewk->master_id] == 0) {
+        ewk->wu.routine_no[2]++;
+    }
+}
+
+static void move_move_case_3(WORK_Other* ewk) {
+    ewk->wu.routine_no[1] = 0;
+    ewk->wu.routine_no[2] = 0;
+    Moving_Plate[ewk->master_id] = 0;
+}
+
+static void move_79_case_0(WORK_Other* ewk) {
+    if (--ewk->wu.dir_timer == 0) {
+        ewk->wu.routine_no[2]++;
+    }
+}
+
+static void move_79_case_1(WORK_Other* ewk, s16 arrived[]) {
+    arrived[0] = EFF79_Move_X(ewk);
+    arrived[1] = EFF79_Move_Y(ewk);
+
+    if (arrived[0] != 0 && arrived[1] != 0) {
+        ewk->wu.routine_no[2]++;
+        ewk->wu.hit_quake = ewk->wu.dmcal_m;
+        Moving_Plate_Counter[ewk->master_id]--;
+        ewk->wu.xyz[2].disp.pos = Pos_Z_Data_79[ewk->wu.hit_quake] + 35;
+    }
+}
+
+static void move_79_case_2(WORK_Other* ewk) {
+    if (Moving_Plate_Counter[ewk->master_id] == 0) {
+        ewk->wu.routine_no[2]++;
+    }
+}
+
+static void move_79_case_3(WORK_Other* ewk) {
+    ewk->wu.routine_no[1] = 0;
+    ewk->wu.routine_no[2] = 0;
+    Moving_Plate[ewk->master_id] = 0;
+}
+
 void Move_Move_79(WORK_Other* ewk) {
     s16 arrived[2];
 
     switch (ewk->wu.routine_no[2]) {
     case 0:
-        if (--ewk->wu.dir_timer == 0) {
-            ewk->wu.routine_no[2]++;
-        }
-
+        move_move_case_0(ewk);
         break;
 
     case 1:
-        arrived[0] = EFF79_Move_X(ewk);
-        arrived[1] = EFF79_Move_Y(ewk);
-
-        if (arrived[0] != 0 && arrived[1] != 0) {
+        if (move_move_case_1(ewk, arrived)) {
             ewk->wu.routine_no[2]++;
             OK_Moving_SA_Plate[ewk->master_id]--;
         }
@@ -384,16 +540,11 @@ void Move_Move_79(WORK_Other* ewk) {
         break;
 
     case 2:
-        if (OK_Moving_SA_Plate[ewk->master_id] == 0) {
-            ewk->wu.routine_no[2]++;
-        }
-
+        move_move_case_2(ewk);
         break;
 
     case 3:
-        ewk->wu.routine_no[1] = 0;
-        ewk->wu.routine_no[2] = 0;
-        Moving_Plate[ewk->master_id] = 0;
+        move_move_case_3(ewk);
         break;
     }
 
@@ -442,36 +593,19 @@ void Move_79(WORK_Other* ewk) {
 
     switch (ewk->wu.routine_no[2]) {
     case 0:
-        if (--ewk->wu.dir_timer == 0) {
-            ewk->wu.routine_no[2]++;
-        }
-
+        move_79_case_0(ewk);
         break;
 
     case 1:
-        arrived[0] = EFF79_Move_X(ewk);
-        arrived[1] = EFF79_Move_Y(ewk);
-
-        if (arrived[0] != 0 && arrived[1] != 0) {
-            ewk->wu.routine_no[2]++;
-            ewk->wu.hit_quake = ewk->wu.dmcal_m;
-            Moving_Plate_Counter[ewk->master_id]--;
-            ewk->wu.xyz[2].disp.pos = Pos_Z_Data_79[ewk->wu.hit_quake] + 35;
-        }
-
+        move_79_case_1(ewk, arrived);
         break;
 
     case 2:
-        if (Moving_Plate_Counter[ewk->master_id] == 0) {
-            ewk->wu.routine_no[2]++;
-        }
-
+        move_79_case_2(ewk);
         break;
 
     case 3:
-        ewk->wu.routine_no[1] = 0;
-        ewk->wu.routine_no[2] = 0;
-        Moving_Plate[ewk->master_id] = 0;
+        move_79_case_3(ewk);
         break;
     }
 }
@@ -530,40 +664,9 @@ s32 EFF79_Move_Y(WORK_Other* ewk) {
         ewk->wu.xyz[1].cal += ewk->wu.mvxy.a[1].sp;
         ewk->wu.mvxy.a[1].sp += ewk->wu.mvxy.d[1].sp;
 
-        if (0 > ewk->wu.mvxy.a[1].sp) {
-            if (ewk->wu.vital_old >= ewk->wu.xyz[1].disp.pos) {
-                OK_Priority[ewk->master_id] = 1;
-                ewk->wu.routine_no[5] = 2;
-                ewk->wu.routine_no[6]++;
-                ewk->wu.routine_no[7] = 99;
-                ewk->wu.mvxy.a[1].sp = -ewk->wu.mvxy.a[1].sp;
-                ewk->wu.mvxy.d[1].sp = -ewk->wu.mvxy.d[1].sp;
-
-                if (ewk->wu.dmcal_m == 0) {
-                    ewk->wu.mvxy.a[0].sp = -0x60000;
-                    ewk->wu.mvxy.d[0].sp = -ewk->wu.mvxy.d[0].sp;
-                }
-
-                ewk->wu.xyz[2].disp.pos = Pos_Z_Data_79[ewk->wu.dmcal_m] + 35;
-                Setup_Command_Name(ewk);
-            }
-        } else if (ewk->wu.vital_old <= ewk->wu.xyz[1].disp.pos) {
-            OK_Priority[ewk->master_id] = 1;
-            ewk->wu.routine_no[5] = 2;
-            ewk->wu.routine_no[6]++;
-            ewk->wu.routine_no[7] = 99;
-            ewk->wu.mvxy.a[1].sp = -ewk->wu.mvxy.a[1].sp;
-            ewk->wu.mvxy.d[1].sp = -ewk->wu.mvxy.d[1].sp;
-
-            if (ewk->wu.dmcal_m == 0) {
-                ewk->wu.mvxy.a[0].sp = -ewk->wu.mvxy.a[0].sp;
-                ewk->wu.mvxy.d[0].sp = -ewk->wu.mvxy.d[0].sp;
-            }
-
-            ewk->wu.xyz[2].disp.pos = Pos_Z_Data_79[ewk->wu.dmcal_m] + 35;
-            Setup_Command_Name(ewk);
+        if (!bounce_y_set(ewk)) {
+            break;
         }
-
         break;
 
     case 1:
@@ -579,6 +682,57 @@ s32 EFF79_Move_Y(WORK_Other* ewk) {
     }
 
     return 0;
+}
+
+static void set_bounce_negative_velocity(WORK_Other* ewk);
+static void set_bounce_positive_velocity(WORK_Other* ewk);
+
+static bool bounce_y_set(WORK_Other* ewk) {
+    if (0 > ewk->wu.mvxy.a[1].sp) {
+        set_bounce_negative_velocity(ewk);
+        return true;
+    } else if (ewk->wu.vital_old <= ewk->wu.xyz[1].disp.pos) {
+        set_bounce_positive_velocity(ewk);
+        return true;
+    }
+
+    return false;
+}
+
+static void set_bounce_negative_velocity(WORK_Other* ewk) {
+    if (ewk->wu.vital_old >= ewk->wu.xyz[1].disp.pos) {
+        OK_Priority[ewk->master_id] = 1;
+        ewk->wu.routine_no[5] = 2;
+        ewk->wu.routine_no[6]++;
+        ewk->wu.routine_no[7] = 99;
+        ewk->wu.mvxy.a[1].sp = -ewk->wu.mvxy.a[1].sp;
+        ewk->wu.mvxy.d[1].sp = -ewk->wu.mvxy.d[1].sp;
+
+        if (ewk->wu.dmcal_m == 0) {
+            ewk->wu.mvxy.a[0].sp = -0x60000;
+            ewk->wu.mvxy.d[0].sp = -ewk->wu.mvxy.d[0].sp;
+        }
+
+        ewk->wu.xyz[2].disp.pos = Pos_Z_Data_79[ewk->wu.dmcal_m] + 35;
+        Setup_Command_Name(ewk);
+    }
+}
+
+static void set_bounce_positive_velocity(WORK_Other* ewk) {
+    OK_Priority[ewk->master_id] = 1;
+    ewk->wu.routine_no[5] = 2;
+    ewk->wu.routine_no[6]++;
+    ewk->wu.routine_no[7] = 99;
+    ewk->wu.mvxy.a[1].sp = -ewk->wu.mvxy.a[1].sp;
+    ewk->wu.mvxy.d[1].sp = -ewk->wu.mvxy.d[1].sp;
+
+    if (ewk->wu.dmcal_m == 0) {
+        ewk->wu.mvxy.a[0].sp = -ewk->wu.mvxy.a[0].sp;
+        ewk->wu.mvxy.d[0].sp = -ewk->wu.mvxy.d[0].sp;
+    }
+
+    ewk->wu.xyz[2].disp.pos = Pos_Z_Data_79[ewk->wu.dmcal_m] + 35;
+    Setup_Command_Name(ewk);
 }
 
 void Setup_Command_Name(WORK_Other* ewk) {
@@ -615,21 +769,33 @@ s32 Select_End_Sub_79(WORK_Other* ewk) {
     }
 
     if (ewk->wu.hit_quake == 0) {
-        ewk->wu.routine_no[0] = 7;
-        ewk->wu.routine_no[1] = 0;
-        ewk->wu.dir_timer = 5;
-        Extra_Counter[ewk->master_id] = 2;
-        Plate_X[ewk->master_id][0] = ewk->wu.xyz[0].disp.pos;
-        Plate_Y[ewk->master_id][0] = ewk->wu.xyz[1].disp.pos;
-    } else if (Extra_Counter[ewk->master_id]) {
-        ewk->wu.routine_no[0] = 6;
-        ewk->wu.routine_no[1] = 0;
-        ewk->wu.dir_timer = 1;
+        select_end_sub_79_hit_quake_0(ewk);
+    } else if (select_end_sub_79_extra_counter(ewk)) {
     } else {
         return 0;
     }
 
     return 1;
+}
+
+static bool select_end_sub_79_hit_quake_0(WORK_Other* ewk) {
+    ewk->wu.routine_no[0] = 7;
+    ewk->wu.routine_no[1] = 0;
+    ewk->wu.dir_timer = 5;
+    Extra_Counter[ewk->master_id] = 2;
+    Plate_X[ewk->master_id][0] = ewk->wu.xyz[0].disp.pos;
+    Plate_Y[ewk->master_id][0] = ewk->wu.xyz[1].disp.pos;
+    return true;
+}
+
+static bool select_end_sub_79_extra_counter(WORK_Other* ewk) {
+    if (!Extra_Counter[ewk->master_id]) {
+        return false;
+    }
+    ewk->wu.routine_no[0] = 6;
+    ewk->wu.routine_no[1] = 0;
+    ewk->wu.dir_timer = 1;
+    return true;
 }
 
 s32 effect_79_init(s16 pl_id, s16 plate_id, s16 pos_id, s16 time, s16 Target_BG) {
@@ -723,29 +889,33 @@ void Check_Speed_79(WORK_Other* ewk) {
     }
 }
 
-s32 Move_X_Sub(WORK_Other* ewk, s16 Target_X, s16 cut) {
-    ewk->wu.xyz[0].cal += ewk->wu.mvxy.a[0].sp * cut;
-    ewk->wu.mvxy.a[0].sp += ewk->wu.mvxy.d[0].sp;
+static s32 Move_Axis_Sub_Common(WORK_Other* ewk, const MoveAxisSubCtx* ctx) {
+    ewk->wu.xyz[ctx->ax].cal += ewk->wu.mvxy.a[ctx->ax].sp * ctx->cut;
+    ewk->wu.mvxy.a[ctx->ax].sp += ewk->wu.mvxy.d[ctx->ax].sp;
 
-    if (Check_Depth_to_Before(ewk)) {
+    if (ctx->do_check && Check_Depth_to_Before(ewk)) {
         return 0;
     }
 
-    if (0 > ewk->wu.mvxy.a[0].sp) {
-        if (Target_X >= ewk->wu.xyz[0].disp.pos) {
-            ewk->wu.xyz[0].disp.pos = Target_X;
-            ewk->wu.mvxy.a[0].sp = 0;
-            ewk->wu.mvxy.d[0].sp = 0;
+    if (0 > ewk->wu.mvxy.a[ctx->ax].sp) {
+        if (ctx->target >= ewk->wu.xyz[ctx->ax].disp.pos) {
+            ewk->wu.xyz[ctx->ax].disp.pos = ctx->target;
+            ewk->wu.mvxy.a[ctx->ax].sp = 0;
+            ewk->wu.mvxy.d[ctx->ax].sp = 0;
             return 1;
         }
-    } else if (Target_X <= ewk->wu.xyz[0].disp.pos) {
-        ewk->wu.xyz[0].disp.pos = Target_X;
-        ewk->wu.mvxy.a[0].sp = 0;
-        ewk->wu.mvxy.d[0].sp = 0;
+    } else if (ctx->target <= ewk->wu.xyz[ctx->ax].disp.pos) {
+        ewk->wu.xyz[ctx->ax].disp.pos = ctx->target;
+        ewk->wu.mvxy.a[ctx->ax].sp = 0;
+        ewk->wu.mvxy.d[ctx->ax].sp = 0;
         return 1;
     }
 
     return 0;
+}
+
+s32 Move_X_Sub(WORK_Other* ewk, s16 Target_X, s16 cut) {
+    return Move_Axis_Sub_Common(ewk, &(MoveAxisSubCtx){ .ax = 0, .target = Target_X, .cut = cut, .do_check = true });
 }
 
 s32 Check_Depth_to_Before(WORK_Other* ewk) {
@@ -761,22 +931,5 @@ s32 Check_Depth_to_Before(WORK_Other* ewk) {
 }
 
 s32 Move_Y_Sub(WORK_Other* ewk, s16 Target_Y, u16 cut) {
-    ewk->wu.xyz[1].cal += ewk->wu.mvxy.a[1].sp * cut;
-    ewk->wu.mvxy.a[1].sp += ewk->wu.mvxy.d[1].sp;
-
-    if (0 > ewk->wu.mvxy.a[1].sp) {
-        if (Target_Y >= ewk->wu.xyz[1].disp.pos) {
-            ewk->wu.xyz[1].disp.pos = Target_Y;
-            ewk->wu.mvxy.a[1].sp = 0;
-            ewk->wu.mvxy.d[1].sp = 0;
-            return 1;
-        }
-    } else if (Target_Y <= ewk->wu.xyz[1].disp.pos) {
-        ewk->wu.xyz[1].disp.pos = Target_Y;
-        ewk->wu.mvxy.a[1].sp = 0;
-        ewk->wu.mvxy.d[1].sp = 0;
-        return 1;
-    }
-
-    return 0;
+    return Move_Axis_Sub_Common(ewk, &(MoveAxisSubCtx){ .ax = 1, .target = Target_Y, .cut = (s16)cut, .do_check = false });
 }

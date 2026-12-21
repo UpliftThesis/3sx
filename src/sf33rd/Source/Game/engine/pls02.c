@@ -21,6 +21,12 @@
 #include "sf33rd/Source/Game/system/work_sys.h"
 #include "structs.h"
 
+static bool is_hosei_outer_condition(WORK* wk);
+static bool hosei_case12_opposes(const WORK* wk);
+static bool hosei_default_same_dir(const WORK* wk);
+static void store_comp0(s16* src, s16 kop, WORK* wk);
+static void process_vertical_sp(WORK* wk);
+static void process_horizontal_sp(WORK* wk);
 void read_adrs_store_mvxy(WORK* wk, s16* adrs);
 void remake_mvxy_PoGR(WORK* wk);
 s16 meri_case_switch(s16 meri);
@@ -34,6 +40,12 @@ s16 cal_sa_gauge_waribiki(PLW* wk, s16 asag);
 void setup_saishin_lvdir(PLW* ds, s8 gddir);
 void dead_voice_request();
 void dead_voice_request2(PLW* wk);
+static s32 sa_gauge_req_check_ab(SA_WORK* wk);
+static s32 sa_gauge_prereq_common_check(SA_WORK* wk, s16 ix, s16 asag);
+static s32 check_sa_gauge_prereq(SA_WORK* wk, s16 ix, s16 asag, u8 mf);
+static s16 adjust_gauge_non_ab(SA_WORK* wk, s16 asag, s16 ix);
+static void update_store_overflow(SA_WORK* wk, s16 ix);
+static void apply_gauge_assignment(SA_WORK* wk, s16 asag);
 
 const s16 asagh_zuru[8] = { -2, -1, 0, 0, 1, 2, 3, 4 };
 
@@ -131,6 +143,27 @@ void add_to_mvxy_data(WORK* wk, u16 ix) { // 🟢
     wk->mvxy.kop[1] = adrs[5];
 }
 
+static s16 calc_body_collision_result(WORK* w1, WORK* w2) {
+    if (w1->old_pos[1] >= 1 || w2->old_pos[1] >= 1) {
+        if (check_work_position(w1, w2)) {
+            return 1;
+        }
+    } else if (ichikannkei) {
+        return 1;
+    } else {
+        /* fallthrough */
+    }
+    return 2;
+}
+
+static void store_comp0(s16* src, s16 kop, WORK* wk) {
+    wk->mvxy.a[0].sp = src[0];
+    wk->mvxy.a[0].sp <<= 8;
+    wk->mvxy.d[0].sp = src[1];
+    wk->mvxy.d[0].sp <<= 8;
+    wk->mvxy.kop[0] = kop;
+}
+
 void setup_move_data_easy(WORK* wk, const s16* adrs, s16 prx, s16 pry) { // 🟢
     wk->mvxy.a[0].sp = adrs[0];
     wk->mvxy.a[0].sp <<= 8;
@@ -165,11 +198,7 @@ void setup_butt_own_data(WORK* wk) { // 🟢
 }
 
 void read_adrs_store_mvxy(WORK* wk, s16* adrs) { // 🟢
-    wk->mvxy.a[0].sp = adrs[0];
-    wk->mvxy.a[0].sp <<= 8;
-    wk->mvxy.d[0].sp = adrs[1];
-    wk->mvxy.d[0].sp <<= 8;
-    wk->mvxy.kop[0] = adrs[2];
+    store_comp0(adrs, adrs[2], wk);
     wk->mvxy.a[1].sp = adrs[3];
     wk->mvxy.a[1].sp <<= 8;
     wk->mvxy.d[1].sp = adrs[4];
@@ -181,31 +210,47 @@ s8 get_weight_point(WORK* wk) { // 🟢
     return wk->dm_weight - wk->weight_level + 3;
 }
 
+static void apply_case0(WORK* wk, s16 i) {
+    wk->mvxy.a[i].sp += wk->mvxy.d[i].sp;
+}
+
+static void apply_case1_pos(WORK* wk, s16 i) {
+    wk->mvxy.a[i].sp += wk->mvxy.d[i].sp;
+
+    if (wk->mvxy.a[i].sp < 0) {
+        wk->mvxy.d[i].sp = 0;
+        wk->mvxy.a[i].sp = 0;
+    }
+}
+
+static void apply_case1_neg(WORK* wk, s16 i) {
+    wk->mvxy.a[i].sp += wk->mvxy.d[i].sp;
+
+    if (wk->mvxy.a[i].sp >= 0) {
+        wk->mvxy.d[i].sp = 0;
+        wk->mvxy.a[i].sp = 0;
+    }
+}
+
+static void apply_case1(WORK* wk, s16 i) {
+    if (wk->mvxy.a[i].sp >= 0) {
+        apply_case1_pos(wk, i);
+    } else {
+        apply_case1_neg(wk, i);
+    }
+}
+
 void cal_mvxy_speed(WORK* wk) { // 🟢
     s16 i;
 
     for (i = 0; i < 2; i++) {
         switch (wk->mvxy.kop[i]) {
         case 0:
-            wk->mvxy.a[i].sp += wk->mvxy.d[i].sp;
+            apply_case0(wk, i);
             break;
 
         case 1:
-            if (wk->mvxy.a[i].sp >= 0) {
-                wk->mvxy.a[i].sp += wk->mvxy.d[i].sp;
-
-                if (wk->mvxy.a[i].sp < 0) {
-                    wk->mvxy.d[i].sp = 0;
-                    wk->mvxy.a[i].sp = 0;
-                }
-            } else {
-                wk->mvxy.a[i].sp += wk->mvxy.d[i].sp;
-
-                if (wk->mvxy.a[i].sp >= 0) {
-                    wk->mvxy.d[i].sp = 0;
-                    wk->mvxy.a[i].sp = 0;
-                }
-            }
+            apply_case1(wk, i);
             break;
         }
     }
@@ -270,7 +315,7 @@ void remake_mvxy_PoSB(WORK* wk) { // 🟢
     }
 }
 
-void remake_mvxy_PoGR(WORK* wk) { // 🟢
+static void process_vertical_sp(WORK* wk) {
     if (wk->mvxy.d[1].sp) {
         switch ((wk->mvxy.a[1].sp > 0) + ((wk->mvxy.a[1].sp < 0) * 2)) {
         case 1:
@@ -282,7 +327,9 @@ void remake_mvxy_PoGR(WORK* wk) { // 🟢
             break;
         }
     }
+}
 
+static void process_horizontal_sp(WORK* wk) {
     switch ((wk->mvxy.a[0].sp > 0) + ((wk->mvxy.a[0].sp < 0) * 2)) {
     case 2:
         wk->mvxy.a[0].sp = (wk->mvxy.a[0].sp * 30) / 100;
@@ -301,50 +348,42 @@ void remake_mvxy_PoGR(WORK* wk) { // 🟢
     }
 }
 
+void remake_mvxy_PoGR(WORK* wk) { // 🟢
+    process_vertical_sp(wk);
+    process_horizontal_sp(wk);
+}
+
 /// Check player push box collision and push them if needed
 void check_body_touch() { // 🟢
     PLW* p1w = &plw[0];
     PLW* p2w = &plw[1];
     s16 meri;
+    s16 result;
 
     if (p1w->wu.h_hos->hos_box[0] != 0 && p2w->wu.h_hos->hos_box[0] != 0) {
         meri = hit_check_subroutine(&p1w->wu, &p2w->wu, p1w->wu.h_hos->hos_box, p2w->wu.h_hos->hos_box);
 
         if (meri != 0) {
             meri = meri_case_switch(meri);
+            result = calc_body_collision_result(&p1w->wu, &p2w->wu);
 
-            if (p1w->wu.old_pos[1] < 1 && p2w->wu.old_pos[1] < 1) {
-                if (ichikannkei) {
-                    goto one;
-                }
-
-                goto two;
+            if (result == 1) {
+                p1w->wu.xyz[0].disp.pos += meri * (p1w->micchaku_flag != 1);
+                p2w->wu.xyz[0].disp.pos -= meri * (p2w->micchaku_flag != 2);
+                p1w->hos_em_flag = 2;
+                p2w->hos_em_flag = 1;
+            } else {
+                p1w->wu.xyz[0].disp.pos -= meri * (p1w->micchaku_flag != 2);
+                p2w->wu.xyz[0].disp.pos += meri * (p2w->micchaku_flag != 1);
+                p1w->hos_em_flag = 1;
+                p2w->hos_em_flag = 2;
             }
-
-            if (check_work_position(&p1w->wu, &p2w->wu)) {
-                goto one;
-            }
-
-            goto two;
+            return;
         }
     }
 
     p1w->hos_em_flag = 0;
     p2w->hos_em_flag = 0;
-    return;
-
-one:
-    p1w->wu.xyz[0].disp.pos += meri * (p1w->micchaku_flag != 1);
-    p2w->wu.xyz[0].disp.pos -= meri * (p2w->micchaku_flag != 2);
-    p1w->hos_em_flag = 2;
-    p2w->hos_em_flag = 1;
-    return;
-
-two:
-    p1w->wu.xyz[0].disp.pos -= meri * (p1w->micchaku_flag != 2);
-    p2w->wu.xyz[0].disp.pos += meri * (p2w->micchaku_flag != 1);
-    p1w->hos_em_flag = 1;
-    p2w->hos_em_flag = 2;
 }
 
 s16 meri_case_switch(s16 meri) { // 🟢
@@ -388,60 +427,61 @@ void check_body_touch2() {
         cmw = &plw[0];
     }
 
-    if (!saishin_bs2_on_car(hmw)) {
-        efw = (WORK*)cmw->wu.my_effadrs;
-        ix = (sel_hosei_tbl_ix[hmw->player_number]) + 1 + ((efw->dir_timer == 1) * 2);
-        dad0 = &hmw->wu.hosei_adrs[1].hos_box[0];
-        dad1 = &efw->hosei_adrs[ix].hos_box[0];
+    if (saishin_bs2_on_car(hmw)) {
+        hmw->hos_em_flag = 0;
+        cmw->hos_em_flag = 0;
+        return;
+    }
 
-        if (!hoseishitemo_eenka(&hmw->wu, efw->xyz[0].disp.pos + (dad1[0] + dad1[1] / 2))) {
-            dad2[0] = dad0[0];
-            dad2[1] = dad0[1];
-            dad2[2] = dad0[2];
-            dad2[3] = dad0[3];
-            dad3[0] = dad1[0];
-            dad3[1] = dad1[1];
-            dad3[2] = dad1[2];
-            dad3[3] = dad1[3];
+    efw = (WORK*)cmw->wu.my_effadrs;
+    ix = (sel_hosei_tbl_ix[hmw->player_number]) + 1 + ((efw->dir_timer == 1) * 2);
+    dad0 = &hmw->wu.hosei_adrs[1].hos_box[0];
+    dad1 = &efw->hosei_adrs[ix].hos_box[0];
 
-            if (hmw->wu.cg_jphos) {
-                dad2[2] += hmw->wu.cg_jphos;
-                dad2[3] -= hmw->wu.cg_jphos;
-            }
+    if (hoseishitemo_eenka(&hmw->wu, efw->xyz[0].disp.pos + (dad1[0] + dad1[1] / 2))) {
+        hmw->hos_em_flag = 0;
+        cmw->hos_em_flag = 0;
+        return;
+    }
 
-            if (efw->xyz[1].disp.pos) {
-                dad3[2] -= efw->xyz[1].disp.pos;
-            }
+    dad2[0] = dad0[0];
+    dad2[1] = dad0[1];
+    dad2[2] = dad0[2];
+    dad2[3] = dad0[3];
+    dad3[0] = dad1[0];
+    dad3[1] = dad1[1];
+    dad3[2] = dad1[2];
+    dad3[3] = dad1[3];
 
-            meri = hit_check_subroutine(&hmw->wu, efw, &dad2[0], &dad3[0]);
+    if (hmw->wu.cg_jphos) {
+        dad2[2] += hmw->wu.cg_jphos;
+        dad2[3] -= hmw->wu.cg_jphos;
+    }
 
-            if (meri != 0) {
-                meri = meri_case_switch(meri);
+    if (efw->xyz[1].disp.pos) {
+        dad3[2] -= efw->xyz[1].disp.pos;
+    }
 
-                if (!check_work_position_bonus(&hmw->wu, efw->xyz[0].disp.pos + (dad1[0] + dad1[1] / 2))) {
-                    goto two;
-                } else {
-                    goto one;
-                }
-            }
+    meri = hit_check_subroutine(&hmw->wu, efw, &dad2[0], &dad3[0]);
+
+    if (meri != 0) {
+        meri = meri_case_switch(meri);
+
+        if (check_work_position_bonus(&hmw->wu, efw->xyz[0].disp.pos + (dad1[0] + dad1[1] / 2))) {
+            hmw->wu.xyz[0].disp.pos += (meri) * (hmw->micchaku_flag != 1);
+            hmw->hos_em_flag = 2;
+            cmw->hos_em_flag = 1;
+            return;
+        } else {
+            hmw->wu.xyz[0].disp.pos -= (meri) * (hmw->micchaku_flag != 2);
+            hmw->hos_em_flag = 1;
+            cmw->hos_em_flag = 2;
+            return;
         }
     }
 
     hmw->hos_em_flag = 0;
     cmw->hos_em_flag = 0;
-    return;
-
-one:
-    hmw->wu.xyz[0].disp.pos += (meri) * (hmw->micchaku_flag != 1);
-    hmw->hos_em_flag = 2;
-    cmw->hos_em_flag = 1;
-    return;
-
-two:
-    hmw->wu.xyz[0].disp.pos -= (meri) * (hmw->micchaku_flag != 2);
-    hmw->hos_em_flag = 1;
-    cmw->hos_em_flag = 2;
-    return;
 }
 
 s32 check_be_car_object() {
@@ -464,27 +504,45 @@ s32 check_be_car_object() {
     return ((PLW*)com->wu.my_effadrs)->wu.be_flag != 0;
 }
 
+static bool is_hosei_outer_condition(WORK* wk) {
+    return wk->cg_jphos + cal_top_of_position_y(wk) > bs2_floor[2] || wk->mvxy.a[1].real.h < 0;
+}
+
+static bool hosei_case12_opposes(const WORK* wk) {
+    s16 hv = wk->mvxy.a[1].real.h;
+    s16 hh = wk->mvxy.a[0].real.h;
+
+    if (hv > 0 && hh < 0) {
+        return true;
+    }
+
+    if (hv < 0 && hh > 0) {
+        return true;
+    }
+
+    return false;
+}
+
+static bool hosei_default_same_dir(const WORK* wk) {
+    return wk->mvxy.a[1].real.h > 0 && wk->mvxy.a[0].real.h > 0;
+}
+
 s16 hoseishitemo_eenka(WORK* wk, s16 tx) {
     s16 rnum = 0;
 
-    if (wk->cg_jphos + cal_top_of_position_y(wk) > bs2_floor[2] || wk->mvxy.a[1].real.h < 0) {
-        switch ((wk->xyz[0].disp.pos < tx) + (wk->rl_flag != 0) * 2) {
-        case 1:
-        case 2:
-            if (wk->mvxy.a[1].real.h > 0 && wk->mvxy.a[0].real.h < 0) {
-                rnum = 1;
-            }
+    if (!is_hosei_outer_condition(wk)) {
+        return 0;
+    }
 
-            if (wk->mvxy.a[1].real.h < 0 && wk->mvxy.a[0].real.h > 0) {
-                rnum = 1;
-            }
+    switch ((wk->xyz[0].disp.pos < tx) + (wk->rl_flag != 0) * 2) {
+    case 1:
+    case 2:
+        rnum = hosei_case12_opposes(wk);
+        break;
 
-            break;
-
-        default:
-            if (wk->mvxy.a[1].real.h > 0 && wk->mvxy.a[0].real.h > 0) {
-                rnum = 1;
-            }
+    default:
+        if (hosei_default_same_dir(wk)) {
+            rnum = 1;
         }
     }
 
@@ -512,46 +570,56 @@ s16 check_work_position_bonus(WORK* hm, s16 tx) { // 🟢
     return num;
 }
 
+static s16 get_num_for_rl_flag(s8 p1_rl, s8 p2_rl) {
+    if (p1_rl) {
+        return 0;
+    } else {
+        return 1;
+    }
+}
+
+static s16 get_num_case2_inner(s8 p2_rl, bool invert) {
+    if (p2_rl && !invert) {
+        return 1;
+    }
+    if (!p2_rl && invert) {
+        return 1;
+    }
+    return 0;
+}
+
+static s16 get_num_case2(bool arcade_enabled, s8 p2_rl) {
+    return get_num_case2_inner(p2_rl, arcade_enabled);
+}
+
 s32 set_field_hosei_flag(PLW* pl, s16 pos, s16 ix) { // 🟢
-    s16 hami;
-
     while (1) {
+        s16 base = pl->wu.xyz[0].disp.pos - pos;
+        s16 result_flag;
+
         if (ix) {
-            hami = pl->wu.xyz[0].disp.pos + satse[pl->player_number] - pos;
-
-            if (hami) {
-                if (hami >= 0) {
-                    pl->wu.xyz[0].disp.pos -= hami;
-                    pl->micchaku_flag = 1;
-                    pl->hos_fi_flag = 1;
-                    pl->hosei_amari = -hami;
-                } else {
-                    break;
-                }
-            } else {
-                pl->micchaku_flag = 1;
-                pl->hos_fi_flag = 0;
-                pl->hosei_amari = 0;
-            }
+            base += satse[pl->player_number];
+            result_flag = 1;
         } else {
-            hami = pl->wu.xyz[0].disp.pos - satse[pl->player_number] - pos;
-
-            if (hami) {
-                if (hami <= 0) {
-                    pl->wu.xyz[0].disp.pos -= hami;
-                    pl->micchaku_flag = 2;
-                    pl->hos_fi_flag = 2;
-                    pl->hosei_amari = -hami;
-                } else {
-                    break;
-                }
-            } else {
-                pl->micchaku_flag = 2;
-                pl->hos_fi_flag = 0;
-                pl->hosei_amari = 0;
-            }
+            base -= satse[pl->player_number];
+            result_flag = 2;
         }
 
+        if (base == 0) {
+            pl->micchaku_flag = result_flag;
+            pl->hos_fi_flag = 0;
+            pl->hosei_amari = 0;
+            return 0;
+        }
+
+        if ((base > 0) == !ix) {
+            break;
+        }
+
+        pl->wu.xyz[0].disp.pos -= base;
+        pl->micchaku_flag = result_flag;
+        pl->hos_fi_flag = result_flag;
+        pl->hosei_amari = -base;
         return 0;
     }
 
@@ -566,41 +634,17 @@ s16 check_work_position(WORK* p1, WORK* p2) { // 🟡
     s16 num;
 
     if (result) {
-        if (result > 0) {
-            num = 1;
-        } else {
-            num = 0;
-        }
+        num = result > 0;
     } else if (p1->rl_flag + p2->rl_flag & 1) {
-        if (p1->rl_flag) {
-            num = 0;
-        } else {
-            num = 1;
-        }
+        num = get_num_for_rl_flag(p1->rl_flag, p2->rl_flag);
     } else {
         switch ((p1->xyz[1].disp.pos == 0) + (p2->xyz[1].disp.pos == 0) * 2) {
         case 1:
-            if (p1->rl_flag) {
-                num = 0;
-            } else {
-                num = 1;
-            }
+            num = get_num_for_rl_flag(p1->rl_flag, p2->rl_flag);
             break;
 
         case 2:
-            if (ArcadeBalance_IsEnabled()) {
-                if (p2->rl_flag) {
-                    num = 0;
-                } else {
-                    num = 1;
-                }
-            } else {
-                if (p2->rl_flag) {
-                    num = 1;
-                } else {
-                    num = 0;
-                }
-            }
+            num = get_num_case2(ArcadeBalance_IsEnabled(), p2->rl_flag);
 
             break;
 
@@ -683,44 +727,67 @@ s32 random_16_bg() {
     return random_tbl_16_bg[Random_ix16_bg];
 }
 
+static s8 get_guard_result_neg(s8 rl) {
+    if (rl) {
+        return 1;
+    } else {
+        return 2;
+    }
+}
+
+static s8 get_guard_result_pos(s8 rl) {
+    if (rl) {
+        return 2;
+    } else {
+        return 1;
+    }
+}
+
+static s8 get_guard_workid1(WORK* as, WORK* ds) {
+    s16 result = as->xyz[0].disp.pos - ds->xyz[0].disp.pos;
+
+    if (result) {
+        if (result < 0) {
+            return get_guard_result_neg(ds->rl_flag);
+        } else {
+            return get_guard_result_pos(ds->rl_flag);
+        }
+    } else {
+        return 3; // any
+    }
+}
+
+static s8 get_guard_spmvng_flag(WORK* as, WORK* ds) {
+    if ((as->rl_flag + ds->rl_flag) & 1) {
+        if (ds->work_id != 1) {
+            return 2;
+        } else if (ds->rl_flag == ds->rl_waza) {
+            return 2;
+        } else {
+            return 3;
+        }
+    } else {
+        return 3;
+    }
+}
+
+static s8 get_guard_rl_flag(WORK* as, WORK* ds) {
+    if ((as->rl_flag + ds->rl_flag) & 1) {
+        return 2;
+    } else {
+        return 3;
+    }
+}
+
 s8 get_guard_direction(WORK* as, WORK* ds) { // 🟢 Differs only in the new guard judgment branch
-    s16 result;
     s8 num;
 
     if (as->work_id == 1) {
-        result = as->xyz[0].disp.pos - ds->xyz[0].disp.pos;
-
-        if (result) {
-            if (result < 0) {
-                if (ds->rl_flag) {
-                    num = 1; // forward
-                } else {
-                    num = 2; // backward
-                }
-            } else {
-                if (ds->rl_flag) {
-                    num = 2;
-                } else {
-                    num = 1;
-                }
-            }
-        } else {
-            num = 3; // any
-        }
+        num = get_guard_workid1(as, ds);
     } else if (((PLW*)ds)->spmv_ng_flag & DIP_NEW_GUARD_JUDGMENT_ENABLED) {
-        if ((as->rl_flag + ds->rl_flag) & 1) {
-            if (ds->work_id != 1) {
-                num = 2;
-            } else if (ds->rl_flag == ds->rl_waza) {
-                num = 2;
-            } else {
-                num = 3;
-            }
-        } else {
-            num = 3;
-        }
+        num = get_guard_spmvng_flag(as, ds);
     } else if ((as->rl_flag + ds->rl_flag) & 1) {
-        num = 2;
+        num = get_guard_rl_flag(as, ds);
     } else {
         num = 3;
     }
@@ -821,20 +888,22 @@ void set_hit_stop_hit_quake(WORK* wk) { // 🟢
     }
 }
 
+static void _sp_arts_gauge_update(PLW* wk, PLW* tgt, u8 idx) {
+    s16 asag = _add_arts_gauge[tgt->player_number][wk->wu.add_arts_point][idx];
+    add_super_arts_gauge(tgt->sa, tgt->wu.id, asag, tgt->metamorphose);
+}
+
 void add_sp_arts_gauge_init(PLW* wk) { // 🟢
     PLW* mwk;
-    s16 asag;
 
     if (wk->wu.work_id != 1) {
         mwk = (PLW*)wk->cp;
 
         if ((mwk->wu.work_id == 1) && !(mwk->spmv_ng_flag2 & DIP2_WHIFFED_NORMALS_BUILD_SA_GAUGE_DISABLED)) {
-            asag = _add_arts_gauge[mwk->player_number][wk->wu.add_arts_point][0];
-            add_super_arts_gauge(mwk->sa, mwk->wu.id, asag, mwk->metamorphose);
+            _sp_arts_gauge_update(wk, mwk, 0);
         }
     } else if (!(wk->spmv_ng_flag2 & DIP2_WHIFFED_NORMALS_BUILD_SA_GAUGE_DISABLED)) {
-        asag = _add_arts_gauge[wk->player_number][wk->wu.add_arts_point][0];
-        add_super_arts_gauge(wk->sa, wk->wu.id, asag, wk->metamorphose);
+        _sp_arts_gauge_update(wk, wk, 0);
     }
 }
 
@@ -850,8 +919,7 @@ void add_sp_arts_gauge_guard(PLW* wk) { // 🟢
             add_super_arts_gauge(mwk->sa, mwk->wu.id, asag, mwk->metamorphose);
         }
     } else {
-        asag = _add_arts_gauge[wk->player_number][wk->wu.add_arts_point][1];
-        add_super_arts_gauge(wk->sa, wk->wu.id, asag, wk->metamorphose);
+        _sp_arts_gauge_update(wk, wk, 1);
     }
 }
 
@@ -911,14 +979,15 @@ s16 cal_sa_gauge_waribiki(PLW* wk, s16 asag) { // 🟢
     return asag;
 }
 
+static bool extract_paring_early_exit(void);
+static void extract_apply_paring_asag(PLW* wk, s16 asag);
+
 void add_sp_arts_gauge_paring(PLW* wk) { // 🟡 Difficulty handling differs
     PLW* emwk;
     s16 asag;
 
-    if (!ArcadeBalance_IsEnabled()) {
-        if (sa_stop_check() != 0) {
-            return;
-        }
+    if (extract_paring_early_exit()) {
+        return;
     }
 
     if (wk->wu.work_id != 1) {
@@ -929,18 +998,43 @@ void add_sp_arts_gauge_paring(PLW* wk) { // 🟡 Difficulty handling differs
     asag = _add_arts_gauge[emwk->player_number][wk->wu.dm_arts_point][3];
 
     if (asag != 0) {
-        if (wk->wu.operator == 0) {
-            asag += asagh_zuru[save_w[Present_Mode].Difficulty];
-        }
-
-        if (asag < 1) {
-            asag = 1;
-        }
-
-        add_super_arts_gauge(wk->sa, wk->wu.id, asag, wk->metamorphose);
+        extract_apply_paring_asag(wk, asag);
     }
 
     wk->wu.dm_arts_point = 0;
+}
+
+static bool extract_paring_early_exit(void) {
+    if (!ArcadeBalance_IsEnabled()) {
+        if (sa_stop_check() != 0) {
+            return true;
+        }
+    }
+    return false;
+}
+
+static void extract_apply_paring_asag(PLW* wk, s16 asag) {
+    if (wk->wu.operator == 0) {
+        asag += asagh_zuru[save_w[Present_Mode].Difficulty];
+    }
+
+    if (asag < 1) {
+        asag = 1;
+    }
+
+    add_super_arts_gauge(wk->sa, wk->wu.id, asag, wk->metamorphose);
+}
+
+static void _do_sp_ag_update(PLW* wk, s16 asag, bool apply_difficulty) {
+    if (apply_difficulty && wk->wu.operator == 0) {
+        asag += asagh_zuru[save_w[Present_Mode].Difficulty];
+    }
+
+    if (asag < 1) {
+        asag = 1;
+    }
+
+    add_super_arts_gauge(wk->sa, wk->wu.id, asag, wk->metamorphose);
 }
 
 void add_sp_arts_gauge_tokushu(PLW* wk) { // 🟢 Difficulty handling differs
@@ -956,15 +1050,7 @@ void add_sp_arts_gauge_tokushu(PLW* wk) { // 🟢 Difficulty handling differs
         return;
     }
 
-    if (wk->wu.operator == 0) {
-        asag += asagh_zuru[save_w[Present_Mode].Difficulty];
-    }
-
-    if (asag < 1) {
-        asag = 1;
-    }
-
-    add_super_arts_gauge(wk->sa, wk->wu.id, asag, wk->metamorphose);
+    _do_sp_ag_update(wk, asag, true);
 }
 
 void add_sp_arts_gauge_ukemi(PLW* wk) { // 🟢 Difficulty handling differs
@@ -980,15 +1066,7 @@ void add_sp_arts_gauge_ukemi(PLW* wk) { // 🟢 Difficulty handling differs
         return;
     }
 
-    if (wk->wu.operator == 0) {
-        asag += asagh_zuru[save_w[Present_Mode].Difficulty];
-    }
-
-    if (asag < 1) {
-        asag = 1;
-    }
-
-    add_super_arts_gauge(wk->sa, wk->wu.id, asag, wk->metamorphose);
+    _do_sp_ag_update(wk, asag, true);
 }
 
 void add_sp_arts_gauge_nagenuke(PLW* wk) { // 🟢 Difficulty handling differs
@@ -1004,24 +1082,20 @@ void add_sp_arts_gauge_nagenuke(PLW* wk) { // 🟢 Difficulty handling differs
         return;
     }
 
-    if (wk->wu.operator == 0) {
-        asag += asagh_zuru[save_w[Present_Mode].Difficulty];
-    }
-
-    if (asag < 1) {
-        asag = 1;
-    }
-
-    add_super_arts_gauge(wk->sa, wk->wu.id, asag, wk->metamorphose);
+    _do_sp_ag_update(wk, asag, true);
 }
 
 #if !CPS3
+static s32 is_spv_invalid(PLW* wk) {
+    return (wk->sa->mp == -1 || wk->sa->ok == -1 || wk->sa->ex == -1);
+}
+
 void add_sp_arts_gauge_maxbit(PLW* wk) { // 🔴
     if (pcon_rno[0] != 1) {
         return;
     }
 
-    if (wk->sa->mp == -1 || wk->sa->ok == -1 || wk->sa->ex == -1) {
+    if (is_spv_invalid(wk)) {
         return;
     }
 
@@ -1047,47 +1121,76 @@ void add_sp_arts_gauge_maxbit(PLW* wk) { // 🔴
 }
 #endif
 
-void add_super_arts_gauge(SA_WORK* wk, s16 ix, s16 asag, u8 mf) { // 🟡
+static s32 check_sa_gauge_prereq(SA_WORK* wk, s16 ix, s16 asag, u8 mf) {
     if (test_flag) {
-        return;
+        return 0;
     }
 
     if (mf) {
-        return;
+        return 0;
     }
 
+    if (!sa_gauge_prereq_common_check(wk, ix, asag)) {
+        return 0;
+    }
+
+    return 1;
+}
+
+static s32 sa_gauge_req_check(SA_WORK* wk) {
     if (ArcadeBalance_IsEnabled()) {
-        if (wk->ok == -1) {
-            return;
-        }
-    } else {
-        if ((wk->mp == -1) || (wk->ok == -1) || (wk->ex == -1)) {
-            return;
-        }
+        return sa_gauge_req_check_ab(wk);
+    }
+    if (wk->mp == -1) {
+        return 0;
+    }
+    if (wk->ok == -1) {
+        return 0;
+    }
+    if (wk->ex == -1) {
+        return 0;
+    }
+    return 1;
+}
+
+static s32 sa_gauge_req_check_ab(SA_WORK* wk) {
+    if (wk->ok == -1) {
+        return 0;
+    }
+    return 1;
+}
+
+static s32 sa_gauge_prereq_common_check(SA_WORK* wk, s16 ix, s16 asag) {
+    if (!sa_gauge_req_check(wk)) {
+        return 0;
     }
 
     if (pcon_dp_flag) {
-        return;
+        return 0;
     }
 
     if (Bonus_Game_Flag) {
-        return;
+        return 0;
     }
 
     if (sa_gauge_omake[omop_sa_gauge_ix[ix]] == 0) {
-        return;
+        return 0;
     }
 
     if (!ArcadeBalance_IsEnabled()) {
         if (asag <= 0) {
-            return;
+            return 0;
         }
     }
 
     if (wk->store == wk->store_max) {
-        return;
+        return 0;
     }
 
+    return 1;
+}
+
+static s16 adjust_gauge_non_ab(SA_WORK* wk, s16 asag, s16 ix) {
     asag = asag * 120 / 100;
 
     if (save_w[Present_Mode].Battle_Number[Play_Type] == 0) {
@@ -1102,13 +1205,10 @@ void add_super_arts_gauge(SA_WORK* wk, s16 ix, s16 asag, u8 mf) { // 🟡
         }
     }
 
-    wk->gauge.s.h += asag;
-    wk->gauge.s.l = -1;
+    return asag;
+}
 
-    if (wk->gauge.s.h <= wk->gauge_len) {
-        return;
-    }
-
+static void update_store_overflow(SA_WORK* wk, s16 ix) {
     wk->store += 1;
 
     if (wk->store < wk->store_max) {
@@ -1130,6 +1230,27 @@ void add_super_arts_gauge(SA_WORK* wk, s16 ix, s16 asag, u8 mf) { // 🟡
     sa_gauge_flash[ix] |= 1;
 }
 
+static void apply_gauge_assignment(SA_WORK* wk, s16 asag) {
+    wk->gauge.s.h += asag;
+    wk->gauge.s.l = -1;
+}
+
+void add_super_arts_gauge(SA_WORK* wk, s16 ix, s16 asag, u8 mf) {
+    if (!check_sa_gauge_prereq(wk, ix, asag, mf)) {
+        return;
+    }
+
+    asag = adjust_gauge_non_ab(wk, asag, ix);
+
+    apply_gauge_assignment(wk, asag);
+
+    if (wk->gauge.s.h <= wk->gauge_len) {
+        return;
+    }
+
+    update_store_overflow(wk, ix);
+}
+
 s16 check_buttobi_type(PLW* wk) { // 🟢
     s16 rn;
 
@@ -1146,7 +1267,11 @@ s16 check_buttobi_type2(PLW* wk) { // 🟢
     return rn;
 }
 
-void setup_saishin_lvdir(PLW* ds, s8 gddir) { // 🟢
+static u8 saishin_lvdir_from_source(const PLW* ds, u16 src) {
+    return convert_saishin_lvdir[ds->wu.rl_flag != 0][src & 0xC];
+}
+
+static void lookup_saishin_lvdir_impl(PLW* ds) {
     if (ds->sa_stop_flag == 1) {
         if (ds->wu.rl_flag) {
             ds->saishin_lvdir = convert_saishin_lvdir[1][ds->sa_stop_lvdir & 0xC];
@@ -1154,14 +1279,20 @@ void setup_saishin_lvdir(PLW* ds, s8 gddir) { // 🟢
             ds->saishin_lvdir = convert_saishin_lvdir[0][ds->sa_stop_lvdir & 0xC];
         }
     } else {
-        if (ds->wu.rl_flag) {
-            ds->saishin_lvdir = convert_saishin_lvdir[1][ds->cp->sw_lvbt & 0xC];
-        } else {
-            ds->saishin_lvdir = convert_saishin_lvdir[0][ds->cp->sw_lvbt & 0xC];
-        }
+        ds->saishin_lvdir = saishin_lvdir_from_source(ds, ds->cp->sw_lvbt);
     }
+}
 
-    if (!(ds->spmv_ng_flag & DIP_ABSOLUTE_GUARD_DISABLED) && (ds->guard_chuu != 0) && (ds->guard_chuu < 5)) {
+static bool is_absolute_guard_active(const PLW* ds) {
+    return (ds->spmv_ng_flag & DIP_ABSOLUTE_GUARD_DISABLED) == 0
+        && ds->guard_chuu != 0
+        && ds->guard_chuu < 5;
+}
+
+void setup_saishin_lvdir(PLW* ds, s8 gddir) {
+    lookup_saishin_lvdir_impl(ds);
+
+    if (is_absolute_guard_active(ds)) {
         ds->saishin_lvdir = gddir;
     }
 }
