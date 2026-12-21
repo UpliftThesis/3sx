@@ -61,6 +61,16 @@ static void eff69_handle_slide_update(WORK_Other *ewk) {
     }
 }
 
+static void eff69_handle_slide_out_process(WORK_Other *ewk) {
+    ewk->wu.xyz[0].cal += ewk->wu.mvxy.a[0].sp;
+    ewk->wu.mvxy.a[0].sp += ewk->wu.mvxy.d[0].sp;
+
+    if (Ck_Range_Out_S(ewk, 2, 128)) {
+        ewk->wu.routine_no[1]++;
+        ewk->wu.disp_flag = 0;
+    }
+}
+
 void (*const EFF69_Jmp_Tbl[5])();
 
 void effect_69_move(WORK_Other* ewk) {
@@ -120,14 +130,7 @@ void EFF69_SLIDE_OUT(WORK_Other* ewk) {
         break;
 
     case 1:
-        ewk->wu.xyz[0].cal += ewk->wu.mvxy.a[0].sp;
-        ewk->wu.mvxy.a[0].sp += ewk->wu.mvxy.d[0].sp;
-
-        if (Ck_Range_Out_S(ewk, 2, 128)) {
-            ewk->wu.routine_no[1]++;
-            ewk->wu.disp_flag = 0;
-        }
-
+        eff69_handle_slide_out_process(ewk);
         break;
 
     default:
