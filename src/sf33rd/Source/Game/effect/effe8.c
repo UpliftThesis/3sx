@@ -64,11 +64,8 @@ void effect_E8_move(WORK_Other* ewk) {
         ewk->wu.type = ewk->wu.charset_id;
         ewk->wu.cg_att_ix = 0;
         ewk->wu.cg_hit_ix = 0;
-
-        if (ewk->wu.type >= ewk->wu.charset_id) {
-            ewk->wu.type = ewk->wu.charset_id;
-            ewk->wu.routine_no[0] = 1;
-        }
+        ewk->wu.type = ewk->wu.charset_id;
+        ewk->wu.routine_no[0] = 1;
 
         effe8_zanzou_process(ewk, mwk);
         effE8_trans(ewk, mwk);
