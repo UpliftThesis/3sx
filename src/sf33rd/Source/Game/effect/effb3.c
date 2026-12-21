@@ -25,6 +25,7 @@ void round_move(WORK_Other* ewk);
 void fight_move(WORK_Other* ewk);
 void fight_col_move(WORK_Other* ewk);
 void fight_vanish(WORK_Other* ewk);
+static void effect_B3_process(WORK_Other* ewk);
 static void effect_B3_pos_trans(WORK_Other* ewk);
 static void effect_B3_hide(WORK_Other* ewk);
 
@@ -40,6 +41,20 @@ void effect_B3_move(WORK_Other* ewk) {
 
     ewk->wu.old_rno[1] = oya_adrs->wu.routine_no[0];
 
+    effect_B3_process(ewk);
+}
+
+static void effect_B3_pos_trans(WORK_Other* ewk) {
+    ewk->wu.my_mr.size.x = oya_adrs->wu.my_mr.size.x;
+    ewk->wu.my_mr.size.y = oya_adrs->wu.my_mr.size.y;
+    disp_pos_trans_entry5(ewk);
+}
+
+static void effect_B3_hide(WORK_Other* ewk) {
+    ewk->wu.disp_flag = 0;
+}
+
+static void effect_B3_process(WORK_Other* ewk) {
     switch (oya_adrs->wu.routine_no[0]) {
     case 1:
         round_move_init(ewk);
@@ -77,16 +92,6 @@ void effect_B3_move(WORK_Other* ewk) {
         push_effect_work(&ewk->wu);
         break;
     }
-}
-
-static void effect_B3_pos_trans(WORK_Other* ewk) {
-    ewk->wu.my_mr.size.x = oya_adrs->wu.my_mr.size.x;
-    ewk->wu.my_mr.size.y = oya_adrs->wu.my_mr.size.y;
-    disp_pos_trans_entry5(ewk);
-}
-
-static void effect_B3_hide(WORK_Other* ewk) {
-    ewk->wu.disp_flag = 0;
 }
 
 void round_move_init(WORK_Other* ewk) {
