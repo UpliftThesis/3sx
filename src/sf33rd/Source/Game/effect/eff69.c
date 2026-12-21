@@ -81,6 +81,18 @@ static void eff69_set_slide_out_direction(WORK_Other *ewk) {
     }
 }
 
+static void eff69_handle_slide_out_case0(WORK_Other *ewk) {
+    if (ewk->wu.disp_flag == 0) {
+        ewk->wu.routine_no[1] = 99;
+    } else {
+        if (--Order_Timer[ewk->wu.dir_old]) {
+            return;
+        }
+        ewk->wu.routine_no[1]++;
+    }
+    eff69_set_slide_out_direction(ewk);
+}
+
 void (*const EFF69_Jmp_Tbl[5])();
 
 void effect_69_move(WORK_Other* ewk) {
@@ -120,17 +132,7 @@ void EFF69_SLIDE_IN(WORK_Other* ewk) {
 void EFF69_SLIDE_OUT(WORK_Other* ewk) {
     switch (ewk->wu.routine_no[1]) {
     case 0:
-        if (ewk->wu.disp_flag == 0) {
-            ewk->wu.routine_no[1] = 99;
-        } else {
-            if (--Order_Timer[ewk->wu.dir_old]) {
-                break;
-            }
-            ewk->wu.routine_no[1]++;
-        }
-
-        eff69_set_slide_out_direction(ewk);
-
+        eff69_handle_slide_out_case0(ewk);
         break;
 
     case 1:
