@@ -21,35 +21,28 @@
 #include "sf33rd/Source/Game/stage/bg_data.h"
 #include "sf33rd/Source/Game/stage/bg_sub.h"
 #include "sf33rd/Source/Game/stage/ta_sub.h"
+#include <stdbool.h>
+
+static bool handle_case_1_body(WORK_Other* ewk);
+static void handle_case_2_body(WORK_Other* ewk);
+static void handle_case_3_direction(WORK_Other* ewk, bool rl_flag);
+static bool handle_case_4_body(WORK_Other* ewk);
 
 void effect_C5_move(WORK_Other* ewk) {
+    if (EXE_flag || Game_pause) return;
+
     switch (ewk->wu.routine_no[0]) {
     case 0:
-        if (!EXE_flag && !Game_pause) {
-            ewk->wu.routine_no[0]++;
-            ewk->wu.disp_flag = 1;
-            set_char_move_init(&ewk->wu, 0, ewk->wu.char_index);
-            Sound_SE(ewk->master_id * 0x300 + 0x134);
-        }
+        ewk->wu.routine_no[0]++;
+        ewk->wu.disp_flag = 1;
+        set_char_move_init(&ewk->wu, 0, ewk->wu.char_index);
+        Sound_SE(ewk->master_id * 0x300 + 0x134);
 
         break;
 
     case 1:
-        if (!EXE_flag && !Game_pause) {
-            char_move(&ewk->wu);
-            ewk->wu.old_rno[0]--;
-
-            if (ewk->wu.old_rno[0] < 1) {
-                ewk->wu.routine_no[0]++;
-                Appear_car_stop[ewk->master_id] = 1;
-                set_char_move_init(&ewk->wu, 0, 9);
-
-                if (Demo_Flag != 0) {
-                    SsRequestPan(0x135, 0x40, 0x40, 0, 2);
-                }
-            } else {
-                add_x_sub(&ewk->wu);
-            }
+        if (!handle_case_1_body(ewk)) {
+            add_x_sub(&ewk->wu);
         }
 
         suzi_sync_pos_set(ewk);
@@ -57,37 +50,16 @@ void effect_C5_move(WORK_Other* ewk) {
         break;
 
     case 2:
-        if (!EXE_flag && !Game_pause) {
-            char_move(&ewk->wu);
-
-            if (ewk->wu.cg_type == 1) {
-                ewk->wu.routine_no[0]++;
-                ewk->wu.old_rno[0] = 20;
-            } else if (ewk->wu.cg_type == 2) {
-                demo_car_flag[ewk->master_id] = 1;
-            }
-        }
-
-        suzi_sync_pos_set(ewk);
-        sort_push_request(&ewk->wu);
+        handle_case_2_body(ewk);
         break;
 
     case 3:
-        if (!EXE_flag && !Game_pause) {
-            ewk->wu.old_rno[0]--;
+        ewk->wu.old_rno[0]--;
 
-            if (ewk->wu.old_rno[0] < 0) {
-                ewk->wu.routine_no[0]++;
-                ewk->wu.old_rno[0] = 48;
-
-                if (ewk->wu.rl_flag) {
-                    ewk->wu.mvxy.a[0].sp = -0x20000;
-                    ewk->wu.mvxy.d[0].sp = -0x1000;
-                } else {
-                    ewk->wu.mvxy.a[0].sp = 0x20000;
-                    ewk->wu.mvxy.d[0].sp = 0x1000;
-                }
-            }
+        if (ewk->wu.old_rno[0] < 0) {
+            ewk->wu.routine_no[0]++;
+            ewk->wu.old_rno[0] = 48;
+            handle_case_3_direction(ewk, ewk->wu.rl_flag);
         }
 
         suzi_sync_pos_set(ewk);
@@ -95,14 +67,8 @@ void effect_C5_move(WORK_Other* ewk) {
         break;
 
     case 4:
-        if (!EXE_flag && !Game_pause) {
-            ewk->wu.old_rno[0]--;
-
-            if (ewk->wu.old_rno[0] < 0) {
-                ewk->wu.routine_no[0]++;
-            } else {
-                add_x_sub(&ewk->wu);
-            }
+        if (!handle_case_4_body(ewk)) {
+            add_x_sub(&ewk->wu);
         }
 
         suzi_sync_pos_set(ewk);
@@ -124,6 +90,69 @@ void effect_C5_move(WORK_Other* ewk) {
         push_effect_work(&ewk->wu);
         break;
     }
+}
+
+/* ------------------------------------------------------------------ */
+/* Helpers extracted from effect_C5_move cases                        */
+/* ------------------------------------------------------------------ */
+
+static bool handle_case_1_body(WORK_Other* ewk) {
+    /* Original case 1 body – moved verbatim */
+    char_move(&ewk->wu);
+    ewk->wu.old_rno[0]--;
+
+    if (ewk->wu.old_rno[0] < 1) {
+        ewk->wu.routine_no[0]++;
+        Appear_car_stop[ewk->master_id] = 1;
+        set_char_move_init(&ewk->wu, 0, 9);
+
+        if (Demo_Flag != 0) {
+            SsRequestPan(0x135, 0x40, 0x40, 0, 2);
+        }
+
+        return true; /* advanced done, skip add_x_sub */
+    }
+    return false; /* did not advance, caller runs add_x_sub */
+}
+
+
+
+static void handle_case_3_direction(WORK_Other* ewk, bool rl_flag) {
+    /* Never-run block: lines 83-89 in original, moved word-for-word */
+    if (rl_flag) {
+        ewk->wu.mvxy.a[0].sp = -0x20000;
+        ewk->wu.mvxy.d[0].sp = -0x1000;
+    } else {
+        ewk->wu.mvxy.a[0].sp = 0x20000;
+        ewk->wu.mvxy.d[0].sp = 0x1000;
+    }
+}
+
+static bool handle_case_4_body(WORK_Other* ewk) {
+    /* Original case 4 body */
+    ewk->wu.old_rno[0]--;
+
+    if (ewk->wu.old_rno[0] < 0) {
+        ewk->wu.routine_no[0]++;
+        return true; /* advance done, skip add_x_sub */
+    }
+    return false; /* did not advance, caller runs add_x_sub */
+}
+
+static void handle_case_2_body(WORK_Other* ewk) {
+    if (!EXE_flag && !Game_pause) {
+        char_move(&ewk->wu);
+
+        if (ewk->wu.cg_type == 1) {
+            ewk->wu.routine_no[0]++;
+            ewk->wu.old_rno[0] = 20;
+        } else if (ewk->wu.cg_type == 2) {
+            demo_car_flag[ewk->master_id] = 1;
+        }
+    }
+
+    suzi_sync_pos_set(ewk);
+    sort_push_request(&ewk->wu);
 }
 
 s32 effect_C5_init(PLW* oya, s16 reverse_f) {
