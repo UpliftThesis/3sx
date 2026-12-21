@@ -25,6 +25,8 @@ void round_move(WORK_Other* ewk);
 void fight_move(WORK_Other* ewk);
 void fight_col_move(WORK_Other* ewk);
 void fight_vanish(WORK_Other* ewk);
+static void effect_B3_pos_trans(WORK_Other* ewk);
+static void effect_B3_hide(WORK_Other* ewk);
 
 // Funcs
 
@@ -50,9 +52,7 @@ void effect_B3_move(WORK_Other* ewk) {
     case 3:
     case 5:
     case 6:
-        ewk->wu.my_mr.size.x = oya_adrs->wu.my_mr.size.x;
-        ewk->wu.my_mr.size.y = oya_adrs->wu.my_mr.size.y;
-        disp_pos_trans_entry5(ewk);
+        effect_B3_pos_trans(ewk);
         break;
 
     case 4:
@@ -70,13 +70,23 @@ void effect_B3_move(WORK_Other* ewk) {
     case 9:
     case 10:
     case 99:
-        ewk->wu.disp_flag = 0;
+        effect_B3_hide(ewk);
         break;
 
     default:
         push_effect_work(&ewk->wu);
         break;
     }
+}
+
+static void effect_B3_pos_trans(WORK_Other* ewk) {
+    ewk->wu.my_mr.size.x = oya_adrs->wu.my_mr.size.x;
+    ewk->wu.my_mr.size.y = oya_adrs->wu.my_mr.size.y;
+    disp_pos_trans_entry5(ewk);
+}
+
+static void effect_B3_hide(WORK_Other* ewk) {
+    ewk->wu.disp_flag = 0;
 }
 
 void round_move_init(WORK_Other* ewk) {
