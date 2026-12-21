@@ -147,6 +147,12 @@ const s16 thunder_set_pos_SKB[20][4] = { { 2, 5, 1, 23 }, { 2, 5, 1, 23 }, { 2, 
 void effE2_sort_push(WORK* ewk, WORK* mwk);
 void effe2_erase_or_die(WORK* wk);
 
+static void effE2_case1_inner(WORK_Other* ewk, PLW* mwk);
+static void effE2_case1_handle_0(WORK_Other* ewk, PLW* mwk);
+static void effE2_case1_handle_def(WORK_Other* ewk);
+static void effE2_init_set_charset_id(PLW* wk, WORK_Other* ewk, u8 ff);
+static void effE2_init_set_rl_flag(WORK_Other* ewk, PLW* wk);
+
 void effect_E2_move(WORK_Other* ewk) {
     PLW* mwk = (PLW*)ewk->my_master;
 
@@ -174,65 +180,7 @@ void effect_E2_move(WORK_Other* ewk) {
             break;
         }
 
-        switch (ewk->wu.routine_no[1]) {
-        case 0:
-            if (EXE_flag == 0 && Game_pause == 0) {
-                char_move(&ewk->wu);
-
-                if (ewk->wu.cg_type) {
-                    if (ewk->wu.cg_type == 0xFF) {
-                        ewk->wu.disp_flag = 0;
-                        ewk->wu.routine_no[0] = 2;
-                        break;
-                    }
-
-                    if (ewk->wu.cg_type == 1) {
-                        ewk->wu.routine_no[1] = 1;
-                        sort_push_request8(&ewk->wu);
-                        break;
-                    }
-                }
-            }
-
-            if (ewk->wu.dir_old != mwk->wu.dm_count_up) {
-                if (ewk->wu.dm_attribute == mwk->wu.dm_attribute) {
-                    ewk->wu.disp_flag = 0;
-                    ewk->wu.routine_no[0] = 2;
-                    break;
-                }
-
-                effe2_erase_or_die(&ewk->wu);
-                break;
-            }
-
-            if (ewk->wu.type != 0 && ewk->wu.type != 32) {
-                if (mwk->wu.xyz[1].disp.pos <= 0) {
-                    effe2_erase_or_die(&ewk->wu);
-                    break;
-                }
-            } else if (mwk->wu.cg_type != 0) {
-                effe2_erase_or_die(&ewk->wu);
-                break;
-            }
-
-            effE2_sort_push(&ewk->wu, &mwk->wu);
-            break;
-
-        default:
-            if (EXE_flag == 0 && Game_pause == 0) {
-                char_move(&ewk->wu);
-
-                if (ewk->wu.cg_type && ewk->wu.cg_type == 0xFF) {
-                    ewk->wu.disp_flag = 0;
-                    ewk->wu.routine_no[0] = 2;
-                    break;
-                }
-            }
-
-            sort_push_request8(&ewk->wu);
-            break;
-        }
-
+        effE2_case1_inner(ewk, mwk);
         break;
 
     case 2:
@@ -243,6 +191,110 @@ void effect_E2_move(WORK_Other* ewk) {
         all_cgps_put_back(&ewk->wu);
         push_effect_work(&ewk->wu);
         break;
+    }
+}
+
+static void effE2_case1_inner(WORK_Other* ewk, PLW* mwk) {
+    switch (ewk->wu.routine_no[1]) {
+    case 0:
+        effE2_case1_handle_0(ewk, mwk);
+        break;
+    default:
+        effE2_case1_handle_def(ewk);
+        break;
+    }
+}
+
+static bool effE2_check_exe_and_update(WORK_Other* ewk) {
+    if (EXE_flag == 0 && Game_pause == 0) {
+        char_move(&ewk->wu);
+
+        if (ewk->wu.cg_type) {
+            if (ewk->wu.cg_type == 0xFF) {
+                ewk->wu.disp_flag = 0;
+                ewk->wu.routine_no[0] = 2;
+                return true;
+            }
+
+            if (ewk->wu.cg_type == 1) {
+                ewk->wu.routine_no[1] = 1;
+                sort_push_request8(&ewk->wu);
+                return true;
+            }
+        }
+    }
+    return false;
+}
+
+static bool effE2_handle_direction(WORK_Other* ewk, PLW* mwk) {
+    if (ewk->wu.dir_old != mwk->wu.dm_count_up) {
+        if (ewk->wu.dm_attribute == mwk->wu.dm_attribute) {
+            ewk->wu.disp_flag = 0;
+            ewk->wu.routine_no[0] = 2;
+            return true;
+        }
+
+        effe2_erase_or_die(&ewk->wu);
+        return true;
+    }
+    return false;
+}
+
+static bool effE2_check_type_condition(WORK_Other* ewk, PLW* mwk) {
+    if (ewk->wu.type != 0 && ewk->wu.type != 32) {
+        if (mwk->wu.xyz[1].disp.pos <= 0) {
+            effe2_erase_or_die(&ewk->wu);
+            return true;
+        }
+    } else if (mwk->wu.cg_type != 0) {
+        effe2_erase_or_die(&ewk->wu);
+        return true;
+    }
+    return false;
+}
+
+static void effE2_case1_handle_0(WORK_Other* ewk, PLW* mwk) {
+    if (effE2_check_exe_and_update(ewk))
+        return;
+
+    if (effE2_handle_direction(ewk, mwk))
+        return;
+
+    if (effE2_check_type_condition(ewk, mwk))
+        return;
+
+    effE2_sort_push(&ewk->wu, &mwk->wu);
+}
+
+static void effE2_case1_handle_def(WORK_Other* ewk) {
+    if (EXE_flag == 0 && Game_pause == 0) {
+        char_move(&ewk->wu);
+
+        if (ewk->wu.cg_type && ewk->wu.cg_type == 0xFF) {
+            ewk->wu.disp_flag = 0;
+            ewk->wu.routine_no[0] = 2;
+            return;
+        }
+    }
+
+    sort_push_request8(&ewk->wu);
+}
+
+static void effE2_init_set_rl_flag(WORK_Other* ewk, PLW* wk) {
+    if (wk->wu.rl_flag) {
+        ewk->wu.rl_flag = 0;
+    } else {
+        ewk->wu.rl_flag = 1;
+    }
+}
+
+static void effE2_init_set_charset_id(PLW* wk, WORK_Other* ewk, u8 ff) {
+    if (ff) {
+        if (ewk->wu.char_index & 1) {
+            ewk->wu.charset_id = 4;
+        } else {
+            ewk->wu.charset_id = 5;
+        }
     }
 }
 
@@ -296,11 +348,7 @@ s32 effect_E2_init(PLW* wk, const s16* data, s16 color_code, u8 ff) {
     ewk->wu.id = 142;
     ewk->wu.work_id = 16;
 
-    if (wk->wu.rl_flag) {
-        ewk->wu.rl_flag = 0;
-    } else {
-        ewk->wu.rl_flag = 1;
-    }
+    effE2_init_set_rl_flag(ewk, wk);
 
     ewk->wu.dir_old = wk->wu.dm_count_up;
     ewk->wu.dm_attribute = wk->wu.dm_attribute;
@@ -323,13 +371,7 @@ s32 effect_E2_init(PLW* wk, const s16* data, s16 color_code, u8 ff) {
     ewk->wu.old_pos[1] = bxt[2] + (bxt[3] >> 1) + data[2];
     ewk->wu.charset_id = 0;
 
-    if (ff) {
-        if (ewk->wu.char_index & 1) {
-            ewk->wu.charset_id = 4;
-        } else {
-            ewk->wu.charset_id = 5;
-        }
-    }
+    effE2_init_set_charset_id(wk, ewk, ff);
 
     ewk->wu.weight_level = ff;
     return 0;

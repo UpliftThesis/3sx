@@ -50,7 +50,7 @@ void effect_24_move(WORK_Other* ewk) {
         break;
 
     case 1:
-        if (!EXE_flag && !Game_pause && !EXE_obroll) {
+        if (!(EXE_flag | Game_pause | EXE_obroll)) {
             eff24_quake_sub(ewk);
         }
 
@@ -71,24 +71,26 @@ void effect_24_move(WORK_Other* ewk) {
 void eff24_quake_sub(WORK_Other* ewk) {
     switch (ewk->wu.routine_no[1]) {
     case 0:
-        if (bg_w.quake_y_index > 0) {
-            ewk->wu.routine_no[1]++;
-            eff24_sp_data_set(ewk);
+        if (bg_w.quake_y_index <= 0) {
+            break;
         }
 
+        ewk->wu.routine_no[1]++;
+        eff24_sp_data_set(ewk);
         break;
 
     case 1:
         add_x_sub(&ewk->wu);
         add_y_sub(&ewk->wu);
 
-        if (ewk->wu.xyz[1].disp.pos < ewk->wu.old_rno[2]) {
-            ewk->wu.routine_no[1]++;
-            ewk->wu.xyz[1].disp.pos = ewk->wu.old_rno[2];
-            ewk->wu.xyz[1].disp.low = 0;
-            eff24_sp_data_set(ewk);
+        if (ewk->wu.xyz[1].disp.pos >= ewk->wu.old_rno[2]) {
+            break;
         }
 
+        ewk->wu.routine_no[1]++;
+        ewk->wu.xyz[1].disp.pos = ewk->wu.old_rno[2];
+        ewk->wu.xyz[1].disp.low = 0;
+        eff24_sp_data_set(ewk);
         break;
 
     case 2:
@@ -109,12 +111,8 @@ void eff24_quake_sub(WORK_Other* ewk) {
             ewk->wu.routine_no[1]++;
             dog24_data_set(ewk);
 
-            if (ewk->wu.old_rno[6]) {
-                set_char_move_init(&ewk->wu, 0, 14);
-            } else {
-                set_char_move_init(&ewk->wu, 0, 13);
-            }
-
+            set_char_move_init(&ewk->wu, 0,
+                               ewk->wu.old_rno[6] ? 14 : 13);
             ewk->wu.old_rno[6] ^= 1;
             break;
         }
@@ -140,16 +138,17 @@ void eff24_quake_sub(WORK_Other* ewk) {
         char_move(&ewk->wu);
         add_x_sub(&ewk->wu);
 
-        if (ewk->wu.cg_type) {
-            ewk->wu.routine_no[1] = 0;
-            ewk->wu.old_rno[1] = 0;
-            ewk->wu.old_rno[0] = 0;
-            ewk->wu.old_rno[4] = ewk->wu.xyz[0].disp.pos;
-            ewk->wu.xyz[0].disp.low = 0;
-            ewk->wu.old_rno[2] = ewk->wu.xyz[1].disp.pos;
-            ewk->wu.xyz[1].disp.low = 0;
+        if (ewk->wu.cg_type == 0) {
+            break;
         }
 
+        ewk->wu.routine_no[1] = 0;
+        ewk->wu.old_rno[1] = 0;
+        ewk->wu.old_rno[0] = 0;
+        ewk->wu.old_rno[4] = ewk->wu.xyz[0].disp.pos;
+        ewk->wu.xyz[0].disp.low = 0;
+        ewk->wu.old_rno[2] = ewk->wu.xyz[1].disp.pos;
+        ewk->wu.xyz[1].disp.low = 0;
         break;
     }
 }
@@ -168,6 +167,26 @@ void dog24_data_set(WORK_Other* ewk) {
     cal_all_speed_data(&ewk->wu, ewk->wu.old_rno[5], work, ewk->wu.xyz[1].disp.pos, 2, 0);
 }
 
+static void eff24_sp_data_set_unshake(WORK_Other* ewk) {
+    switch (ewk->wu.old_rno[1]) {
+    case 0:
+    case 1:
+        ewk->wu.mvxy.d[1].sp = -0x2000;
+        break;
+
+    case 2:
+    case 3:
+        ewk->wu.mvxy.d[1].sp = -0x4000;
+        break;
+
+    default:
+        ewk->wu.mvxy.d[1].sp = -0x5000;
+        break;
+    }
+
+    cal_initial_speed(&ewk->wu, ewk->wu.old_rno[5], ewk->wu.old_rno[4], ewk->wu.old_rno[2]);
+}
+
 void eff24_sp_data_set(WORK_Other* ewk) {
     s16 work;
 
@@ -175,23 +194,7 @@ void eff24_sp_data_set(WORK_Other* ewk) {
         ewk->wu.old_rno[5] = 12;
         ewk->wu.mvxy.d[0].sp = 0;
 
-        switch (ewk->wu.old_rno[1]) {
-        case 0:
-        case 1:
-            ewk->wu.mvxy.d[1].sp = -0x2000;
-            break;
-
-        case 2:
-        case 3:
-            ewk->wu.mvxy.d[1].sp = -0x4000;
-            break;
-
-        default:
-            ewk->wu.mvxy.d[1].sp = -0x5000;
-            break;
-        }
-
-        cal_initial_speed(&ewk->wu, ewk->wu.old_rno[5], ewk->wu.old_rno[4], ewk->wu.old_rno[2]);
+        eff24_sp_data_set_unshake(ewk);
     } else {
         ewk->wu.old_rno[1] = eff24_quake_index_tbl[bg_w.quake_y_index];
         ewk->wu.mvxy.a[0].sp = eff24_quake_speed_x_tbl[ewk->wu.old_rno[3]][ewk->wu.old_rno[1]];

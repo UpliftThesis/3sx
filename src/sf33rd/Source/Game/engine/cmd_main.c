@@ -206,6 +206,52 @@ void check_0() { // 🟢
     }
 }
 
+static void process_match_tame_on(void)
+{
+    waza_ptr->free2--;
+    if (!waza_ptr->uni0.tame.flag && waza_ptr->free2 < 0) {
+        waza_ptr->uni0.tame.flag = 1;
+    }
+}
+
+static void process_nonmatch_set(void)
+{
+    if (!waza_ptr->uni0.tame.flag) {
+        waza_ptr->free1--;
+        if (waza_ptr->free1 < 0) {
+            waza_ptr->uni0.tame.flag = 1;
+        }
+    }
+}
+
+static void clear_tame_and_call_cmd(void)
+{
+    waza_ptr->uni0.tame.flag = 0;
+    if (*waza_ptr->w_ptr == 0x1C) {
+        command_ok();
+    } else {
+        check_next();
+    }
+}
+
+static void reset_int_check_type(void)
+{
+    waza_ptr->free2 = waza_ptr->free1;
+    waza_ptr->w_int--;
+    if (waza_ptr->w_int < 0) {
+        waza_ptr->w_type = 0;
+    }
+}
+
+static void handle_nonmatch_path(void)
+{
+    if (waza_ptr->uni0.tame.flag) {
+        clear_tame_and_call_cmd();
+    } else {
+        reset_int_check_type();
+    }
+}
+
 void check_1() { // 🟢
     if (dead_lvr_check()) {
         return;
@@ -215,57 +261,15 @@ void check_1() { // 🟢
 
     if (waza_ptr->w_lvr & 0x8000) {
         if (sw_work == chk_pl->sw_lever) {
-            waza_ptr->free2--;
-
-            if (!waza_ptr->uni0.tame.flag && waza_ptr->free2 < 0) {
-                waza_ptr->uni0.tame.flag = 1;
-            }
-        } else {
-            if (waza_ptr->uni0.tame.flag) {
-                waza_ptr->uni0.tame.flag = 0;
-
-                if (*waza_ptr->w_ptr == 0x1C) {
-                    command_ok();
-                } else {
-                    check_next();
-                }
-            } else {
-                waza_ptr->free2 = waza_ptr->free1;
-                waza_ptr->w_int--;
-
-                if (waza_ptr->w_int < 0) {
-                    waza_ptr->w_type = 0;
-                }
-            }
+            process_match_tame_on();
+            return;
         }
-    } else {
-        if (sw_work & chk_pl->sw_lever) {
-            if (!waza_ptr->uni0.tame.flag) {
-                waza_ptr->free1--;
-
-                if (waza_ptr->free1 < 0) {
-                    waza_ptr->uni0.tame.flag = 1;
-                }
-            }
-        } else {
-            if (waza_ptr->uni0.tame.flag) {
-                waza_ptr->uni0.tame.flag = 0;
-
-                if (*waza_ptr->w_ptr == 0x1C) {
-                    command_ok();
-                } else {
-                    check_next();
-                }
-            } else {
-                waza_ptr->free2 = waza_ptr->free1;
-                waza_ptr->w_int--;
-
-                if (waza_ptr->w_int < 0) {
-                    waza_ptr->w_type = 0;
-                }
-            }
-        }
+    } else if (sw_work & chk_pl->sw_lever) {
+        process_nonmatch_set();
+        return;
     }
+
+    handle_nonmatch_path();
 }
 
 void check_2() { // 🟢
@@ -558,9 +562,8 @@ void check_9() { // 🟢
         waza_ptr->w_type = 0;
     }
 
+    sw_work = waza_ptr->w_lvr & 0xF;
     if (waza_ptr->w_lvr & 0x8000) {
-        sw_work = waza_ptr->w_lvr & 0xF;
-
         if (waza_ptr->w_lvr == 0) {
             if (chk_pl->new_lvbt == 0) {
                 if (*waza_ptr->w_ptr == 28) {
@@ -569,6 +572,7 @@ void check_9() { // 🟢
                 }
 
                 check_next();
+                return;
             }
         } else if ((chk_pl->old_lvbt & 0xF) != (chk_pl->new_lvbt & 0xF)) {
             if (chk_pl->sw_lever == sw_work) {
@@ -582,8 +586,13 @@ void check_9() { // 🟢
             }
 
             waza_ptr->w_type = 0;
+            return;
+        } else {
+            return;
         }
-    } else if (waza_ptr->w_lvr == 0) {
+    }
+
+    if (waza_ptr->w_lvr == 0) {
         if (chk_pl->new_lvbt == 0) {
             if (*waza_ptr->w_ptr == 28) {
                 command_ok();
@@ -597,7 +606,10 @@ void check_9() { // 🟢
         if ((chk_pl->old_lvbt & 0xF) != (chk_pl->new_lvbt & 0xF)) {
             waza_ptr->w_type = 0;
         }
-    } else if ((chk_pl->old_lvbt & 0xF) != (chk_pl->new_lvbt & 0xF)) {
+        return;
+    }
+
+    if ((chk_pl->old_lvbt & 0xF) != (chk_pl->new_lvbt & 0xF)) {
         if (chk_pl->sw_lever & waza_ptr->w_lvr) {
             if (*waza_ptr->w_ptr == 28) {
                 command_ok();
@@ -1042,9 +1054,8 @@ void check_13() { // 🟢
     }
 }
 
-void check_14() { // 🟢
-    waza_ptr->w_int--;
-
+static void check_14_accumulate(void)
+{
     if (waza_ptr->w_lvr == 0x10) {
         if (chk_pl->sw_now & 0x70) {
             waza_ptr->uni0.tame.flag++;
@@ -1052,50 +1063,54 @@ void check_14() { // 🟢
     } else if (chk_pl->sw_now & 0x700) {
         waza_ptr->uni0.tame.flag += 1;
     }
+}
+
+static void check_14_handle_inactive(u16 ivalue)
+{
+    if (waza_ptr->uni0.tame.flag >= 3) {
+        wcp[cmd_id].waza_flag[waza_type[cmd_id]] = wcp[cmd_id].reset[waza_type[cmd_id]];
+        waza_ptr->uni0.tame.flag = 0;
+        waza_ptr->w_int = ivalue;
+        chk_pl->waza_no = waza_type[cmd_id];
+        return;
+    }
+    if (waza_ptr->w_int < 0) {
+        waza_ptr->uni0.tame.flag = 0;
+        waza_ptr->w_int = waza_ptr->free1;
+    }
+}
+
+static void check_14_reset_while_active(void)
+{
+    if (waza_ptr->w_int <= 0) {
+        if (waza_ptr->uni0.tame.flag) {
+            wcp[cmd_id].waza_flag[waza_type[cmd_id]] = wcp[cmd_id].reset[waza_type[cmd_id]];
+            waza_ptr->uni0.tame.flag = 0;
+
+            if (waza_type[cmd_id] & 1) {
+                waza_ptr->w_int = 10;
+            } else {
+                waza_ptr->w_int = 6;
+            }
+            return;
+        }
+
+        waza_ptr->uni0.tame.flag = 0;
+        waza_ptr->w_int = waza_ptr->free1;
+    }
+}
+
+void check_14() { // 🟢
+    waza_ptr->w_int--;
+
+    check_14_accumulate();
 
     if (wcp[cmd_id].waza_flag[waza_type[cmd_id]]) {
-        if (waza_ptr->w_int <= 0) {
-            if (waza_ptr->uni0.tame.flag) {
-                wcp[cmd_id].waza_flag[waza_type[cmd_id]] = wcp[cmd_id].reset[waza_type[cmd_id]];
-                waza_ptr->uni0.tame.flag = 0;
-
-                if (waza_type[cmd_id] & 1) {
-                    waza_ptr->w_int = 10;
-                } else {
-                    waza_ptr->w_int = 6;
-                }
-                return;
-            }
-
-            waza_ptr->uni0.tame.flag = 0;
-            waza_ptr->w_int = waza_ptr->free1;
-        }
+        check_14_reset_while_active();
     } else if (waza_type[cmd_id] & 1) {
-        if (waza_ptr->uni0.tame.flag >= 3) {
-            wcp[cmd_id].waza_flag[waza_type[cmd_id]] = wcp[cmd_id].reset[waza_type[cmd_id]];
-            waza_ptr->uni0.tame.flag = 0;
-            waza_ptr->w_int = 0xA;
-            chk_pl->waza_no = waza_type[cmd_id];
-            return;
-        }
-
-        if (waza_ptr->w_int < 0) {
-            waza_ptr->uni0.tame.flag = 0;
-            waza_ptr->w_int = waza_ptr->free1;
-        }
+        check_14_handle_inactive(0xA);
     } else {
-        if (waza_ptr->uni0.tame.flag >= 3) {
-            wcp[cmd_id].waza_flag[waza_type[cmd_id]] = wcp[cmd_id].reset[waza_type[cmd_id]];
-            waza_ptr->uni0.tame.flag = 0;
-            waza_ptr->w_int = 6;
-            chk_pl->waza_no = waza_type[cmd_id];
-            return;
-        }
-
-        if (waza_ptr->w_int < 0) {
-            waza_ptr->uni0.tame.flag = 0;
-            waza_ptr->w_int = waza_ptr->free1;
-        }
+        check_14_handle_inactive(6);
     }
 }
 
@@ -1259,6 +1274,43 @@ void check_19() { // 🟢
     }
 }
 
+static s32 check_21_process_lvr(u16 sw_lever) {
+    s16 sw_work;
+
+    if (waza_ptr->w_lvr & 0x8000) {
+        sw_work = waza_ptr->w_lvr & 0xF;
+        if (sw_work == 0) {
+            if (sw_lever == 0) {
+                if (((*waza_ptr->w_ptr)) == 0x1C) {
+                    return 0;
+                }
+                return 1;
+            }
+        } else if (chk_pl->now_lvbt & 0xF) {
+            if (sw_lever == sw_work) {
+                if (*waza_ptr->w_ptr == 28) {
+                    return 0;
+                }
+                return 1;
+            }
+        }
+    } else if (waza_ptr->w_lvr == 0) {
+        if (sw_lever == 0) {
+            if (*waza_ptr->w_ptr == 28) {
+                return 0;
+            }
+            return 1;
+        }
+    } else if ((chk_pl->now_lvbt & 0xF) && (sw_lever & waza_ptr->w_lvr)) {
+        if (*waza_ptr->w_ptr == 28) {
+            return 0;
+        }
+        return 1;
+    }
+
+    return -1;
+}
+
 void check_20() { // 🟢
     // Do nothing
 }
@@ -1275,41 +1327,13 @@ void check_21() { // 🟢
     sw_lever = chk_pl->sw_lever & 0xF;
 
     if (!dead_lvr_check()) {
-        if (waza_ptr->w_lvr & 0x8000) {
-            sw_work = waza_ptr->w_lvr & 0xF;
-            if (sw_work == 0) {
-                if (sw_lever == 0) {
-                    if (((*waza_ptr->w_ptr)) == 0x1C) {
-                        command_ok();
-                        return;
-                    }
-                    check_next();
-                }
-            } else if (chk_pl->now_lvbt & 0xF) {
-                if (sw_lever == sw_work) {
-                    if (*waza_ptr->w_ptr == 28) {
-                        command_ok();
-                        return;
-                    }
-                    check_next();
-                }
-            }
-        } else if (waza_ptr->w_lvr == 0) {
-            if (sw_lever == 0) {
-                if (*waza_ptr->w_ptr == 28) {
-                    command_ok();
-                    return;
-                }
-
-                check_next();
-            }
-        } else if ((chk_pl->now_lvbt & 0xF) && (sw_lever & waza_ptr->w_lvr)) {
-            if (*waza_ptr->w_ptr == 28) {
+        switch (check_21_process_lvr(sw_lever)) {
+            case 0:
                 command_ok();
                 return;
-            }
-
-            check_next();
+            case 1:
+                check_next();
+                break;
         }
     }
 }
@@ -1422,6 +1446,39 @@ void check_23() { // 🟢
     }
 }
 
+static void check_24_25_inner(u16 lever) {
+    if (waza_ptr->w_lvr & 0x8000) {
+        sw_work = waza_ptr->w_lvr & 0xF;
+
+        if (lever == sw_work) {
+            if (*waza_ptr->w_ptr == 28) {
+                command_ok();
+                return;
+            }
+
+            check_next();
+        }
+    } else if (waza_ptr->w_lvr == 0) {
+        if (lever == 0) {
+            if (*waza_ptr->w_ptr == 28) {
+                command_ok();
+                return;
+            }
+
+            check_next();
+        }
+    } else {
+        if (lever & waza_ptr->w_lvr) {
+            if (*waza_ptr->w_ptr == 28) {
+                command_ok();
+                return;
+            }
+
+            check_next();
+        }
+    }
+}
+
 void check_24() { // 🟢
     u16 sw_lever;
 
@@ -1434,36 +1491,7 @@ void check_24() { // 🟢
     sw_lever = chk_pl->now_lvbt & 0xF;
 
     if (!dead_lvr_check()) {
-        if (waza_ptr->w_lvr & 0x8000) {
-            sw_work = waza_ptr->w_lvr & 0xF;
-
-            if (sw_lever == sw_work) {
-                if (*waza_ptr->w_ptr == 28) {
-                    command_ok();
-                    return;
-                }
-
-                check_next();
-            }
-        } else if (waza_ptr->w_lvr == 0) {
-            if (sw_lever == 0) {
-                if (*waza_ptr->w_ptr == 28) {
-                    command_ok();
-                    return;
-                }
-
-                check_next();
-            }
-        } else {
-            if (sw_lever & waza_ptr->w_lvr) {
-                if (*waza_ptr->w_ptr == 28) {
-                    command_ok();
-                    return;
-                }
-
-                check_next();
-            }
-        }
+        check_24_25_inner(sw_lever);
     }
 }
 
@@ -1479,36 +1507,7 @@ void check_25() { // 🟢
     sw_lever = chk_pl->sw_lever & 0xF;
 
     if (!dead_lvr_check()) {
-        if (waza_ptr->w_lvr & 0x8000) {
-            sw_work = waza_ptr->w_lvr & 0xF;
-
-            if (sw_lever == sw_work) {
-                if (*waza_ptr->w_ptr == 28) {
-                    command_ok();
-                    return;
-                }
-
-                check_next();
-            }
-        } else if (waza_ptr->w_lvr == 0) {
-            if (sw_lever == 0) {
-                if (*waza_ptr->w_ptr == 28) {
-                    command_ok();
-                    return;
-                }
-
-                check_next();
-            }
-        } else {
-            if (sw_lever & waza_ptr->w_lvr) {
-                if (*waza_ptr->w_ptr == 28) {
-                    command_ok();
-                    return;
-                }
-
-                check_next();
-            }
-        }
+        check_24_25_inner(sw_lever);
     }
 }
 
