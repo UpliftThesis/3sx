@@ -59,6 +59,30 @@ void effect_25_move(WORK_Other* ewk) {
     }
 }
 
+static void eff25_00_char_move(WORK_Other* ewk) {
+    if (!EXE_obroll) {
+        char_move(&ewk->wu);
+    }
+}
+
+static bool eff25_00_case1_on_hit(WORK_Other* ewk) {
+    if (!eff_hit_check(ewk, ewk->wu.old_rno[4])) {
+        return false;
+    }
+    piece_set(ewk);
+    set_char_move_init(&ewk->wu, 0, ewk->wu.old_rno[1]);
+    ewk->wu.routine_no[1]++;
+    return true;
+}
+
+static bool eff25_00_case2_inc_routine(WORK_Other* ewk) {
+    if (ewk->wu.cg_type) {
+        ewk->wu.routine_no[1]++;
+        return true;
+    }
+    return false;
+}
+
 void eff25_00(WORK_Other* ewk) {
     switch (ewk->wu.routine_no[1]) {
     case 0:
@@ -71,29 +95,21 @@ void eff25_00(WORK_Other* ewk) {
         break;
 
     case 1:
-        if (eff_hit_check(ewk, ewk->wu.old_rno[4])) {
-            piece_set(ewk);
-            set_char_move_init(&ewk->wu, 0, ewk->wu.old_rno[1]);
-            ewk->wu.routine_no[1]++;
+        if (eff25_00_case1_on_hit(ewk)) {
             break;
         }
 
-        if (ewk->wu.hit_stop && !EXE_obroll) {
-            char_move(&ewk->wu);
+        if (ewk->wu.hit_stop) {
+            eff25_00_char_move(ewk);
         }
 
         break;
 
     case 2:
-        if (!EXE_obroll) {
-            char_move(&ewk->wu);
+        eff25_00_char_move(ewk);
+        if (eff25_00_case2_inc_routine(ewk)) {
+            /* fallthrough */
         }
-
-        if (ewk->wu.cg_type) {
-            ewk->wu.routine_no[1]++;
-        }
-
-        /* fallthrough */
 
     case 3:
         ewk->wu.routine_no[0]++;
