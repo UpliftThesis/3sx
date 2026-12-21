@@ -17,8 +17,37 @@
 #include "sf33rd/Source/Game/stage/bg_sub.h"
 #include "sf33rd/Source/Game/stage/ta_sub.h"
 
+static s32 eff46_check_conditions(WORK_Other* ewk);
+
 void eff46_move(WORK_Other* ewk);
 s16 eff46_appear_check(WORK_Other* ewk);
+
+static void eff46_move_case2(WORK_Other* ewk) {
+    char_move(&ewk->wu);
+    add_x_sub(&ewk->wu);
+
+    if (ewk->wu.xyz[1].disp.pos >= ewk->wu.old_rno[0]) {
+        add_y_sub(&ewk->wu);
+    }
+
+    if (!range_x_check3(ewk, 64)) {
+        ewk->wu.routine_no[0]++;
+        ewk->wu.disp_flag = 0;
+    }
+}
+
+static s32 eff46_check_conditions(WORK_Other* ewk) {
+    if (EXE_flag) {
+        return 0;
+    }
+    if (Game_pause) {
+        return 0;
+    }
+    if (EXE_obroll) {
+        return 0;
+    }
+    return 1;
+}
 
 void effect_46_move(WORK_Other* ewk) {
     switch (ewk->wu.routine_no[0]) {
@@ -30,7 +59,7 @@ void effect_46_move(WORK_Other* ewk) {
         break;
 
     case 1:
-        if (!EXE_flag && !Game_pause && !EXE_obroll) {
+        if (eff46_check_conditions(ewk)) {
             eff46_move(ewk);
         }
 
@@ -76,18 +105,7 @@ void eff46_move(WORK_Other* ewk) {
         break;
 
     case 2:
-        char_move(&ewk->wu);
-        add_x_sub(&ewk->wu);
-
-        if (ewk->wu.xyz[1].disp.pos >= ewk->wu.old_rno[0]) {
-            add_y_sub(&ewk->wu);
-        }
-
-        if (!range_x_check3(ewk, 64)) {
-            ewk->wu.routine_no[0]++;
-            ewk->wu.disp_flag = 0;
-        }
-
+        eff46_move_case2(ewk);
         break;
 
     default:

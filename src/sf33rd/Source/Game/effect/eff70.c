@@ -16,6 +16,10 @@
 
 void Setup_Eff70(WORK_Other* ewk);
 
+static bool complete_face_check(WORK_Other* ewk);
+static bool sizes_are_nonpositive(WORK_Other* ewk);
+static bool is_players_ready(WORK_Other* ewk);
+
 void effect_70_move(WORK_Other* ewk) {
     if (Suicide[0] == 1) {
         ewk->wu.routine_no[0] = 99;
@@ -39,18 +43,15 @@ void effect_70_move(WORK_Other* ewk) {
     case 1:
         char_move(&ewk->wu);
 
-        if (ewk->wu.cg_type) {
-            Complete_Face--;
-            ewk->wu.routine_no[0]++;
-            ewk->wu.char_index = 0;
-            set_char_move_init2(&ewk->wu, 0, ewk->wu.char_index, ewk->wu.dir_step + 1, 0);
+        if (complete_face_check(ewk)) {
+            break;
         }
 
         sort_push_request4(&ewk->wu);
         /* fallthrough */
 
     case 2:
-        if (Play_Type == 1 && Sel_PL_Complete[0] & 0x8000 && Sel_PL_Complete[1] & 0x8000) {
+        if (is_players_ready(ewk)) {
             ewk->wu.routine_no[0]++;
             ewk->wu.dir_timer = 30;
         }
@@ -79,7 +80,7 @@ void effect_70_move(WORK_Other* ewk) {
             ewk->wu.my_mr.size.y = 0;
         }
 
-        if (ewk->wu.my_mr.size.x <= 0 && ewk->wu.my_mr.size.y <= 0) {
+        if (sizes_are_nonpositive(ewk)) {
             ewk->wu.routine_no[1]++;
             ewk->wu.my_mr_flag = 0;
             ewk->wu.disp_flag = 0;
@@ -93,6 +94,26 @@ void effect_70_move(WORK_Other* ewk) {
         push_effect_work(&ewk->wu);
         break;
     }
+}
+
+static bool complete_face_check(WORK_Other* ewk) {
+    if (ewk->wu.cg_type) {
+        Complete_Face--;
+        ewk->wu.routine_no[0]++;
+        ewk->wu.char_index = 0;
+        set_char_move_init2(&ewk->wu, 0, ewk->wu.char_index, ewk->wu.dir_step + 1, 0);
+        return true;
+    }
+
+    return false;
+}
+
+static bool sizes_are_nonpositive(WORK_Other* ewk) {
+    return ewk->wu.my_mr.size.x <= 0 && ewk->wu.my_mr.size.y <= 0;
+}
+
+static bool is_players_ready(WORK_Other* ewk) {
+    return Play_Type == 1 && Sel_PL_Complete[0] & 0x8000 && Sel_PL_Complete[1] & 0x8000;
 }
 
 s32 effect_70_init(s16 id) {
