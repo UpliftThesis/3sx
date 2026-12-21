@@ -17,6 +17,47 @@
 const s8 effl2_dir_tbl[2][16] = { { 0, 0, 0, 1, 2, 2, 3, 3, 4, 4, 4, 4, 4, 4, 4, 4 },
                                   { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 2, 3, 3 } };
 
+static bool is_battle_transition(WORK_Other* ewk) {
+    if (Allow_a_battle_f != 0) return false;
+    if (Conclusion_Flag != 1) return false;
+    return *C_No >= 2;
+}
+
+static void handle_L2_case1(WORK_Other* ewk) {
+    if (is_battle_transition(ewk)) {
+        if (!(Complete_Victory == 0) && Conclusion_Flag) {
+            ewk->wu.routine_no[0]++;
+            ewk->wu.old_rno[0] = 0;
+
+            if (Winner_id != ewk->master_id) {
+                set_char_move_init(&ewk->wu, 0, 2);
+            } else {
+                set_char_move_init(&ewk->wu, 0, 1);
+            }
+        }
+    } else if (!EXE_flag && !Game_pause) {
+        effl2_dir_check(ewk);
+    }
+
+    ewk->wu.position_x = ewk->wu.xyz[0].disp.pos;
+    ewk->wu.position_y = ewk->wu.xyz[1].disp.pos;
+    sort_push_request(&ewk->wu);
+}
+
+static void handle_L2_case2(WORK_Other* ewk) {
+    if (Exec_Wipe) {
+        ewk->wu.old_rno[0] = 1;
+    }
+
+    if (ewk->wu.old_rno[0] && !Exec_Wipe) {
+        ewk->wu.routine_no[0] = 0;
+    }
+
+    ewk->wu.position_x = ewk->wu.xyz[0].disp.pos;
+    ewk->wu.position_y = ewk->wu.xyz[1].disp.pos;
+    sort_push_request(&ewk->wu);
+}
+
 void effect_L2_move(WORK_Other* ewk) {
     switch (ewk->wu.routine_no[0]) {
     case 0:
@@ -27,38 +68,11 @@ void effect_L2_move(WORK_Other* ewk) {
         break;
 
     case 1:
-        if (Allow_a_battle_f == 0 && Conclusion_Flag == 1 && *C_No >= 2) {
-            if (!(Complete_Victory == 0) && Conclusion_Flag) {
-                ewk->wu.routine_no[0]++;
-                ewk->wu.old_rno[0] = 0;
-
-                if (Winner_id != ewk->master_id) {
-                    set_char_move_init(&ewk->wu, 0, 2);
-                } else {
-                    set_char_move_init(&ewk->wu, 0, 1);
-                }
-            }
-        } else if (!EXE_flag && !Game_pause) {
-            effl2_dir_check(ewk);
-        }
-
-        ewk->wu.position_x = ewk->wu.xyz[0].disp.pos;
-        ewk->wu.position_y = ewk->wu.xyz[1].disp.pos;
-        sort_push_request(&ewk->wu);
+        handle_L2_case1(ewk);
         break;
 
     case 2:
-        if (Exec_Wipe) {
-            ewk->wu.old_rno[0] = 1;
-        }
-
-        if (ewk->wu.old_rno[0] && !Exec_Wipe) {
-            ewk->wu.routine_no[0] = 0;
-        }
-
-        ewk->wu.position_x = ewk->wu.xyz[0].disp.pos;
-        ewk->wu.position_y = ewk->wu.xyz[1].disp.pos;
-        sort_push_request(&ewk->wu);
+        handle_L2_case2(ewk);
         break;
 
     default:
